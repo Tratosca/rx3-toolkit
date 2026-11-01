@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- The SLIP LOOP pads changed on a prepared track. Pads 1 to 3 now mute and restore INST, VOCAL and DRUMS, and pads 5 to 7 echo the same stem out: the stem cuts and its last beat repeats four times, quieter each time, so it leaves a mix in time instead of stopping dead. Pads 4 and 8 keep their native loops; the native loops on the other pads are gone while a prepared track is loaded. Tried on an RX3 at firmware 1.20, not yet through the full hardware sequence.
 - README: typos fixed and wording clarified, in line with the French README.
 - README: corrected the stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab (back to the bank's default level).
 - README in French: README.fr.md, linked from the top of README.md.
