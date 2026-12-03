@@ -104,6 +104,20 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(calls, 0)
         self.assertEqual(state.results[0].status, "reused")
 
+    def test_unreadable_mount_is_skipped(self):
+        self.prepare()
+        cache.configure(clear=True)
+        restricted, is_file = self.root / "restricted", pathlib.Path.is_file
+        def guarded(path):
+            if restricted in path.parents:
+                raise PermissionError(13, "Permission denied", str(path))
+            return is_file(path)
+        with patch.object(cache, "mounted_roots", return_value=(restricted, self.root / "first")), \
+                patch.object(pathlib.Path, "is_file", autospec=True, side_effect=guarded):
+            state, calls = self.prepare("second")
+        self.assertEqual(calls, 0)
+        self.assertEqual(state.results[0].status, "reused")
+
     def test_corrupt_cached_audio_is_not_used(self):
         self.prepare()
         cached = next(cache.root().glob("*/*.rx3stem"))
