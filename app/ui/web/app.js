@@ -909,6 +909,8 @@ async function readJob() {
   document.getElementById("job-details").hidden = !diagnostic.textContent.trim();
   if (job.kind === "stems" && !running) document.getElementById("job-detail").textContent = "";
   if (running && job.kind === "key" && job.detail) document.getElementById("job-detail").textContent = job.progress !== null && job.detail.total ? t("ui.transfer", {done:decimalBytes(job.detail.done),total:decimalBytes(job.detail.total)}) : "";
+  // pip prints no progress outside a terminal: its last line is the only sign a large download is moving (#75).
+  if (running && job.kind === "runtime" && job.detail && job.detail.diagnostic) document.getElementById("job-detail").textContent = job.detail.diagnostic;
   var retry = document.getElementById("job-retry"); retry.hidden = job.kind !== "key" || running || job.state === "done";
   var next = document.getElementById("job-next"); next.hidden = running || job.state !== "done" || !["key","stems"].includes(job.kind);
   next.textContent = t(job.kind === "key" ? "install.resume" : "ui.listenStems"); next.dataset.destination = job.kind;
