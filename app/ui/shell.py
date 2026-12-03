@@ -78,6 +78,12 @@ def self_test() -> None:
     of an operator.
     """
     import webview  # noqa: F401
+    if sys.platform.startswith("linux"):
+        # pywebview loads its GTK backend only when the window opens, so a
+        # bundle without PyGObject passed here and failed on launch (#65).
+        import gi
+        gi.require_version("Gtk", "3.0")
+        gi.require_version("WebKit2", "4.1")
 
     page = resources() / "index.html"
     if not page.is_file():
