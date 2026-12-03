@@ -5,6 +5,7 @@ import contextvars
 import os
 import signal
 import subprocess
+import sys
 import threading
 
 
@@ -76,10 +77,37 @@ class Control:
                 _current.reset(token)
 
 
+_DLL_SEARCH = threading.Lock()
+
+
+@contextlib.contextmanager
+def _system_dll_search():
+    """Give a child the system DLL search path instead of the app bundle's.
+
+    The packaged Windows app searches its bundle for DLLs first (PyInstaller's
+    SetDllDirectory), and children inherit that: the separation engine's Python
+    then loaded the bundle's _ctypes and failed (#64). The bundle's path is put
+    back once the child exists, for the app's own later loads.
+    """
+    bundle = getattr(sys, "_MEIPASS", None)
+    if os.name != "nt" or not bundle:
+        yield
+        return
+    import ctypes
+    kernel32 = ctypes.windll.kernel32
+    with _DLL_SEARCH:
+        kernel32.SetDllDirectoryW(None)
+        try:
+            yield
+        finally:
+            kernel32.SetDllDirectoryW(bundle)
+
+
 def _spawn(command, **kwargs):
     if os.name != "nt":
         kwargs["start_new_session"] = True
-    return subprocess.Popen(command, **kwargs)
+    with _system_dll_search():
+        return subprocess.Popen(command, **kwargs)
 
 
 def start(command, **kwargs):
@@ -94,8 +122,6 @@ def checkpoint():
 
 
 def run(command, **kwargs):
-    if _current.get() is None:
-        return subprocess.run(command, **kwargs)
     if kwargs.pop("capture_output", False):
         kwargs.update(stdout=subprocess.PIPE, stderr=subprocess.PIPE)
     timeout = kwargs.pop("timeout", None)

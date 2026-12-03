@@ -16,6 +16,8 @@ import subprocess
 from dataclasses import dataclass, field, replace
 from typing import Any, Callable, Iterable
 
+from app.stems import processes
+
 
 CATALOGUE_NAME = "models.json"
 SETTINGS_NAME = "separation.json"
@@ -454,7 +456,7 @@ def load_catalogue(
             return parse_catalogue(json.loads(cache.read_text(encoding="utf-8")))
         except (ValueError, OSError):
             pass
-    result = subprocess.run(
+    result = processes.run(
         [str(runtime.separator), "--list_models", "--list_format=json",
          f"--model_file_dir={runtime.models}", "--log_level=error"],
         capture_output=True, text=True,
@@ -628,7 +630,7 @@ def download_model(
     models_directory = runtime.models
     models_directory.mkdir(parents=True, exist_ok=True)
     progress(f"Downloading {model.filename}…")
-    process = subprocess.Popen(
+    process = processes.start(
         [str(runtime.separator), "--download_model_only",
          f"--model_filename={model.filename}",
          f"--model_file_dir={models_directory}"],

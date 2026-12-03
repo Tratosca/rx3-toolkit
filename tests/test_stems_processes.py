@@ -48,6 +48,19 @@ time.sleep(60)
             self.assertEqual(output, [b''])
             process.stdout.close()
 
+    def test_packaged_windows_child_gets_the_system_dll_search(self):
+        import ctypes
+        calls = []
+        kernel32 = Mock()
+        kernel32.SetDllDirectoryW.side_effect = lambda path: calls.append(('dll', path))
+        popen = Mock(side_effect=lambda *a, **k: calls.append(('spawn', a[0])) or Mock())
+        with patch.object(processes.os, 'name', 'nt'), \
+                patch.object(processes.sys, '_MEIPASS', 'C:/bundle', create=True), \
+                patch.object(ctypes, 'windll', Mock(kernel32=kernel32), create=True), \
+                patch.object(processes.subprocess, 'Popen', popen):
+            processes.start(['separator'])
+        self.assertEqual(calls, [('dll', None), ('spawn', ['separator']), ('dll', 'C:/bundle')])
+
     def test_installation_cancel_does_not_report_success(self):
         control = processes.Control()
         ready = threading.Event()
