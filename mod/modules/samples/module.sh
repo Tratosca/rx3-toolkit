@@ -101,6 +101,8 @@ samples_prepare()
     active=
     if [ -r "$SAMPLES_DIR/active" ]; then
         IFS= read -r active < "$SAMPLES_DIR/active" || :
+        # Toolkit 1.0.0-alpha.1 on Windows wrote this marker with CRLF.
+        active=${active%"$(printf '\r')"}
     fi
     case "$active" in
         ''|.*|*[!A-Za-z0-9_.-]*)

@@ -65,7 +65,7 @@ class SampleDirectoryTests(unittest.TestCase):
             temporary = root / "tmp"
             temporary.mkdir()
 
-            def insert(device, active="live"):
+            def insert(device, active="live", ending="\n"):
                 nonlocal running, running_generation
                 usb = root / "media" / device
                 samples = usb / "RX3_RUNTIME/samples"
@@ -76,7 +76,7 @@ class SampleDirectoryTests(unittest.TestCase):
                 else:
                     bank = samples / "banks" / active
                     bank.mkdir(parents=True, exist_ok=True)
-                    (samples / "active").write_text(active + "\n")
+                    (samples / "active").write_bytes((active + ending).encode())
                 result = subprocess.run(
                     ["sh", "-s"], input=HARNESS, text=True,
                     capture_output=True, check=False,
@@ -127,3 +127,9 @@ class SampleDirectoryTests(unittest.TestCase):
             self.assertFalse(link.exists())
             self.assertFalse(link.is_symlink())
             self.assertEqual(insert("sdb2", None)[0], "0")
+
+            # A marker written with CRLF (Windows, 1.0.0-alpha.1) still loads.
+            crlf_restart, crlf_path, _, _ = insert("sdb2", "other", "\r\n")
+            self.assertEqual(crlf_restart, "1")
+            self.assertNotEqual(crlf_path, "")
+            self.assertEqual(link.resolve(), other.resolve())
