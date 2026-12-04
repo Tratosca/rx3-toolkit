@@ -385,7 +385,7 @@ normalized_rbp_sha1()
 rbp_environment_value()
 {
     [ -n "$PID" ] || return 1
-    tr '\0' '\n' < "/proc/$PID/environ" 2>/dev/null | sed -n "s/^$1=//p" | head -1
+    tr '\0' '\n' < "$PROC_ROOT/$PID/environ" 2>/dev/null | sed -n "s/^$1=//p" | head -1
 }
 
 # A process named rbp may still be running an old or unrelated executable.
