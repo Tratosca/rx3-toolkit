@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""BEAT FX frequency bands: keys, LEDs and the band split, against fake services."""
+"""FX FREQUENCY: keys, LEDs and the band split, against fake services."""
 import unittest
 
 from tests import test_framework
