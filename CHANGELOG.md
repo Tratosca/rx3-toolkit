@@ -3,8 +3,52 @@
 
 ## Unreleased
 
+## 1.0.0-alpha.2
+
+Second alpha of the 1.0 line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.
+
+### What is new
+
+- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again.
+- **Your settings live on the USB drive**, in `RX3_RUNTIME/settings.cfg`. If you copy only `autoexec.bin` to another drive, copy that file with it.
+- **The deck comes back on its own after a crash**: the player restarts within a few seconds and shows your drive again; load your tracks again. A second stop within ten minutes restarts it without the mods.
+- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX, a dark one keeps it dry. These three buttons lose their own COLOR FX. Optional, off by default.
+- **Third BROWSE column: Rating**, with the deck's own five stars (thanks to Sticky80, #71, #73).
+
+### What is fixed
+
+- Windows and Linux: the sample pad buttons in the Toolkit answer again (#67, #68).
+- Windows: stem preparation starts again (#64, diagnosed by alexnofx), and a sample bank saved from Windows loads on the deck instead of showing SAMPLES OFF (#68).
+- Linux: the Toolkit window opens from the release download (#65), and stem preparation skips system disks you cannot read (#66). The libwebkit2gtk system package is still needed.
+- Installing the preparation tools shows what is being downloaded (#75).
+- BROWSE: with Key Match on, the second column keeps its own heading instead of reading KEY.
+- Light theme: one background shade after SHIFT + SHORTCUT, margins that follow the mode, KEY, STEMS and SAMPLES tabs styled like STATUS and BEAT FX, no dark flash on the first switch, and a readable UTILITY row while you change its value.
+
+### Known limits
+
+- Not yet run on hardware: the deck side was checked in an emulator only, on firmware 1.19 and partly 1.20. The hardware pass is tracked in #79.
+- #41, no sound on PLAY after the mod restarts the player (reported on firmware 1.20), is not reproduced and still open. On 1.20 it may also affect the new restart after a crash.
+- Intel Macs: stem preparation was only tested under Rosetta, not on a real Intel Mac (#21).
+
+### All changes
+
 - **Third BROWSE column: Rating**, shown with the deck's own five stars, beside BPM, Key, Artist and Duration. Sorted by rating, the stock column no longer goes blank after you tap a third-column heading, and with Rating as the third column it shows BPM and key under a BPM heading instead of repeating the stars. Thanks to Sticky80 (#71, #73), who ran it on firmware 1.19; the BPM heading is not yet run on hardware.
 - **BROWSE**: with Key Match on, the second column keeps its own heading. When the top track was coloured, ARTIST could read KEY or vanish. Not yet run on hardware.
+- Sample pads in the Toolkit: **Add a sample** and the other pad buttons work again on Windows and Linux, where a click redrew the panel before the button could answer (#67, #68).
+- Sample pads on a drive saved from Windows: the deck now loads the active bank instead of showing SAMPLES OFF. The Toolkit wrote the bank choice with a Windows line ending the deck refused; it no longer does, and the deck now accepts drives saved that way (#68). Not yet run on hardware.
+- Stems on Windows: preparation no longer stops at once with "class must define a '_type_' attribute". The separation engine was picking up the Toolkit's own system files instead of its own (#64, diagnosed by alexnofx). The model list and model downloads had the same problem.
+- Stems on Linux: preparation no longer fails with "Permission denied" when the computer has system disks you cannot read; they are skipped (#66, found by ObaMart).
+- Linux: the Toolkit window opens from the release download instead of stopping with "You must have either QT or GTK" (#65, found by ObaMart). The libwebkit2gtk system package is still needed.
+- Installing the preparation tools shows what is being downloaded, so a long PyTorch download no longer looks frozen (#75).
+- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX; a dark one keeps that band dry, outside the effect, and Roll replays only the lit bands. All three lit is the stock effect. The bands use the deck's own isolator crossover (about 284 Hz and 4.6 kHz). These three buttons lose their own COLOR FX. Optional module, off by default. Checked in the emulator on firmware 1.19 with ECHO on MASTER; not yet run on hardware.
+- **The deck comes back on its own after a crash**: if the player stops while the mod drive is in, it restarts within a few seconds and shows your drive again; load your tracks again. If it stops a second time within ten minutes, it restarts without the mods. Checked in the emulator on firmware 1.19; not yet run on hardware.
+- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again. Your choices are saved in `RX3_RUNTIME/settings.cfg` on the drive. Checked in the emulator on firmware 1.19; not yet run on hardware.
+- Your settings now live on the USB drive, in `RX3_RUNTIME/settings.cfg`, instead of inside the mod: KEY SYNC range and mode, KEY MATCH suggestions and the third BROWSE column. Building from the Toolkit writes them there and keeps any other line of that file, and the light theme's start mode can be set there too (`theme-white.mode = light`, `dark`, `wait` or `switch`). A drive without the file starts with the defaults. If you copy only `autoexec.bin` to another drive, copy `RX3_RUNTIME/settings.cfg` with it. Not yet run on hardware.
+- Light theme: the main screen keeps one background shade after SHIFT + SHORTCUT, instead of a darker grey along the top and bottom edges and beside the deck strips. Checked in the emulator; not yet run on hardware.
+- Light theme: after SHIFT + SHORTCUT on the main screen, the thin margins beside and under the deck strips now follow the new mode instead of keeping the old colour, and an empty deck no longer shows "Not Loaded." twice. Checked in the emulator on firmware 1.19 and 1.20; not yet run on hardware.
+- Light theme: the KEY, STEMS and SAMPLES tabs now look exactly like STATUS and BEAT FX beside them (same grey border, grey text, and a mid-grey selected tab), instead of a darker style of their own. Checked in the emulator; not yet run on hardware.
+- Light theme: when you first switch from DARK to LIGHT, HOME waits for its images to be ready, so the controls and time counters no longer flash on dark boxes. Checked in the emulator with empty decks; not yet run on hardware.
+- Light theme: in UTILITY, the row name turns dark as soon as you start changing its value; the value stays white on blue. Checked in the emulator; not yet run on hardware.
 
 ## 1.0.0-alpha.1
 
@@ -59,39 +103,9 @@ First alpha of the 1.0 line. It has not been tested on hardware: bring a stock U
 - LIGHT leftovers: after a switch, a thin strip at the far left and right edges of the deck strips can keep the old colour until you open another screen; in UTILITY, a row name stays pale while you change its value; the first DARK to LIGHT switch of a session shows dark boxes for a moment, until the screen has been converted.
 - Intel Macs: stem preparation was only tested under Rosetta, not on a real Intel Mac (#21).
 
-The full list of changes since 0.5.2 is in the Unreleased section below.
+The full list of changes since 0.5.2 is in the section after these notes.
 
-## Unreleased
-
-- Sample pads in the Toolkit: **Add a sample** and the other pad buttons work again on Windows and Linux, where a click redrew the panel before the button could answer (#67, #68).
-
-- Sample pads on a drive saved from Windows: the deck now loads the active bank instead of showing SAMPLES OFF. The Toolkit wrote the bank choice with a Windows line ending the deck refused; it no longer does, and the deck now accepts drives saved that way (#68). Not yet run on hardware.
-
-- Stems on Windows: preparation no longer stops at once with "class must define a '_type_' attribute". The separation engine was picking up the Toolkit's own system files instead of its own (#64, diagnosed by alexnofx). The model list and model downloads had the same problem.
-
-- Stems on Linux: preparation no longer fails with "Permission denied" when the computer has system disks you cannot read; they are skipped (#66, found by ObaMart).
-
-- Linux: the Toolkit window opens from the release download instead of stopping with "You must have either QT or GTK" (#65, found by ObaMart). The libwebkit2gtk system package is still needed.
-
-- Installing the preparation tools shows what is being downloaded, so a long PyTorch download no longer looks frozen (#75).
-
-- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX; a dark one keeps that band dry, outside the effect, and Roll replays only the lit bands. All three lit is the stock effect. The bands use the deck's own isolator crossover (about 284 Hz and 4.6 kHz). These three buttons lose their own COLOR FX. Optional module, off by default. Checked in the emulator on firmware 1.19 with ECHO on MASTER; not yet run on hardware.
-
-- **The deck comes back on its own after a crash**: if the player stops while the mod drive is in, it restarts within a few seconds and shows your drive again; load your tracks again. If it stops a second time within ten minutes, it restarts without the mods. Checked in the emulator on firmware 1.19; not yet run on hardware.
-
-- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again. Your choices are saved in `RX3_RUNTIME/settings.cfg` on the drive. Checked in the emulator on firmware 1.19; not yet run on hardware.
-
-- Your settings now live on the USB drive, in `RX3_RUNTIME/settings.cfg`, instead of inside the mod: KEY SYNC range and mode, KEY MATCH suggestions and the third BROWSE column. Building from the Toolkit writes them there and keeps any other line of that file, and the light theme's start mode can be set there too (`theme-white.mode = light`, `dark`, `wait` or `switch`). A drive without the file starts with the defaults. If you copy only `autoexec.bin` to another drive, copy `RX3_RUNTIME/settings.cfg` with it. Not yet run on hardware.
-
-- Light theme: the main screen keeps one background shade after SHIFT + SHORTCUT, instead of a darker grey along the top and bottom edges and beside the deck strips. Checked in the emulator; not yet run on hardware.
-
-- Light theme: after SHIFT + SHORTCUT on the main screen, the thin margins beside and under the deck strips now follow the new mode instead of keeping the old colour, and an empty deck no longer shows "Not Loaded." twice. Checked in the emulator on firmware 1.19 and 1.20; not yet run on hardware.
-
-- Light theme: the KEY, STEMS and SAMPLES tabs now look exactly like STATUS and BEAT FX beside them (same grey border, grey text, and a mid-grey selected tab), instead of a darker style of their own. Checked in the emulator; not yet run on hardware.
-
-- Light theme: when you first switch from DARK to LIGHT, HOME waits for its images to be ready, so the controls and time counters no longer flash on dark boxes. Checked in the emulator with empty decks; not yet run on hardware.
-
-- Light theme: in UTILITY, the row name turns dark as soon as you start changing its value; the value stays white on blue. Checked in the emulator; not yet run on hardware.
+## 1.0.0-alpha.1: all changes since 0.5.2
 
 - UTILITY lists SAMPLES as OFF when the drive carries no sample bank, instead of ON while the pads do nothing. Not yet run on hardware.
 
