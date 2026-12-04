@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- **Third BROWSE column: Rating**, shown with the deck's own five stars, beside BPM, Key, Artist and Duration. Sorted by rating, the stock column no longer goes blank after you tap a third-column heading, and with Rating as the third column it shows BPM and key under a BPM heading instead of repeating the stars. Thanks to Sticky80 (#71, #73), who ran it on firmware 1.19; the BPM heading is not yet run on hardware.
 - **BROWSE**: with Key Match on, the second column keeps its own heading. When the top track was coloured, ARTIST could read KEY or vanish. Not yet run on hardware.
 
 ## 1.0.0-alpha.1
