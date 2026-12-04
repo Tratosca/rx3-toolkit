@@ -73,6 +73,15 @@ class UnifiedPreparationTests(unittest.TestCase):
         self.assertEqual(second.results[0].status, 'existing')
         self.assertEqual(self.target.read_bytes(), before)
 
+    def test_a_package_is_hashed_once_for_all_its_roles(self):
+        # A rerun checks every finished track; one full read per role was wasted work.
+        self.package(drums=True)
+        with patch.object(safety, 'digest', wraps=safety.digest) as digest:
+            result = self.make_job()._result(self.track, {'vocals': self.target, 'drums': self.target},
+                                             'existing', (0, 0, 'source'), {})
+        digest.assert_called_once_with(self.target)
+        self.assertEqual({item.sha256 for item in result.stems}, {safety.digest(self.target)})
+
     def test_complete_three_stems_survive_old_quality_and_missing_outer_manifest(self):
         self.package(drums=True, waves=True)
         before = self.target.read_bytes()
