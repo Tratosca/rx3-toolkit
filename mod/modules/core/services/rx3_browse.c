@@ -23,7 +23,7 @@ void rx3_browse_get_metrics(struct rx3_browse_metrics *out)
 static const void *column_owner,*marker_owner;
 static const struct rx3_browse_column *column;
 static const struct rx3_browse_marker *marker;
-static struct installed_hook row_hook,load_hooks[2],sort_hooks[4];
+static struct installed_hook row_hook,heading_hook,load_hooks[2],sort_hooks[4];
 static int (*native_sort_request)(void *,unsigned,unsigned)=(void *)0x110c50u;
 static int (*original_sort_validate)(void *,void *);
 static int (*original_sort_select)(void *,void *,void *);
@@ -51,6 +51,10 @@ static int (*send_sorted)(void *,void *,void *,int,const uint16_t *)=(void *)0x2
 static void (*rectangle)(void *,void *)=(void *)0x1d2decu;
 static int (*original_load[2])(unsigned);
 static int (*original_rows)(void *,void *,void *);
+static void (*original_refresh)(void);
+/* ui_ListBrowse_RefreshAll picks the second heading image from this copy of
+ * the first row's category (UI state 0x0551ab28 + 0x1fa4). */
+static uint16_t *heading_category=(void *)0x0551caccu;
 static unsigned int callbacks,busy,track_list,caption_ready;
 static uint32_t caption_model[21];
 static void *caption_object;
@@ -490,6 +494,17 @@ static unsigned semantic_field(unsigned category,unsigned previous)
         return previous?previous:15;
     return category;
 }
+/* Rows that carry no presentation category still name the real field. */
+static unsigned page_field(const uint8_t *message,unsigned count,unsigned previous)
+{
+    unsigned at=0x84u+22u+half(message+0x98u)*2u,first=half(message+at);
+    for(unsigned i=1;i<count;i++) {
+        unsigned category=half(message+at);
+        if(category && semantic_field(category,0)==category)return category;
+        at+=22u+half(message+at+20u)*2u;
+    }
+    return semantic_field(first,previous);
+}
 static void process(uint8_t *context,uint8_t *message,
                     const struct rx3_browse_column *column,
                     const struct rx3_browse_marker *marker)
@@ -517,11 +532,10 @@ static void process(uint8_t *context,uint8_t *message,
         if(len>255 || source+22+len*2>bytes){invalidate_metadata();return;}
         source+=22+len*2;
     }
-    unsigned first_row=0x84u+22u+half(message+0x98u)*2u;
     unsigned depth=word((uint8_t *)db+4);
     if(secondary_db!=(unsigned)(unsigned long)db || secondary_depth!=depth)secondary_field=0;
     secondary_db=(unsigned)(unsigned long)db;secondary_depth=depth;
-    unsigned second=preserve_field?preserve_field:semantic_field(half(message+first_row),secondary_field);
+    unsigned second=preserve_field?preserve_field:page_field(message,count,secondary_field);
     __atomic_store_n(&secondary_field,second,__ATOMIC_SEQ_CST);
     unsigned expected=0;
     if(!__atomic_compare_exchange_n(&busy,&expected,1u,0,__ATOMIC_SEQ_CST,__ATOMIC_SEQ_CST)){invalidate_metadata();return;}
@@ -577,6 +591,19 @@ static int rows(void *context,void *message,void *request)
     }
     __atomic_sub_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);return result;
 }
+/* rbp reads category 52 as KEY and hides the heading for 51/120-122, so Key
+ * Match colours would relabel the second column. Show its real field. */
+static void refresh_all(void)
+{
+    __atomic_add_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);
+    unsigned native=*heading_category,field=__atomic_load_n(&secondary_field,__ATOMIC_SEQ_CST);
+    int swap=__atomic_load_n(&track_list,__ATOMIC_SEQ_CST) && field &&
+        semantic_field(native,0)!=native;
+    if(swap)*heading_category=(uint16_t)field;
+    original_refresh();
+    if(swap && *heading_category==field)*heading_category=(uint16_t)native;
+    __atomic_sub_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);
+}
 static int ensure(void)
 {
     if(original_rows)return 1;
@@ -601,6 +628,8 @@ static int ensure(void)
     static const uint32_t record_guard[2]={0xe92d4ff0u,0xe24dd014u};
     original_local_page=(void *)install_hook(&local_page_hook,0x20805cu,(const uint8_t *)page_guard,(void *)local_page_rows, (void **)&original_local_page);
     if(original_local_page)original_local_record=(void *)install_hook(&local_record_hook,0x207dd0u,(const uint8_t *)record_guard,(void *)local_record, (void **)&original_local_record);
+    static const uint32_t refresh_guard[2]={0xe92d4ff0u,0xe24dd05cu};
+    original_refresh=(void *)install_hook(&heading_hook,0x29b788u,(const uint8_t *)refresh_guard,(void *)refresh_all, (void **)&original_refresh);
     /* A failed optional optimization keeps the existing metadata path. */
     return 1;
 }
@@ -965,10 +994,12 @@ static void unregister_owner(const void *owner)
     if(owner==marker_owner){__atomic_store_n(&marker,0,__ATOMIC_SEQ_CST);marker_owner=0;__atomic_store_n(&harmonic_snapshot,0u,__ATOMIC_SEQ_CST);}
     while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
     if(!column && !marker && original_rows) {
+        if(original_refresh && !detach_hook(&heading_hook))return;
         if(original_local_record && !detach_hook(&local_record_hook))return;
         if(original_local_page && !detach_hook(&local_page_hook))return;
         if(!detach_hook(&row_hook))return;
         while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+        if(original_refresh){release_hook(&heading_hook);original_refresh=0;}
         if(original_local_record){release_hook(&local_record_hook);original_local_record=0;}
         if(original_local_page){release_hook(&local_page_hook);original_local_page=0;}
         release_hook(&row_hook);original_rows=0;
