@@ -835,7 +835,7 @@ def build_runtime(
             toolkit_version = version_file.read_text(encoding="ascii").strip()
         if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9.+-]{0,47}", toolkit_version):
             raise ValueError("invalid toolkit version for the RX3 display")
-        (staging / "toolkit-version").write_text(toolkit_version + "\n", encoding="ascii")
+        (staging / "toolkit-version").write_text(toolkit_version + "\n", encoding="ascii", newline="")
         library = staging / "lib"
         library.mkdir()
         shutil.copy2(root / "mod/lib/module-api.sh", library / "module-api.sh")

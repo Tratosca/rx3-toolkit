@@ -257,7 +257,7 @@ def activate(drive: pathlib.Path, name: str) -> None:
     root = bank_module.samples_root(drive)
     if not (root / bank_module.BANKS_DIRECTORY / name / bank_module.CONFIG_NAME).is_file():
         raise LocalizedError("error.bank", name=name)
-    (root / bank_module.ACTIVE_NAME).write_text(name + "\n", encoding="utf-8")
+    (root / bank_module.ACTIVE_NAME).write_text(name + "\n", encoding="utf-8", newline="")
 
 
 def remove(drive: pathlib.Path, name: str) -> None:

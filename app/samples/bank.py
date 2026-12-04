@@ -378,7 +378,7 @@ def write_bank(
         text = settings_text(bank)
         if len(text.encode("ascii")) > CONFIG_MAX_BYTES:
             raise ValueError("the settings file is larger than the deck will read")
-        (staging / CONFIG_NAME).write_text(text, encoding="ascii")
+        (staging / CONFIG_NAME).write_text(text, encoding="ascii", newline="")
     except BaseException:
         _discard(staging)
         raise
@@ -397,5 +397,6 @@ def write_bank(
     _discard(previous)
 
     if activate:
-        (root / ACTIVE_NAME).write_text(bank.name + "\n", encoding="utf-8")
+        # newline="": on Windows a CRLF marker fails the deck's bank-name check.
+        (root / ACTIVE_NAME).write_text(bank.name + "\n", encoding="utf-8", newline="")
     return final

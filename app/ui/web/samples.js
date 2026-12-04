@@ -662,9 +662,11 @@
 
   function wire() {
     function releaseHeld() {
-      if (simulate) return;
-      voices.forEach(function (voice, pad) { if (voice.held) stopPad(pad); });
-      if (!simulate) drawInspector();
+      // Redraw only when a hold ended: rebuilding the inspector on every
+      // pointerup replaces its buttons before their click fires.
+      var released = false;
+      voices.forEach(function (voice, pad) { if (voice.held) { stopPad(pad); released = true; } });
+      if (released && !simulate) drawInspector();
     }
     window.addEventListener("pointerup", releaseHeld);
     window.addEventListener("pointercancel", releaseHeld);

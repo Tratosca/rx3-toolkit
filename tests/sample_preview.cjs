@@ -104,5 +104,11 @@ const key = (key, type = 'keydown') => window.send(type, {key, target:new Elemen
   assert.equal(played.length, cappedBefore + 6);
   assert.equal(failures.length, 1);
   await key('Escape');
+  // Edit mode: a pointer release must leave the inspector buttons in place,
+  // or "Add a sample" never receives its click (#67, #68).
+  toggle.checked = false; await toggle.send('change');
+  let redraws = 0; window.ui = {preserve() { redraws++; }};
+  await window.send('pointerup'); await window.send('pointercancel');
+  assert.equal(redraws, 0, 'pointer release in edit mode keeps the inspector');
   console.log('sample preview: saved pads, polyphony, modes, gain and delayed release passed');
 })().catch(error => { console.error(error); process.exitCode = 1; });

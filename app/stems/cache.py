@@ -38,7 +38,12 @@ def key(source_hash, processing):
 
 def read_manifest(root):
     for path in (root / "RX3_STEMS" / safety.MANIFEST_NAME, root / safety.MANIFEST_NAME):
-        if path.is_file():
+        try:
+            present = path.is_file()
+        except OSError:
+            # Linux lists system mounts the user may not read: no manifest there.
+            continue
+        if present:
             try:
                 if path.stat().st_size > MAX_MANIFEST_BYTES:
                     return [], True

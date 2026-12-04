@@ -63,6 +63,18 @@ The full list of changes since 0.5.2 is in the Unreleased section below.
 
 ## Unreleased
 
+- Sample pads in the Toolkit: **Add a sample** and the other pad buttons work again on Windows and Linux, where a click redrew the panel before the button could answer (#67, #68).
+
+- Sample pads on a drive saved from Windows: the deck now loads the active bank instead of showing SAMPLES OFF. The Toolkit wrote the bank choice with a Windows line ending the deck refused; it no longer does, and the deck now accepts drives saved that way (#68). Not yet run on hardware.
+
+- Stems on Windows: preparation no longer stops at once with "class must define a '_type_' attribute". The separation engine was picking up the Toolkit's own system files instead of its own (#64, diagnosed by alexnofx). The model list and model downloads had the same problem.
+
+- Stems on Linux: preparation no longer fails with "Permission denied" when the computer has system disks you cannot read; they are skipped (#66, found by ObaMart).
+
+- Linux: the Toolkit window opens from the release download instead of stopping with "You must have either QT or GTK" (#65, found by ObaMart). The libwebkit2gtk system package is still needed.
+
+- Installing the preparation tools shows what is being downloaded, so a long PyTorch download no longer looks frozen (#75).
+
 - **BEAT FX frequency bands**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX; a dark one keeps that band dry, outside the effect, and Roll replays only the lit bands. All three lit is the stock effect. The bands use the deck's own isolator crossover (about 284 Hz and 4.6 kHz). These three buttons lose their own COLOR FX. Optional module, off by default. Checked in the emulator on firmware 1.19 with ECHO on MASTER; not yet run on hardware.
 
 - **The deck comes back on its own after a crash**: if the player stops while the mod drive is in, it restarts within a few seconds and shows your drive again; load your tracks again. If it stops a second time within ten minutes, it restarts without the mods. Checked in the emulator on firmware 1.19; not yet run on hardware.
