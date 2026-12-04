@@ -88,28 +88,28 @@ jobs:
             artifact: xdj-rx3-toolkit-linux-x64
             target: dist/XDJ-RX3 Toolkit
             executable: dist/XDJ-RX3 Toolkit
-            archive: XDJ-RX3-Toolkit-Linux-x64.tar.gz
+            archive: Linux-x64.tar.gz
 
           - runner: windows-2025
             platform: Windows x64
             artifact: xdj-rx3-toolkit-windows-x64
             target: dist/XDJ-RX3 Toolkit.exe
             executable: dist/XDJ-RX3 Toolkit.exe
-            archive: XDJ-RX3-Toolkit-Windows-x64.zip
+            archive: Windows-x64.zip
 
           - runner: macos-15-intel
             platform: macOS Intel
             artifact: xdj-rx3-toolkit-macos-intel
             target: dist/XDJ-RX3 Toolkit.app
             executable: dist/XDJ-RX3 Toolkit.app/Contents/MacOS/XDJ-RX3 Toolkit
-            archive: XDJ-RX3-Toolkit-macOS-Intel.zip
+            archive: macOS-Intel.zip
 
           - runner: macos-latest
             platform: macOS Apple Silicon
             artifact: xdj-rx3-toolkit-macos-apple-silicon
             target: dist/XDJ-RX3 Toolkit.app
             executable: dist/XDJ-RX3 Toolkit.app/Contents/MacOS/XDJ-RX3 Toolkit
-            archive: XDJ-RX3-Toolkit-macOS-Apple-Silicon.zip
+            archive: macOS-Apple-Silicon.zip
 
     runs-on: ${{ matrix.runner }}
 
@@ -196,11 +196,13 @@ jobs:
         run: |
           "${{ matrix.executable }}" --self-test
 
+      # The archive name carries the same version the packaged app stamps.
       - name: Package release
+        shell: bash
         run: >-
           python scripts/package_release.py
           "${{ matrix.target }}"
-          "release/${{ matrix.archive }}"
+          "release/XDJ-RX3-Toolkit-$(git describe --tags --always | sed 's/^v//')-${{ matrix.archive }}"
           --include LICENSE
           --include THIRD_PARTY_NOTICES.md
 
@@ -208,7 +210,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact }}
-          path: release/${{ matrix.archive }}
+          path: release/XDJ-RX3-Toolkit-*-${{ matrix.archive }}
           if-no-files-found: error
 
 

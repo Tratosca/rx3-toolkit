@@ -3,6 +3,10 @@
 
 ## Unreleased
 
+### What is new
+
+- The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.2.0-Windows-x64.zip`.
+
 ## 1.1.0
 
 Second release of the 1.x line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.
