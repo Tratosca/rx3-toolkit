@@ -43,7 +43,12 @@ LIBROSA_PIN = "librosa==0.11.0"
 # imageio-ffmpeg ships a static FFmpeg for every platform this project releases
 # on, which avoids maintaining a per-platform download and checksum matrix.
 SUPPORT_PACKAGES = (LIBROSA_PIN, "imageio-ffmpeg==0.6.0")
-MAC_ARM_INFERENCE = ("torch==2.13.0", "onnxruntime==1.28.0")
+# One PyTorch release everywhere it is published, so an install made today is
+# the one made yesterday. The ROCm 6.4 index stops at 2.9.1.
+TORCH_PIN = "torch==2.13.0"
+ROCM_TORCH_PIN = "torch==2.9.1"
+PIP_PIN = "pip==26.3"
+MAC_ARM_INFERENCE = (TORCH_PIN, "onnxruntime==1.28.0")
 MINIMUM_PYTHON = (3, 10)
 # audio-separator pins beartype below 0.19, whose newest declared interpreter is
 # 3.13. On 3.14 it rejects the separator's own annotations, so an interpreter
@@ -623,11 +628,12 @@ def install_packages(
 ) -> Iterable[tuple[str, list[str]]]:
     """Yield the labelled pip invocations that populate the managed runtime."""
     python = _script(environment, "python")
-    yield "Updating pip", [str(python), "-m", "pip", "install", "--upgrade", "pip"]
+    yield "Updating pip", [str(python), "-m", "pip", "install", PIP_PIN]
     if acceleration.torch_index:
+        torch = ROCM_TORCH_PIN if acceleration.torch_index == ROCM_WHEEL_INDEX else TORCH_PIN
         yield f"Installing PyTorch for {acceleration.label}", [
             str(python), "-m", "pip", "install",
-            "--index-url", acceleration.torch_index, "torch",
+            "--index-url", acceleration.torch_index, torch,
         ]
     if _mac_intel():
         yield f"Installing audio-separator for {acceleration.label}", [
