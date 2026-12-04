@@ -21,6 +21,7 @@
 - **Stems**: with more than about 1,700 prepared tracks, the Toolkit could forget which stems it had already prepared and lose that list on the USB drive. It now keeps the list, and if it ever cannot read it, it stops instead of writing over it.
 - **Startup safety**: when the mod cannot start and the deck falls back to stock, your USB drive now shows up again in BROWSE without unplugging it. Not yet run on hardware.
 - **Sample pads**: a damaged sample file now turns off only the pads. Stems, KEY and the other mods still start. Not yet run on hardware.
+- **Startup safety**: when the deck's memory is too full to check the mod's changes, the mod now stops and leaves the player stock instead of starting on an unchecked player. A player that crashes just after starting with the mod is now caught and restarted stock. Not yet run on hardware.
 
 ## 1.1.0
 
