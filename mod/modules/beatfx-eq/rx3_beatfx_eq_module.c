@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-/* BEAT FX frequency bands, after the FX FREQUENCY buttons of Pioneer's
+/* FX FREQUENCY, after the buttons of that name on Pioneer's
  * DJM-900NXS2, A9 and V10: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH.
  * A lit button sends its band through BEAT FX; a dark one keeps that band dry,
  * around the effect. All three lit is the stock effect, sample for sample.
