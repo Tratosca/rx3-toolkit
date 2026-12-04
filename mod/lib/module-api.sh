@@ -479,24 +479,24 @@ reconcile_module_set()
         esac
     done
     module_export RX3_ACTIVE_MODULES "$_rx3_count" "Module summary" || :
-    # Utility lists each loaded module as NAME|ON rev, rows joined by ";". The
-    # build wrote names and revisions; only the state is decided here. A row
+    # Utility lists each loaded module as NAME|ON, rows joined by ";". The
+    # build wrote the names; only the state is decided here. A row
     # the DJ can change adds |KEY|LIVE|VALUE|WORD=TEXT,...: a module that
     # honours module_disabled_by_switch gets an ON/OFF row (next insertion),
     # and an active module's declared options follow it, indented.
     _rx3_rows=
     _rx3_utility="${RX3_ISO_ROOT:-/mnt/iso}/modules/utility"
     _rx3_index="${RX3_ISO_ROOT:-/mnt/iso}/modules/settings"
-    [ -r "$_rx3_utility" ] && while IFS='|' read -r _rx3_id _rx3_label _rx3_revision _rx3_switch; do
+    [ -r "$_rx3_utility" ] && while IFS='|' read -r _rx3_id _rx3_label _rx3_switch; do
         case " $LOADED_MODULES " in *" $_rx3_id "*) ;; *) continue ;; esac
-        case "$_rx3_label$_rx3_revision" in *[!A-Za-z0-9' ().+-']*) continue ;; esac
+        case "$_rx3_label" in *[!A-Za-z0-9' ().+-']*) continue ;; esac
         case " $DISABLED_MODULES $INACTIVE_MODULES " in
             *" $_rx3_id "*) _rx3_state=OFF ;;
             *) _rx3_state=ON ;;
         esac
         case "$_rx3_switch: $INACTIVE_MODULES " in
-            1:*" $_rx3_id "*|[!1]*|"") _rx3_rows="$_rx3_rows${_rx3_rows:+;}$_rx3_label|$_rx3_state $_rx3_revision" ;;
-            *) _rx3_rows="$_rx3_rows${_rx3_rows:+;}$_rx3_label|$_rx3_revision|$_rx3_id.enabled|0|$(
+            1:*" $_rx3_id "*|[!1]*|"") _rx3_rows="$_rx3_rows${_rx3_rows:+;}$_rx3_label|$_rx3_state" ;;
+            *) _rx3_rows="$_rx3_rows${_rx3_rows:+;}$_rx3_label||$_rx3_id.enabled|0|$(
                    [ "$_rx3_state" = ON ] && echo on || echo off)|on=ON,off=OFF" ;;
         esac
         [ "$_rx3_state" = ON ] && [ -r "$_rx3_index" ] &&

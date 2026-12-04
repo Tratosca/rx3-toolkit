@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0
  * An RX3 TOOLKIT section at the end of Utility: VERSION, then one row per
- * module of the build (ON/OFF and its revision), each followed by the options
+ * module of the build (ON/OFF), each followed by the options
  * its manifest declares. Layout after Evan Purkhiser's PR #48: a copy of the
  * stock spacer and GENERAL heading, then rows shaped like VERSION No., or like
  * the stock choice rows DISPLAY MODE already uses when the DJ can change one.
@@ -84,7 +84,7 @@ static void rx3_utility_append(uint16_t *out, unsigned *length, const uint16_t *
     out[*length] = 0;
 }
 
-/* The choice on screen, then the module's revision, or what a DJ needs to
+/* The choice on screen, then any read-only value, or what a DJ needs to
    know about an option that only applies once the drive goes in again. */
 static const uint16_t *rx3_utility_shown(struct rx3_utility_row *own, uint32_t *row)
 {

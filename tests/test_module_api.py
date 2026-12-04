@@ -118,10 +118,10 @@ class ModuleApiTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "modules").mkdir()
             (Path(directory) / "modules/utility").write_text(
-                "stems|STEMS|8351ffc\n"
-                "logging|TROUBLESHOOTING REPORT|1d824ea+\n"
-                "keyshift|KEY SHIFT|3f2a9c1\n"
-                "telnet|BAD;ROW|1234567\n",
+                "stems|STEMS\n"
+                "logging|TROUBLESHOOTING REPORT\n"
+                "keyshift|KEY SHIFT\n"
+                "telnet|BAD;ROW\n",
                 encoding="ascii",
             )
             result = run_shell(
@@ -140,17 +140,17 @@ class ModuleApiTests(unittest.TestCase):
             # Switched off and loaded-but-idle both read OFF.
             self.assertEqual(
                 result.stdout.splitlines()[-1],
-                "STEMS|OFF 8351ffc;TROUBLESHOOTING REPORT|OFF 1d824ea+",
+                "STEMS|OFF;TROUBLESHOOTING REPORT|OFF",
             )
 
     def test_utility_rows_carry_switches_and_declared_options(self):
         with tempfile.TemporaryDirectory() as directory:
             (Path(directory) / "modules").mkdir()
             (Path(directory) / "modules/utility").write_text(
-                "key-sync|KEY SYNC|abc1234|1\n"
-                "logo|LOGO|0123456|0\n"
-                "samples|SAMPLES|1111111|1\n"
-                "browse-columns|THIRD BROWSE COLUMN|2222222|1\n",
+                "key-sync|KEY SYNC|1\n"
+                "logo|LOGO|0\n"
+                "samples|SAMPLES|1\n"
+                "browse-columns|THIRD BROWSE COLUMN|1\n",
                 encoding="ascii",
             )
             (Path(directory) / "modules/settings").write_text(
@@ -175,11 +175,11 @@ class ModuleApiTests(unittest.TestCase):
             # An option follows its module only while the module runs; a name
             # outside RX3_, an unset value or an odd field drops the option.
             self.assertEqual(result.stdout.splitlines()[-1].split(";"), [
-                "KEY SYNC|abc1234|key-sync.enabled|0|on|on=ON,off=OFF",
+                "KEY SYNC||key-sync.enabled|0|on|on=ON,off=OFF",
                 "  SYNC RANGE||key-sync.range|1|2|1=1 SEMITONE,2=2 SEMITONES",
-                "LOGO|ON 0123456",
-                "SAMPLES|OFF 1111111",
-                "THIRD BROWSE COLUMN|2222222|browse-columns.enabled|0|off|on=ON,off=OFF",
+                "LOGO|ON",
+                "SAMPLES|OFF",
+                "THIRD BROWSE COLUMN||browse-columns.enabled|0|off|on=ON,off=OFF",
             ])
 
     def test_the_drive_can_switch_a_module_off(self):

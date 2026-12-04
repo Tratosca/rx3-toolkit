@@ -153,7 +153,7 @@ class ModGeneratorTests(unittest.TestCase):
             self.assertNotIn(b"compatibility\r", plain)
 
 
-    def test_the_image_names_each_module_and_its_revision_for_utility(self):
+    def test_the_image_names_each_module_for_utility(self):
         with tempfile.TemporaryDirectory() as directory:
             directory = Path(directory)
             key = directory / "aes256.key"
@@ -163,7 +163,7 @@ class ModGeneratorTests(unittest.TestCase):
             )
             plain = load_firmware_codec().read_autoexec(result.output, key)
             # The last field says the module can be switched off from Utility.
-            self.assertRegex(plain, rb"keyshift\|KEY SHIFT\|[0-9a-f]{7,12}\+?\|1\n")
+            self.assertRegex(plain, rb"keyshift\|KEY SHIFT\|1\n")
             self.assertNotIn(b"|SHARED COMPONENTS|", plain)
 
     def test_the_image_lists_declared_options_for_utility(self):
