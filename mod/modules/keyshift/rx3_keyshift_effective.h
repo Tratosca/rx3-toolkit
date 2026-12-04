@@ -86,7 +86,7 @@ static void keyshift_effective_gui(int deck)
         if(kind==15 && length>0 && length<=13) {
             memcpy(text,line+34,length*2u);
             int key=keyshift_key_from_glyph_text(text,length);
-            int heard=rx3_camelot_shifted(key,shift);
+            int heard=rx3_harmonic_shifted(key,shift);
             if(heard>=0) {
                 uint16_t *out=text;
                 if(text[0]>='0' && text[0]<='9')out=keyshift_put_camelot(out,heard);
@@ -120,7 +120,7 @@ static void keyshift_effective_poll(void)
         do {
             key=keyshift_base_key(deck);
             if(framework->browse && framework->browse->deck_key)
-                framework->browse->deck_key(deck,rx3_camelot_shifted(key,keyshift_tempo_semitones(deck)),
+                framework->browse->deck_key(deck,rx3_harmonic_shifted(key,keyshift_tempo_semitones(deck)),
                                             rx3_keyshift_semitones(deck));
         } while(key!=keyshift_base_key(deck));
         __atomic_store_n(&keyshift_refresh_pending,1u,__ATOMIC_SEQ_CST);
@@ -129,7 +129,7 @@ static void keyshift_effective_poll(void)
 static void keyshift_effective_remove(void)
 {
     int hooked=effective_original_gui && detach_hook(&effective_gui_hook);
-    while(__atomic_load_n(&effective_callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+    rx3_wait_idle(&effective_callbacks);
     if(hooked){release_hook(&effective_gui_hook);effective_original_gui=0;}
     effective_enabled=0;
     __atomic_store_n(&effective_state[0],0u,__ATOMIC_SEQ_CST);

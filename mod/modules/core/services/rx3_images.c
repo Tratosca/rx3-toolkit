@@ -257,7 +257,7 @@ static void release_variants(const void *owner)
     select_variant(0);
     int detached = original_fill && detach_hook(&fill_hook);
     for (;;) {
-        while (__atomic_load_n(&fill_active, __ATOMIC_SEQ_CST)) usleep(1000u);
+        rx3_wait_idle(&fill_active);
         usleep(10000u);
         if (!__atomic_load_n(&fill_active, __ATOMIC_SEQ_CST)) break;
     }

@@ -9,19 +9,6 @@ static const unsigned char logo_owner;
 #define log_number framework->log_number
 #include "rx3_logo_decl.h"
 
-static int read_exactly(int fd, void *destination, size_t length)
-{
-    uint8_t *cursor = destination;
-    while (length) {
-        ssize_t got = read(fd, cursor, length > 0x100000u ? 0x100000u : length);
-        if (got <= 0)
-            return -1;
-        cursor += got;
-        length -= (size_t)got;
-    }
-    return 0;
-}
-
 #include "rx3_logo_feature.h"
 
 /* The module exports RX3_LOGO=1 only when the artwork reached the drive. */

@@ -79,6 +79,7 @@ class GainTests(unittest.TestCase):
 #include <assert.h>
 #include <math.h>
 #include <pthread.h>
+#include <unistd.h>
 typedef struct rx3_stereo Float2;
 #include "stems/rx3_stems_decl.h"
 #define RX3_PLATFORM_H

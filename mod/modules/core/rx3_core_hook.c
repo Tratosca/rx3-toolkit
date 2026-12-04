@@ -375,7 +375,6 @@ static unsigned int now_ms(void)
 static void refresh_performance_ui(void);
 static void *performance_native_layer(void *glyph);
 static void refresh_message_header(void);
-static int read_exactly(int fd, void *destination, size_t length);
 
 static uint8_t tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
 static uint8_t light_tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
@@ -413,7 +412,7 @@ static int load_tab_pixels(void)
         /* An absent module contributes no files, including from earlier runs. */
         if (!path || !path[0]) continue;
         int fd=open(path,O_RDONLY);
-        if (fd<0 || read_exactly(fd,tab_image_pixels[i],TAB_IMAGE_BYTES)) {
+        if (fd<0 || rx3_read_exactly(fd,tab_image_pixels[i],TAB_IMAGE_BYTES)) {
             if (fd>=0) close(fd);
             log_line("warning: custom tab bitmap installation failed");
             return 0;
@@ -421,7 +420,7 @@ static int load_tab_pixels(void)
         close(fd);
         path=getenv(light_key);
         fd=path && path[0] ? open(path,O_RDONLY) : -1;
-        if (fd<0 || read_exactly(fd,light_tab_image_pixels[i],TAB_IMAGE_BYTES))
+        if (fd<0 || rx3_read_exactly(fd,light_tab_image_pixels[i],TAB_IMAGE_BYTES))
             light_tab_assets_ready=0u;
         if (fd>=0) close(fd);
     }
@@ -674,19 +673,6 @@ static void publish_ready(void)
 }
 
 /* Artwork loading. */
-
-static int read_exactly(int fd, void *destination, size_t length)
-{
-    uint8_t *cursor = destination;
-    while (length) {
-        ssize_t got = read(fd, cursor, length > 0x100000u ? 0x100000u : length);
-        if (got <= 0)
-            return -1;
-        cursor += got;
-        length -= (size_t)got;
-    }
-    return 0;
-}
 
 /* Hook installation. */
 

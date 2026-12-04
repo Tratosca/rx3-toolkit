@@ -123,7 +123,7 @@ static int open_image(const char *path,int flags) {
  if(!strcmp(path,"stems-dark"))return missing_dark?-1:4;
  assert(!strcmp(path,"stems-light"));return 5;
 }
-static int read_exactly(int fd,void *out,size_t n){assert(n==18000);memset(out,fd,n);return 0;}
+static int rx3_read_exactly(int fd,void *out,size_t n){assert(n==18000);memset(out,fd,n);return 0;}
 static int close_image(int fd){assert(fd==4 || fd==5);return 0;}
 static void log_line(const char *s){assert(s);}
 #define getenv configuration

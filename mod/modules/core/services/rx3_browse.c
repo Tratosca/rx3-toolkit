@@ -675,7 +675,7 @@ static int list_load2(unsigned event){return list_load(1,event);}
 static void remove_load_hooks(void)
 {
     for(unsigned i=0;i<2;i++)if(original_load[i] && detach_hook(&load_hooks[i])) {
-        while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+        rx3_wait_idle(&callbacks);
         release_hook(&load_hooks[i]);original_load[i]=0;
     }
 }
@@ -793,7 +793,7 @@ static void sort_keys(unsigned node,unsigned code,int grouped)
 static void remove_sort_hooks(void)
 {
     for(unsigned i=0;i<4;i++)if(hook_is_installed(&sort_hooks[i]) && detach_hook(&sort_hooks[i])) {
-        while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+        rx3_wait_idle(&callbacks);
         release_hook(&sort_hooks[i]);
     }
     original_sort_validate=0;original_sort_select=0;original_sort_keys=0;original_sort_dispatch=0;sort_pending=0;sort_capture=0;preserve_field=0;
@@ -974,7 +974,7 @@ static void scroll_observe(void *model)
 static void remove_scroll_hooks(void)
 {
     for(unsigned i=0;i<3;i++)if(hook_is_installed(&scroll_hooks[i]) && detach_hook(&scroll_hooks[i])) {
-        while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+        rx3_wait_idle(&callbacks);
         release_hook(&scroll_hooks[i]);
     }
     for(unsigned lane=0;lane<2;lane++)if(scroll_owned[lane]) {
@@ -1020,13 +1020,13 @@ static void unregister_owner(const void *owner)
     invalidate_metadata();
     if(owner==column_owner){__atomic_store_n(&column,0,__ATOMIC_SEQ_CST);column_owner=0;remove_scroll_hooks();remove_load_hooks();remove_sort_hooks();}
     if(owner==marker_owner){__atomic_store_n(&marker,0,__ATOMIC_SEQ_CST);marker_owner=0;__atomic_store_n(&harmonic_snapshot,0u,__ATOMIC_SEQ_CST);}
-    while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+    rx3_wait_idle(&callbacks);
     if(!column && !marker && original_rows) {
         if(original_refresh && !detach_hook(&heading_hook))return;
         if(original_local_record && !detach_hook(&local_record_hook))return;
         if(original_local_page && !detach_hook(&local_page_hook))return;
         if(!detach_hook(&row_hook))return;
-        while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+        rx3_wait_idle(&callbacks);
         if(original_refresh){release_hook(&heading_hook);original_refresh=0;}
         if(original_local_record){release_hook(&local_record_hook);original_local_record=0;}
         if(original_local_page){release_hook(&local_page_hook);original_local_page=0;}

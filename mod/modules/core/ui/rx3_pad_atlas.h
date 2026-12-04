@@ -101,7 +101,7 @@ static uint8_t *pad_atlas_read(const char *path, unsigned int *length)
         close(fd);
         return 0;
     }
-    if (read_exactly(fd, buffer, (size_t)size)) {
+    if (rx3_read_exactly(fd, buffer, (size_t)size)) {
         close(fd);
         munmap(buffer, (size_t)size);
         return 0;

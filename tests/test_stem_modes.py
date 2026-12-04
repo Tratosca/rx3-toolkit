@@ -261,6 +261,7 @@ class PadTests(unittest.TestCase):
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
+#include <unistd.h>
 #include <string.h>
 #include <assert.h>
 typedef struct rx3_stereo Float2;

@@ -48,5 +48,7 @@ extern int      gettimeofday(void *, void *);
 #define MAP_FAILED ((void *)-1)
 #define _SC_PAGESIZE 30
 
-
 #endif
+
+/* Outside the guard: host tests replace this header but still need these. */
+#include "rx3_io.h"

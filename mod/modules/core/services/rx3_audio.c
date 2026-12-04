@@ -46,7 +46,7 @@ static void *volatile deck_readers[2];
 static void drain(struct stage *stage)
 {
     for (;;) {
-        while (__atomic_load_n(&stage->active, __ATOMIC_SEQ_CST)) usleep(1000u);
+        rx3_wait_idle(&stage->active);
         usleep(10000u);
         if (!__atomic_load_n(&stage->active, __ATOMIC_SEQ_CST)) return;
     }

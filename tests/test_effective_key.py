@@ -18,7 +18,7 @@ int main(void) {
     /* Tempo in 0.01 %: 595 is +5.95 %, one semitone up. */
     assert(semis(0)==0 && !marked(0));
     assert(semis(595)==1 && !marked(595));
-    assert(rx3_camelot_shifted(8,semis(595))==22); /* 5A heard as 12A */
+    assert(rx3_harmonic_shifted(8,semis(595))==22); /* 5A heard as 12A */
     assert(semis(-561)==-1 && !marked(-561));
     assert(semis(300)==1 && marked(300));      /* +3 %: half a semitone, shown with "~" */
     assert(semis(145)==0 && marked(145));      /* just past a quarter semitone */

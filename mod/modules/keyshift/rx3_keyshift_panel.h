@@ -19,14 +19,14 @@ static int keyshift_tempo_semitones(unsigned deck);
  * TEMPO is off (rx3_keyshift_effective.h), the analysed key otherwise. */
 static int keyshift_heard_base(unsigned deck)
 {
-    return rx3_camelot_shifted(keyshift_base_key(deck),keyshift_tempo_semitones(deck));
+    return rx3_harmonic_shifted(keyshift_base_key(deck),keyshift_tempo_semitones(deck));
 }
 
 /* Where a deck sits on the wheel right now, shift included. */
 static int keyshift_current_key(unsigned int deck)
 {
     if (deck >= 2u) return -1;
-    return rx3_camelot_shifted(keyshift_heard_base(deck),
+    return rx3_harmonic_shifted(keyshift_heard_base(deck),
                                rx3_keyshift_semitones(deck));
 }
 
@@ -101,12 +101,12 @@ static uint16_t keyshift_part_colour(unsigned int deck, unsigned int widget,
     if (widget == 1u) {
         int delta=keyshift_match_delta(deck);
         return delta ? rx3_camelot_colour(
-            rx3_camelot_shifted(keyshift_heard_base(deck),rx3_keyshift_semitones(deck)+delta)) : 0u;
+            rx3_harmonic_shifted(keyshift_heard_base(deck),rx3_keyshift_semitones(deck)+delta)) : 0u;
     }
     int shift = rx3_keyshift_semitones(deck);
     if ((part == 0u && shift <= -12) || (part == 2u && shift >= 12)) return 0u;
     int delta = part == 0u ? -1 : part == 2u ? 1 : 0;
-    return rx3_camelot_colour(rx3_camelot_shifted(keyshift_heard_base(deck),shift+delta));
+    return rx3_camelot_colour(rx3_harmonic_shifted(keyshift_heard_base(deck),shift+delta));
 }
 
 static unsigned int keyshift_refresh_pending;

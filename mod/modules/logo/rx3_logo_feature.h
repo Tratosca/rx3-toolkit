@@ -35,7 +35,7 @@ static void *load_logo(const char *path, uint32_t *width_out, uint32_t *height_o
     uint32_t width = LOGO_LEGACY_WIDTH;
     uint32_t height = LOGO_LEGACY_HEIGHT;
     off_t offset = 0;
-    if (!read_exactly(fd, &header, sizeof(header)) &&
+    if (!rx3_read_exactly(fd, &header, sizeof(header)) &&
         !memcmp(header.magic, LOGO_MAGIC, sizeof(header.magic))) {
         width = header.width;
         height = header.height;
@@ -64,7 +64,7 @@ static void *load_logo(const char *path, uint32_t *width_out, uint32_t *height_o
         log_line("logo refused: no room for its pixels");
         return 0;
     }
-    if (read_exactly(fd, pixels, length)) {
+    if (rx3_read_exactly(fd, pixels, length)) {
         munmap(pixels, length);
         close(fd);
         log_line("logo refused: the file is shorter than it claims");
