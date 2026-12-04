@@ -26,7 +26,7 @@ class Element {
   id('playlist').tagName = id('stem-track').tagName = 'SELECT';
   id('library-warning').append(new Element());
   const requests = [];
-  const events={};let older=[],wavePending=false;
+  const events={};
   let drive="/output",shownDrive=0;
   const quality = {mode: 'normal', accelerator: 'cpu', drumsBlocked: null,
     overcue: {ready:true, message:'experimental'},
@@ -48,12 +48,8 @@ class Element {
         if (method === 'pick_folder') return {path: '/output'};
         if (method === 'stems_library') return {source: '/library.xml', tracks: 2, playlists: [{id: 'p', name: 'List', tracks: 2}]};
         if (method === 'stems_tracks') return [{id: 'one', title: 'One', artist: ''}, {id: 'two', title: 'Two', artist: ''}];
-        if (method === 'stems_wave_settings') return {items:wavePending?[{id:'one',available:true},{id:'missing',available:false}]:[]};
-        if (method === 'stems_wave_convert')return {started:true};
-        if (method === 'stems_migration_status') return {items:older};
         if (method === 'stems_forecast') return {summary: '', memory: [], overcueStorage:{bytes:75000000,unknown:0}};
-        if (method === 'stems_waveform_status') return [{id: 'one', title: 'One', status: 'pending'}, {id: 'two', title: 'Two', status: 'ready'}];
-        if (method === 'stems_waveforms_start' || method === 'stems_start') return {started: true};
+        if (method === 'stems_start') return {started: true};
         throw new Error(method);
       },
     },

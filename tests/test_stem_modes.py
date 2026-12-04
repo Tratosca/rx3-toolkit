@@ -373,17 +373,6 @@ class ModeTests(unittest.TestCase):
                 self.assertEqual(state.results[0].status, "created")
                 self.check_package(roles)
 
-    def test_manual_import_of_each_mode(self):
-        for mode, roles in MODES.items():
-            with self.subTest(mode=mode):
-                inputs = {}
-                for role in roles:
-                    inputs[role] = self.root / f"{role}.wav"
-                    write_wav(inputs[role], stereo(self.parts[role]))
-                entry = importing.publish(self.track, inputs, self.drive)
-                self.assertEqual([item["role"] for item in entry["stems"]], list(roles))
-                self.check_package(roles)
-
     def test_quality_and_accelerator_never_change_the_format(self):
         playlist = rekordbox.Playlist("1", "List", "List", (self.track,))
         collection = rekordbox.Collection(self.root / "library.xml", 1, (playlist,))
@@ -662,16 +651,6 @@ class ImportChecks(unittest.TestCase):
         closed.start()
         self.addCleanup(closed.stop)
 
-    def test_a_refused_track_touches_neither_the_drive_nor_the_audio(self):
-        track = rekordbox.Track("1", "Track", "Artist", 40 * 60, self.root / "track.wav", True)
-        with patch.object(importing, "prepare") as prepare, patch.object(safety, "source_stamp") as stamp:
-            with self.assertRaises(limits.LimitError) as caught:
-                importing.publish(track, {"vocals": "v.wav"}, self.root)
-        self.assertEqual(caught.exception.message.key, "stems.limitDuration")
-        prepare.assert_not_called()
-        stamp.assert_not_called()
-        self.assertFalse((self.root / "RX3_STEMS").exists())
-
     def test_the_exact_length_is_checked_before_any_stem_is_decoded(self):
         decoded = []
         def decode(path, target, ffmpeg, **kwargs):
@@ -703,17 +682,6 @@ class LegacyBassTests(unittest.TestCase):
             path = self.output / ("track" + stem.ROLE_SUFFIXES[role])
             write_pcm(path, array.array("h", [value] * self.frames * 2))
             self.files.append(path)
-
-    def test_inst_audition_carries_the_bass(self):
-        # Settled on INST alone: residual and the legacy bass at full level.
-        settled = [1.0, 0.0, 0.0, 1.0]
-        result = audition.on_drive(self.source, self.root, {"mask": 1, "state": mixing.MixState(
-            settled, settled, settled).as_dict()}, seconds=0.05)
-        self.assertEqual(result["available"], 7)
-        import base64
-        values = array.array("f", base64.b64decode(result["audio"])[44:])
-        # Residual (mix - vocal - drums - bass) is silent; INST is the bass.
-        self.assertAlmostEqual(values[100], 4096 / 32768, places=5)
 
     def test_inst_waveform_carries_the_bass(self):
         track = rekordbox.Track("1", "Track", "Artist", 1, self.source, True)

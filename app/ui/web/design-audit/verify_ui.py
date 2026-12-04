@@ -32,12 +32,8 @@ class Fixture:
     def __init__(self):
         self._real = Bridge()
         self._calls = []
-        self._assignments = {}
         self._sample_project = None
         self._mode = 'normal'
-        self._wave_changed = False
-        self._wave_pending = False
-        self._wave_format = '3band'
         self._job = idle_job()
         self._fail = None
         self._installed = True
@@ -68,10 +64,7 @@ class Fixture:
             self._sample_project['deleted']=[];self._sample_project['savedActive']=self._sample_project['active']
             self._job=dict(state='done',kind='samples',message={'key':'job.done'},progress=100,error='',result=None)
             value={'started':True}
-        elif name == 'samples_read': value={'active':self._bank,'banks':[dict(name=self._bank,volume=50,shiftSilence=True,onDrive=True,settingsOk=True,pads=self._bank_pads)]}
         elif name == 'samples_analyse': value=[dict(accepted=True,path='/UI-fixture/audio.wav',name='UI sample.wav',seconds=2.5)]
-        elif name == 'samples_activate': value=True
-        elif name == 'samples_remove': value=True
         elif name == 'samples_audition': value={'audio':''}
         elif name == 'logo_open': value={'path':'/UI-fixture/image.svg','width':400,'height':200,'preview':SVG}
         elif name == 'logo_render': value={'canvas':SVG,'lightCanvas':SVG,'faint':False,'invertible':True}
@@ -82,24 +75,14 @@ class Fixture:
         elif name == 'stems_cache': value={'bytes':1_048_576,'limit':4*1024**3}
         elif name == 'stems_library_status': value={'busy':False}
         elif name == 'stems_library': value={'source':DRIVE,'tracks':2,'playlists':[{'id':'1','name':'Demo','path':'Collection / Playlist avec un nom long','tracks':2,'missing':0}]}
-        elif name == 'stems_waveform_status': value=[]
         elif name == 'stems_tracks': value=[{'id':str(i),'artist':'Artiste de demonstration','title':'Titre de verification '+str(i)} for i in [1,2]]
         elif name == 'stems_forecast': value={'summary':'2 tracks, 30 seconds (fixture)','roles':['vocals'],'refused':0,'blocked':None,'memory':[dict(artist='Artiste',title='Titre',status='ok',reason=None,total=16000000,message={'key':'stems.limitFits','params':{'size':{'key':'unit.mib','params':{'value':15.3}}}})]}
-        elif name == 'stems_import_assign':
-            if len(args)>1 and args[1] is not None: self._assignments=args[1]
-            value=self._assignments
-        elif name == 'stems_migration_status': value={'items':[{'id':'1','title':'Older track','artist':'Fixture','available':True}]}
-        elif name == 'stems_migrate': value={'started':False}
-        elif name == 'stems_wave_settings': value={'format':'all','changed':False,'confirmed':True,'items':[{'id':'1','available':True}] if self._wave_pending else []}
-        elif name == 'stems_wave_choose': self._wave_format=args[1];self._wave_changed=False;value={'format':args[1]}
-        elif name == 'stems_wave_convert': value={'started':True}
         elif name == 'stems_preview_open': value={'token':'fixture','frames':4410,'channels':3,'sampleRate':44100,'available':7,'peaks':[0.2,0.7,0.3,0.8]*80,'chunkFrames':4410}
         elif name == 'stems_preview_chunk': value={'first':0,'frames':4410,'pcm':[base64.b64encode(b'\0'*4410*8).decode()]*3}
         elif name == 'stems_preview_close': value=True
-        elif name in ('stems_audition','stems_import_audition'): value={'available':15,'totalSeconds':60,'seconds':30,'start':args[3],'peaks':[0.2,0.7,0.3,0.8]*80,'audio':'','ramp':[],'rejected':[]}
-        elif name in ('mod_build','samples_save','stems_start','stems_import_start','stems_install'):
+        elif name in ('mod_build','stems_start','stems_install'):
             if name=='stems_install': self._runtime_ready=True
-            kind={'mod_build':'mod','samples_save':'samples','stems_install':'runtime'}.get(name,'stems')
+            kind={'mod_build':'mod','stems_install':'runtime'}.get(name,'stems')
             self._job=dict(state='done',kind=kind,message={'key':'job.done'},progress=100,error='',result={'bytes':1024,'output':DRIVE} if kind=='mod' else {})
             value={'started':True}
         elif name == 'job_status': value=self._job

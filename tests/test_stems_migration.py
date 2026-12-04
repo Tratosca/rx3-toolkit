@@ -89,33 +89,6 @@ class MigrationTests(unittest.TestCase):
             migration.migrate(self.track,self.drive)
         self.assertEqual(saved.read_bytes(),b'keep');self.assertEqual(self.old.read_bytes(),self.audio)
 
-    def test_legacy_warning_detection_does_not_require_an_open_library(self):
-        from app.ui.bridge import Bridge
-        result=Bridge().stems_migration_status(str(self.drive))
-        self.assertTrue(result['ok'])
-        self.assertEqual(len(result['value']['items']),1)
-        self.assertFalse(result['value']['items'][0]['available'])
-
-    def test_drive_inventory_and_only_checked_tracks_are_migrated(self):
-        from app.ui.bridge import Bridge
-        other = SimpleNamespace(location=self.drive/'other.wav',title='Other',artist='',track_id='2')
-        other.location.write_bytes(self.source.read_bytes())
-        (self.folder/'other.rx3stem').write_bytes(self.audio)
-        bridge=Bridge()
-        library=SimpleNamespace(source=self.drive,collection=SimpleNamespace(playlists=[SimpleNamespace(tracks=[self.track]),SimpleNamespace(tracks=[other])]))
-        bridge._library=library
-        bridge._held=lambda:library
-        bridge._stem_track=lambda key:{'1':self.track,'2':other}[key]
-        items=bridge.stems_migration_status(str(self.drive))['value']['items']
-        self.assertEqual({row['id'] for row in items},{'1','2'})
-        with patch('app.ui.bridge.threading.Thread') as thread, \
-             patch('app.services.stems.job') as build_job:
-            result=bridge.stems_migrate(['2','2'],str(self.drive),False)
-        self.assertTrue(result['value']['started'])
-        self.assertEqual(build_job.call_args.kwargs['tracks'],(other,))
-        self.assertIs(thread.call_args.kwargs['args'][0],build_job.return_value)
-        thread.return_value.start.assert_called_once()
-
     def test_battery_preparation_encodes_only_new_drum_output(self):
         from app.stems.job import StemJob
         job=StemJob.__new__(StemJob)

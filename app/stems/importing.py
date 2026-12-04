@@ -7,15 +7,12 @@ import json
 import math
 import pathlib
 import statistics
-import subprocess
 from app.stems import processes
 import sys
-import tempfile
 import threading
 
 from app.localization import LocalizedError
-from app.stems import cache, limits, provisioning, safety, stem
-from app.stems.rekordbox import export_stem
+from app.stems import limits, provisioning, stem
 
 # Correlation is evidence of a shared signal, never proof of a source role.
 MIN_CORRELATION = 0.55
@@ -248,55 +245,3 @@ def prepare(source, inputs, workspace, ffmpeg="ffmpeg", checkpoint=lambda: None,
         outputs[role] = target
     return outputs, {"roles": reports, "residualEnergyRatio": residual_ratio,
                      "residualCertified": False, "frames": frames}
-
-
-def publish(track, inputs, drive, ffmpeg="ffmpeg", checkpoint=lambda: None, *, waveforms=True):
-    from app.stems import waveform
-
-    safety.require_library_closed()
-    roles = [role for role in stem.PREPARED_ROLES if inputs.get(role)]
-    if "vocals" not in roles:
-        raise LocalizedError("stems.importRoles")
-    # Nothing is created on the drive for a track the deck would refuse.
-    verdict = limits.estimate(track.duration, len(roles), waveforms=waveforms)
-    if verdict.refused:
-        raise limits.LimitError(verdict.message(len(roles)))
-    output = drive / "RX3_STEMS"
-    safety.check_target(output / safety.MANIFEST_NAME)
-    output.mkdir(exist_ok=True)
-    base = export_stem(track.location.stem)
-    for suffix in stem.ROLE_SUFFIXES.values():
-        safety.check_target(output / (base + suffix))
-    stamps = {path: safety.source_stamp(path) for path in {track.location, *(pathlib.Path(p) for p in inputs.values() if p)}}
-    safety.require_space(output, safety.estimated_bytes(track, len(roles), ffmpeg))
-    with tempfile.TemporaryDirectory(prefix="rx3-import-") as directory:
-        workspace = pathlib.Path(directory)
-        outputs, report = prepare(track.location, inputs, workspace, ffmpeg, checkpoint, waveforms=waveforms)
-        checkpoint()
-        for path, before in stamps.items():
-            safety.check_source(path, before)
-        safety.require_space(output, sum(path.stat().st_size for path in outputs.values()))
-        from app.stems import package
-        local_package = package.build(track, drive, outputs, workspace, stamps[track.location][2],
-                                      ffmpeg, checkpoint, {"origin": "imported", "checks": report}, waveforms=waveforms)
-        for path, before in stamps.items():
-            safety.check_source(path, before)
-        checkpoint()
-        target = output / (base + ".rx3stem")
-        package.publish(local_package, target)
-        report["waveform"] = waveforms
-        entries = [{"role": role, "file": target.name, "bytes": target.stat().st_size,
-                    "sha256": safety.digest(target), "clippedSamples": report["roles"][role]["clippedSamples"]}
-                   for role in outputs]
-        manifest, _ = cache.read_manifest(drive)
-        name = base + stem.ROLE_SUFFIXES["vocals"]
-        entry = {"trackId": track.track_id, "artist": track.artist, "title": track.title,
-                 "stem": name, "origin": "imported", "source_sha256": stamps[track.location][2],
-                 "source_bytes": stamps[track.location][0], "processing": {"origin": "imported", "version": 1, "sample_format": "s16", "stem_version": 2},
-                 "import_sha256": {role: stamps[pathlib.Path(path)][2] for role, path in inputs.items() if path},
-                 "gainCorrection": 1.0, "encoderDelayFrames": 0, "checks": report, "stems": entries}
-        manifest = [old for old in manifest if old.get("stem") != name] + [entry]
-        local = workspace / safety.MANIFEST_NAME
-        local.write_text(json.dumps({"format": 2, "tracks": manifest}, separators=(",", ":")) + "\n")
-        safety.publish(local, output / safety.MANIFEST_NAME)
-    return entry
