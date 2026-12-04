@@ -6,6 +6,7 @@
 ### What is new
 
 - The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.2.0-Windows-x64.zip`.
+- UTILITY > RX3 TOOLKIT: each mod now reads just ON or OFF, without a commit number; the toolkit version stays on the VERSION line. Not yet run on hardware.
 
 ## 1.1.0
 

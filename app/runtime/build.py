@@ -736,36 +736,17 @@ def _validate_supplied_files(
     return supplied
 
 
-def _utility_rows(root: pathlib.Path, selected) -> list[tuple[PatchDefinition, str, str]]:
-    """One Utility row per selected module: its name and the short commit that
-    last touched its directory. A checkout asks Git (a "+" marks local edits);
-    a packaged app reads the revisions stamped when it was frozen."""
-    stamped_file = root / "mod/module-revisions.json"
-    stamped = (json.loads(stamped_file.read_text(encoding="ascii"))
-               if not (root / ".git").exists() and stamped_file.is_file() else {})
+def _utility_rows(selected) -> list[tuple[PatchDefinition, str]]:
+    """One Utility row per selected module, by name: the release or commit
+    shows once, on the VERSION row."""
     rows = []
     for patch in selected:
         if patch.patch_id in ("core", "compatibility"):
             continue  # VERSION already names the toolkit build itself
-        if (root / ".git").exists():
-            folder = str(patch.directory.resolve().relative_to(root.resolve()))
-            revision = subprocess.run(
-                ["git", "-C", str(root), "log", "-1", "--format=%h", "--", folder],
-                capture_output=True, text=True, check=True,
-            ).stdout.strip()
-            if subprocess.run(
-                ["git", "-C", str(root), "status", "--porcelain", "--", folder],
-                capture_output=True, text=True, check=True,
-            ).stdout.strip():
-                revision += "+"
-        else:
-            revision = stamped.get(patch.patch_id, "")
         label = patch.name.upper()
         if not re.fullmatch(r"[A-Z0-9][A-Z0-9 ().+-]{0,47}", label):
             raise ValueError(f"module name cannot be shown in Utility: {patch.name}")
-        if not re.fullmatch(r"[0-9a-f]{7,12}\+?", revision):
-            revision = "UNKNOWN"
-        rows.append((patch, label, revision))
+        rows.append((patch, label))
     return rows
 
 
@@ -878,9 +859,9 @@ def build_runtime(
         # A module can be switched off from Utility only if its module.sh asks
         # module_disabled_by_switch; the others keep a read-only row.
         (modules / "utility").write_text(
-            "".join(f"{patch.patch_id}|{label}|{revision}|"
+            "".join(f"{patch.patch_id}|{label}|"
                     f"{int('module_disabled_by_switch' in (patch.directory / 'module.sh').read_text(encoding='utf-8'))}\n"
-                    for patch, label, revision in _utility_rows(root, selected)),
+                    for patch, label in _utility_rows(selected)),
             encoding="ascii", newline="",
         )
         (modules / "settings").write_text(
