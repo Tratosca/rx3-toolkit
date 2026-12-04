@@ -6,6 +6,7 @@ from __future__ import annotations
 from app.localization import Message
 from app.runtime.metadata import categories, category_metadata, localized
 
+import errno
 import hashlib
 import importlib.util
 import json
@@ -142,10 +143,10 @@ def _flush(descriptor: int) -> None:
     the documented way to ask for the rest of the trip. It has no counterpart
     elsewhere because elsewhere `fsync` already means this.
 
-    Every step here is best effort by design. A filesystem that refuses the
-    stronger call still gets the weaker one, and a platform that offers neither
-    still gets a correct file; what changes is only how long the window lasts
-    in which pulling the drive loses it.
+    A filesystem that refuses the stronger call still gets the weaker one, and
+    one that cannot sync this descriptor at all is let through. Any other
+    failure is the drive refusing the data: it is raised, because the read-back
+    that follows would come from memory and pass.
     """
     if fcntl is not None and hasattr(fcntl, "F_FULLFSYNC"):
         try:
@@ -155,8 +156,9 @@ def _flush(descriptor: int) -> None:
             pass
     try:
         os.fsync(descriptor)
-    except OSError:
-        pass
+    except OSError as error:
+        if error.errno not in (errno.EINVAL, errno.ENOTSUP, errno.EOPNOTSUPP):
+            raise
 
 
 def _sha256(path: pathlib.Path) -> str:
