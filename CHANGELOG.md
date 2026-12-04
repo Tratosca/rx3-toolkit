@@ -28,6 +28,7 @@
 - **Building a drive**: when the USB drive reports a write error while the app saves `autoexec.bin`, the build now fails instead of reporting the drive as ready.
 - **Sample pads**: a bank is now fully written to the USB drive before it replaces the old one, and a bank hidden by a drive pulled out mid-save shows up again the next time the app reads the drive.
 - **Stems**: the separation tools now install fixed versions of pip and PyTorch (PyTorch 2.13.0, or 2.9.1 for AMD ROCm), so an install made today gets the same versions as one made yesterday. A fresh install has not been run with these versions on Windows or Linux yet.
+- **OverCue export** (experimental): an export stopped part way, for example by closing the app, no longer blocks every later export on that drive.
 
 ## 1.1.0
 
