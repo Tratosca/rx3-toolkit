@@ -24,6 +24,23 @@ static void samples_publish_config(const struct samples_config *wanted)
         __atomic_store_n(&samples_volume, wanted->volume, __ATOMIC_SEQ_CST);
 }
 
+/* Whole-file read into memory we own. A mapping of a file on the USB drive
+   would raise SIGBUS in rbp if the drive left while it is being read. */
+static int samples_read_all(int fd, void *into, size_t length)
+{
+    uint8_t *cursor = into;
+    if (lseek(fd, 0, SEEK_SET) != 0)
+        return 0;
+    while (length) {
+        ssize_t got = read(fd, cursor, length);
+        if (got <= 0)
+            return 0;
+        cursor += got;
+        length -= (size_t)got;
+    }
+    return 1;
+}
+
 static void samples_read_config(const char *path, struct samples_config *into)
 {
     samples_config_defaults(into);
@@ -33,18 +50,10 @@ static void samples_read_config(const char *path, struct samples_config *into)
         return;
     }
     off_t length = lseek(fd, 0, SEEK_END);
-    int valid = length > 0 && (unsigned long)length <= SAMPLES_CONFIG_MAX_BYTES &&
-        lseek(fd, 0, SEEK_SET) == 0;
     char buffer[SAMPLES_CONFIG_MAX_BYTES];
-    size_t total = 0u;
-    while (valid && total < (size_t)length) {
-        ssize_t got = read(fd, buffer + total, (size_t)length - total);
-        if (got <= 0) {
-            valid = 0;
-            break;
-        }
-        total += (size_t)got;
-    }
+    size_t total = length > 0 ? (size_t)length : 0u;
+    int valid = length > 0 && (unsigned long)length <= SAMPLES_CONFIG_MAX_BYTES &&
+        samples_read_all(fd, buffer, total);
     close(fd);
     if (!valid || !samples_parse_config(buffer, total, into)) {
         log_line("sample: settings.ini rejected, compiled defaults active");
@@ -100,7 +109,12 @@ static void samples_load_bank(void *unused)
             close(fd);
             continue;
         }
-        void *wave = mmap(0, (size_t)length, PROT_READ, MAP_PRIVATE, fd, 0);
+        void *wave = mmap(0, (size_t)length, PROT_READ | PROT_WRITE,
+                          MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+        if (wave != MAP_FAILED && !samples_read_all(fd, wave, (size_t)length)) {
+            munmap(wave, (size_t)length);
+            wave = MAP_FAILED;
+        }
         close(fd);
         if (wave == MAP_FAILED) continue;
         unsigned int bytes;

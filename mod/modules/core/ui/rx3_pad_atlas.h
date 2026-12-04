@@ -133,10 +133,11 @@ static int pad_atlas_is_sound(const uint8_t *blob, unsigned int length)
         return 0;
     glyphs = (const void *)(blob + directory);
     for (i = 0; i < head->glyph_count; i++) {
-        unsigned int cell = (unsigned int)glyphs[i].width * head->cell_height * 2u;
+        /* 64-bit: two 16-bit sizes and a state count overflow 32 bits to 0. */
+        uint64_t cells = (uint64_t)glyphs[i].width * head->cell_height * 2u * states;
         if (!glyphs[i].width || glyphs[i].codepoint >= 128u)
             return 0;
-        if (glyphs[i].offset > length || cell * states > length - glyphs[i].offset)
+        if (glyphs[i].offset > length || cells > length - glyphs[i].offset)
             return 0;
     }
     return 1;
