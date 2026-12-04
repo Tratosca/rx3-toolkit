@@ -35,9 +35,17 @@ static uint16_t *fmt(uint32_t a,uint32_t b,unsigned kind,unsigned flags) {
 }
 static void done(void *db){assert(db);}
 static void drop(void *p){assert(p);freed++;}
+static unsigned refreshed;static uint16_t shown;
+static void native_refresh(void){shown=*heading_category;refreshed++;}
 int main(void) {
     assert(semantic_field(52,7)==7 && semantic_field(120,13)==13);
     assert(semantic_field(52,0)==15 && semantic_field(15,7)==15);
+    uint8_t page[0x100]={0};put_half(page+0x9a,52);put_half(page+0xb0,7);
+    assert(page_field(page,3,0)==7 && page_field(page,2,0)==15 && page_field(page,2,13)==13);
+    uint16_t global=52;heading_category=&global;original_refresh=native_refresh;
+    secondary_field=7;track_list=1;refresh_all();assert(shown==7 && global==52);
+    global=15;refresh_all();assert(shown==15 && global==15);
+    track_list=0;global=120;refresh_all();assert(shown==120 && global==120 && refreshed==3);
     uint32_t db[8]={0};uint16_t bpm[128],artist[128];
     metadata=meta;records=rec;next_record=next;format=fmt;skip=done;free_text=drop;
     values_for(db,42,1,13,bpm,7,artist);
@@ -134,7 +142,7 @@ static void paint(void *render,void *model){
     assert(half(m+0x18)==1126 && half(m+0x1c)==1258);
     assert(m[0x38]==3 && word(m+0x28)==0);
 }
-void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)g;assert((a==ROW_HOOK||a==0x20805cu||a==0x207dd0u||a==0x11d9b0u||a==0x11d83cu||a==0x2596ccu||a==0x104edcu||a==0x171780u||a==0x153530u||a==0x2995c8u||a==0x2955d8u||a==0x29992cu)&&r);h->record=(void *)1;installed++;return a==ROW_HOOK?(void *)1:(void *)native_load;}
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)g;assert((a==ROW_HOOK||a==0x20805cu||a==0x207dd0u||a==0x11d9b0u||a==0x11d83cu||a==0x2596ccu||a==0x104edcu||a==0x171780u||a==0x153530u||a==0x2995c8u||a==0x2955d8u||a==0x29992cu||a==0x29b788u)&&r);h->record=(void *)1;installed++;return a==ROW_HOOK?(void *)1:(void *)native_load;}
 int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
@@ -145,7 +153,7 @@ int main(void){
     const unsigned char a=1,b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
     const struct rx3_browse_column col={13,caption};const struct rx3_browse_marker mark={category,image};
     assert(rx3_browse.column(&a,&col) && rx3_browse.marker(&b,&mark));
-    assert(installed==12 && rx3_browse_count());
+    assert(installed==13 && rx3_browse_count());
     assert(list_load1(42)==0 && list_load2(42)==0 && loads==0);
     column=0;assert(list_load1(42)==42 && list_load2(42)==42 && loads==2);column=&col;
     uint32_t heading[21]={0};heading[2]=123;heading[4]=0x0801;
@@ -162,9 +170,9 @@ int main(void){
     assert(!rx3_browse.column(&other,&col) && !rx3_browse.marker(&other,&mark));
     rx3_browse.unregister_owner(&other);assert(column==&col && marker==&mark);
     rx3_browse.unregister_owner(&a);assert(!column && marker==&mark && detached==9);
-    rx3_browse.unregister_owner(&b);assert(!rx3_browse_count() && detached==12 && released==12);
-    assert(rx3_browse.column(&a,&col) && installed==24);
-    rx3_browse.unregister_owner(&a);assert(detached==24 && released==24);
+    rx3_browse.unregister_owner(&b);assert(!rx3_browse_count() && detached==13 && released==13);
+    assert(rx3_browse.column(&a,&col) && installed==26);
+    rx3_browse.unregister_owner(&a);assert(detached==26 && released==26);
     return 0;
 }
 ''',[])
@@ -192,7 +200,7 @@ int main(void){
     assert(!column && marker==&mark && original_rows);
     assert(!original_load[0] && !original_load[1] && detached==1 && released==1);
     rx3_browse.unregister_owner(&b);assert(marker==&mark && detached==1);
-    rx3_browse.unregister_owner(&a);assert(!rx3_browse_count() && detached==4 && released==4);
+    rx3_browse.unregister_owner(&a);assert(!rx3_browse_count() && detached==5 && released==5);
     return 0;
 }
 ''',[])
@@ -223,7 +231,7 @@ int main(void){
     assert(!column && marker==&mark && original_rows);
     assert(!original_load[0] && !original_load[1] && detached==expected && released==expected);
     rx3_browse.unregister_owner(&b);assert(marker==&mark && detached==expected);
-    rx3_browse.unregister_owner(&a);assert(!rx3_browse_count() && detached==expected+3 && released==expected+3);
+    rx3_browse.unregister_owner(&a);assert(!rx3_browse_count() && detached==expected+4 && released==expected+4);
     }
     return 0;
 }

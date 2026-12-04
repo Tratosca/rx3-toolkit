@@ -1,6 +1,10 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 # Changelog
 
+## Unreleased
+
+- **BROWSE**: with Key Match on, the second column keeps its own heading. When the top track was coloured, ARTIST could read KEY or vanish. Not yet run on hardware.
+
 ## 1.0.0-alpha.1
 
 First alpha of the 1.0 line. It has not been tested on hardware: bring a stock USB drive as a spare.
