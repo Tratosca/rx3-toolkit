@@ -487,11 +487,14 @@ static unsigned observed_sort(unsigned code)
         base==5 || base==8 || base==13 || base==16 || base==17;
     return base|(down?128u:0u);
 }
+/* Compatibility badges are row presentation, never metadata categories. */
+static int badge_category(unsigned category)
+{
+    return category==51 || category==52 || (category>=120 && category<=122);
+}
 static unsigned semantic_field(unsigned category,unsigned previous)
 {
-    /* Compatibility badges are row presentation, never metadata categories. */
-    if(category==51 || category==52 || (category>=120 && category<=122))
-        return previous?previous:15;
+    if(badge_category(category))return previous?previous:15;
     /* Sorted by rating, the native column carries category 100, not field 10. */
     if(category==100)return 10;
     return category;
@@ -618,13 +621,15 @@ static int rows(void *context,void *message,void *request)
     __atomic_sub_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);return result;
 }
 /* rbp reads category 52 as KEY and hides the heading for 51/120-122, so Key
- * Match colours would relabel the second column. Show its real field. */
+ * Match colours would relabel the second column. Sorted by rating (100) it
+ * reads RATING, wrong once the column shows another field. Show the real one;
+ * field 10 has no heading of its own, so 100 stays for it. */
 static void refresh_all(void)
 {
     __atomic_add_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);
     unsigned native=*heading_category,field=__atomic_load_n(&secondary_field,__ATOMIC_SEQ_CST);
     int swap=__atomic_load_n(&track_list,__ATOMIC_SEQ_CST) && field &&
-        semantic_field(native,0)!=native;
+        (badge_category(native) || (native==100 && field!=10));
     if(swap)*heading_category=(uint16_t)field;
     original_refresh();
     if(swap && *heading_category==field)*heading_category=(uint16_t)native;

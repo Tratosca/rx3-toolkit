@@ -2,6 +2,7 @@
 import pathlib
 import json
 import re
+import sys
 import unittest
 from types import SimpleNamespace
 from unittest.mock import patch
@@ -48,6 +49,8 @@ int main(void) {
     secondary_field=7;track_list=1;refresh_all();assert(shown==7 && global==52);
     global=15;refresh_all();assert(shown==15 && global==15);
     track_list=0;global=120;refresh_all();assert(shown==120 && global==120 && refreshed==3);
+    track_list=1;global=100;secondary_field=13;refresh_all();assert(shown==13 && global==100);
+    secondary_field=10;refresh_all();assert(shown==100 && global==100);
     uint32_t db[8]={0};uint16_t bpm[128],artist[128];
     metadata=meta;records=rec;next_record=next;format=fmt;skip=done;free_text=drop;
     values_for(db,42,1,13,bpm,7,artist);
@@ -60,6 +63,7 @@ int main(void) {
 }
 ''', [], flags=('-Wno-unused-function',))
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'rbp keeps 32-bit pointers: needs a non-PIE Linux build')
     def test_rating_shows_the_native_stars_like_any_other_field(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
@@ -151,6 +155,7 @@ int main(void) {
 }
 ''', [], flags=('-Wno-unused-function','-fno-pie','-no-pie'))
 
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'rbp keeps 32-bit pointers: needs a non-PIE Linux build')
     def test_sorted_by_rating_the_native_column_keeps_bpm_and_key(self):
         self.run_units(r"""
 #include "core/services/rx3_browse.c"
