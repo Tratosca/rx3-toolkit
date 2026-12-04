@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> This README describes **1.0.0-alpha.2**, the second alpha of the 1.0 line. Its new features were checked in an emulator and are **not yet tested on hardware**: bring a stock rekordbox USB drive as a spare. Releases up to **v0.5.2** do not contain every feature below; check the [release notes](../../releases) for what your download actually includes.
+> This README describes **1.1.0**, the second release of the 1.x line. Its new features were checked in an emulator and are **not yet tested on hardware**: bring a stock rekordbox USB drive as a spare. Releases up to **v0.5.2** do not contain every feature below; check the [release notes](../../releases) for what your download actually includes.
 
 ---
 
@@ -32,7 +32,7 @@
 
 Choose the features you want in the desktop app. It prepares your USB drive; your music stays where rekordbox put it.
 
-| For your set | What 1.0.0-alpha.2 adds |
+| For your set | What 1.1.0 adds |
 | --- | --- |
 | **Stems** | Every prepared track gets **VOCAL**, **DRUMS** and **INST**. On the RX3, bring each part in and out, or adjust its level. INST includes the bass. The Blue, RGB or 3Band waveform follows the parts you have on. |
 | **Harmonic mixing** | Shift either deck by up to 12 semitones. Optional **Key Sync** proposes a shift against the MASTER deck; **Enhanced Key Match** adds selected harmonic suggestions in BROWSE. You choose whether to apply the shift. Optional **Heard key** shows the key you actually hear when MASTER TEMPO is off. |
@@ -84,7 +84,7 @@ The app runs locally. Stem separation happens on your computer; the time and ava
 
 ## Before you start
 
-**Treat this as an experimental set-up.** Test the USB drive, the features you selected and several prepared tracks on your own RX3 before a performance. Keep a clean rekordbox drive ready to use. This alpha is **not yet tested on hardware**. Known open issue: no sound on PLAY after the mod restarts the player, reported on firmware 1.20 and not yet reproduced ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)). With LIGHT, a few patches can keep the old colour after a DARK/LIGHT switch until you open another screen.
+**Treat this as an experimental set-up.** Test the USB drive, the features you selected and several prepared tracks on your own RX3 before a performance. Keep a clean rekordbox drive ready to use. This release is **not yet tested on hardware**. Known open issue: no sound on PLAY after the mod restarts the player, reported on firmware 1.20 and not yet reproduced ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)). With LIGHT, a few patches can keep the old colour after a DARK/LIGHT switch until you open another screen.
 
 - **Your music is not replaced.** Stems and sample banks are additional files. Check the destination shown in the app before writing to the drive.
 - **The player can still crash.** The mod runs in memory, but a crash during a set is still a crash during a set. Stop playback and restart without the mod drive if the RX3 behaves unexpectedly.
@@ -95,7 +95,7 @@ The app runs locally. Stem separation happens on your computer; the time and ava
 
 ## Quick start
 
-The steps below describe the **1.0.0-alpha.2 app**. If you use v0.5.2 or older, follow that release's notes for its available screens and features.
+The steps below describe the **1.1.0 app**. If you use v0.5.2 or older, follow that release's notes for its available screens and features.
 
 ### 1. Check your firmware
 
@@ -276,10 +276,10 @@ The list is grouped by what you can play, what needs fixing, then ways to make t
 
 | Mod | What it would give you | Where it stands |
 | --- | --- | --- |
-| **Key Sync and Heard key** | Finish Key Sync and show the key you actually hear when MASTER TEMPO is off, as requested in [#28](https://github.com/Tratosca/rx3-toolkit/issues/28). | Both are in 1.0.0-alpha.1; not yet tested on hardware. |
-| **Hide track titles** | An eye for each deck so you can hide its title without affecting the other deck. | In 1.0.0-alpha.1 as Asshole mode; not yet tested on hardware. |
+| **Key Sync and Heard key** | Finish Key Sync and show the key you actually hear when MASTER TEMPO is off, as requested in [#28](https://github.com/Tratosca/rx3-toolkit/issues/28). | Both are in 1.0.0; not yet tested on hardware. |
+| **Hide track titles** | An eye for each deck so you can hide its title without affecting the other deck. | In 1.0.0 as Asshole mode; not yet tested on hardware. |
 | **Quantized stems** | Optionally bring a stem in or out on the next beat or bar. The current immediate response stays the default. | Planned; needs a reliable beat position in the audio path. |
-| **FX FREQUENCY** | Choose which bands go through BEAT FX, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. | Optional module in 1.0.0-alpha.2; checked in the emulator, not yet tested on hardware. |
+| **FX FREQUENCY** | Choose which bands go through BEAT FX, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. | Optional module in 1.1.0; checked in the emulator, not yet tested on hardware. |
 | **Connected RX3 ideas** | Explore Link Export over USB or Wi-Fi, live audio streaming and remote control from [#32](https://github.com/Tratosca/rx3-toolkit/issues/32) and [#37](https://github.com/Tratosca/rx3-toolkit/issues/37). | Contributor proposals, not supported features. SSH and screen streaming are research tools. |
 | **Waveforms for tracks without rekordbox analysis** | Investigate a moving waveform for an unanalysed track, separate from the Browse request in [#15](https://github.com/Tratosca/rx3-toolkit/issues/15). | Research only. |
 
@@ -289,10 +289,10 @@ The list is grouped by what you can play, what needs fixing, then ways to make t
 | --- | --- | --- |
 | **Ready-to-release builds** | Finish the checks needed to publish the next app and RX3 mod. [#39](https://github.com/Tratosca/rx3-toolkit/pull/39) proposes fixes to those checks. | PR open; the full release gate needs a fresh run. |
 | **Fast, stable BROWSE and screen changes** | Remove the pause when Browse reloads track details; retest KEY/STEMS/BEAT FX transitions, title eyes and startup messages on a physical RX3. The third column and sorting from [#15](https://github.com/Tratosca/rx3-toolkit/issues/15) already exist. | A first RX3 test of the current column scrolled clearly faster; screen transitions still need a hardware retest. |
-| **Stem timing** | Resolve the source/stem alignment complaint in [#25](https://github.com/Tratosca/rx3-toolkit/issues/25), so removing vocals does not leave a doubled voice on affected tracks. | Fixed in 1.0.0-alpha.1 for the reported MP3 case; not yet tested on hardware. |
-| **Intel Mac stem setup** | Make tool installation and model selection work on affected Intel Macs ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)). | Installs again in 1.0.0-alpha.1; tested under Rosetta only so far, a real Intel machine is still to test. |
+| **Stem timing** | Resolve the source/stem alignment complaint in [#25](https://github.com/Tratosca/rx3-toolkit/issues/25), so removing vocals does not leave a doubled voice on affected tracks. | Fixed in 1.0.0 for the reported MP3 case; not yet tested on hardware. |
+| **Intel Mac stem setup** | Make tool installation and model selection work on affected Intel Macs ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)). | Installs again in 1.0.0; tested under Rosetta only so far, a real Intel machine is still to test. |
 | **Safe module loading** | Review the shared runtime changes in [#34](https://github.com/Tratosca/rx3-toolkit/pull/34) and [#35](https://github.com/Tratosca/rx3-toolkit/pull/35) before adding more modules. | PRs open upstream; final integration and device tests pending. |
-| **Prove the features on the RX3** | Finish physical checks for STEMS/drums ([#13](https://github.com/Tratosca/rx3-toolkit/issues/13), [#17](https://github.com/Tratosca/rx3-toolkit/issues/17)), Samples ([#14](https://github.com/Tratosca/rx3-toolkit/issues/14)), Search Latin ([#29](https://github.com/Tratosca/rx3-toolkit/issues/29), [#30](https://github.com/Tratosca/rx3-toolkit/pull/30)) and Now Playing ([#20](https://github.com/Tratosca/rx3-toolkit/pull/20), [#32](https://github.com/Tratosca/rx3-toolkit/issues/32)). | In 1.0.0-alpha.1; not yet tested on hardware. |
+| **Prove the features on the RX3** | Finish physical checks for STEMS/drums ([#13](https://github.com/Tratosca/rx3-toolkit/issues/13), [#17](https://github.com/Tratosca/rx3-toolkit/issues/17)), Samples ([#14](https://github.com/Tratosca/rx3-toolkit/issues/14)), Search Latin ([#29](https://github.com/Tratosca/rx3-toolkit/issues/29), [#30](https://github.com/Tratosca/rx3-toolkit/pull/30)) and Now Playing ([#20](https://github.com/Tratosca/rx3-toolkit/pull/20), [#32](https://github.com/Tratosca/rx3-toolkit/issues/32)). | In 1.0.0; not yet tested on hardware. |
 
 ### Improvements
 

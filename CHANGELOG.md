@@ -3,9 +3,9 @@
 
 ## Unreleased
 
-## 1.0.0-alpha.2
+## 1.1.0
 
-Second alpha of the 1.0 line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.
+Second release of the 1.x line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.
 
 ### What is new
 
@@ -50,9 +50,9 @@ Second alpha of the 1.0 line. Apart from Rating, which Sticky80 ran on firmware 
 - Light theme: when you first switch from DARK to LIGHT, HOME waits for its images to be ready, so the controls and time counters no longer flash on dark boxes. Checked in the emulator with empty decks; not yet run on hardware.
 - Light theme: in UTILITY, the row name turns dark as soon as you start changing its value; the value stays white on blue. Checked in the emulator; not yet run on hardware.
 
-## 1.0.0-alpha.1
+## 1.0.0
 
-First alpha of the 1.0 line. It has not been tested on hardware: bring a stock USB drive as a spare.
+First release of the 1.x line, published under the tag v1.0.0-alpha.1, the name the app shows. It has not been tested on hardware: bring a stock USB drive as a spare.
 
 ### What is new
 
@@ -105,7 +105,7 @@ First alpha of the 1.0 line. It has not been tested on hardware: bring a stock U
 
 The full list of changes since 0.5.2 is in the section after these notes.
 
-## 1.0.0-alpha.1: all changes since 0.5.2
+## 1.0.0: all changes since 0.5.2
 
 - UTILITY lists SAMPLES as OFF when the drive carries no sample bank, instead of ON while the pads do nothing. Not yet run on hardware.
 
