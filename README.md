@@ -24,7 +24,7 @@
 </p>
 
 > [!IMPORTANT]
-> This README describes **1.0.0-alpha.1**, the first alpha of the 1.0 line. Its new features were checked in an emulator and are **not yet tested on hardware**: bring a stock rekordbox USB drive as a spare. Releases up to **v0.5.2** do not contain every feature below; check the [release notes](../../releases) for what your download actually includes.
+> This README describes **1.0.0-alpha.2**, the second alpha of the 1.0 line. Its new features were checked in an emulator and are **not yet tested on hardware**: bring a stock rekordbox USB drive as a spare. Releases up to **v0.5.2** do not contain every feature below; check the [release notes](../../releases) for what your download actually includes.
 
 ---
 
@@ -32,7 +32,7 @@
 
 Choose the features you want in the desktop app. It prepares your USB drive; your music stays where rekordbox put it.
 
-| For your set | What 1.0.0-alpha.1 adds |
+| For your set | What 1.0.0-alpha.2 adds |
 | --- | --- |
 | **Stems** | Every prepared track gets **VOCAL**, **DRUMS** and **INST**. On the RX3, bring each part in and out, or adjust its level. INST includes the bass. The Blue, RGB or 3Band waveform follows the parts you have on. |
 | **Harmonic mixing** | Shift either deck by up to 12 semitones. Optional **Key Sync** proposes a shift against the MASTER deck; **Enhanced Key Match** adds selected harmonic suggestions in BROWSE. You choose whether to apply the shift. Optional **Heard key** shows the key you actually hear when MASTER TEMPO is off. |
@@ -95,7 +95,7 @@ The app runs locally. Stem separation happens on your computer; the time and ava
 
 ## Quick start
 
-The steps below describe the **1.0.0-alpha.1 app**. If you use v0.5.2 or older, follow that release's notes for its available screens and features.
+The steps below describe the **1.0.0-alpha.2 app**. If you use v0.5.2 or older, follow that release's notes for its available screens and features.
 
 ### 1. Check your firmware
 
@@ -279,7 +279,7 @@ The list is grouped by what you can play, what needs fixing, then ways to make t
 | **Key Sync and Heard key** | Finish Key Sync and show the key you actually hear when MASTER TEMPO is off, as requested in [#28](https://github.com/Tratosca/rx3-toolkit/issues/28). | Both are in 1.0.0-alpha.1; not yet tested on hardware. |
 | **Hide track titles** | An eye for each deck so you can hide its title without affecting the other deck. | In 1.0.0-alpha.1 as Asshole mode; not yet tested on hardware. |
 | **Quantized stems** | Optionally bring a stem in or out on the next beat or bar. The current immediate response stays the default. | Planned; needs a reliable beat position in the audio path. |
-| **FX FREQUENCY** | Choose which bands go through BEAT FX, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. | Optional module in development; checked in the emulator, not yet tested on hardware. |
+| **FX FREQUENCY** | Choose which bands go through BEAT FX, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. | Optional module in 1.0.0-alpha.2; checked in the emulator, not yet tested on hardware. |
 | **Connected RX3 ideas** | Explore Link Export over USB or Wi-Fi, live audio streaming and remote control from [#32](https://github.com/Tratosca/rx3-toolkit/issues/32) and [#37](https://github.com/Tratosca/rx3-toolkit/issues/37). | Contributor proposals, not supported features. SSH and screen streaming are research tools. |
 | **Waveforms for tracks without rekordbox analysis** | Investigate a moving waveform for an unanalysed track, separate from the Browse request in [#15](https://github.com/Tratosca/rx3-toolkit/issues/15). | Research only. |
 
