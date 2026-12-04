@@ -598,7 +598,7 @@ class StemJob:
         self._entries.append(result.as_manifest_entry())
         manifest = output / MANIFEST_NAME
         contents = json.dumps({"format": 2, "createdAt": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
-                               "tracks": self._entries}, ensure_ascii=False, indent=2) + "\n"
+                               "tracks": self._entries}, ensure_ascii=False, separators=(",", ":")) + "\n"
         with tempfile.TemporaryDirectory(prefix="rx3-manifest-") as directory:
             local = pathlib.Path(directory) / MANIFEST_NAME
             local.write_text(contents, encoding="utf-8")

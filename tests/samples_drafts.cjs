@@ -15,7 +15,7 @@ const clone=x=>JSON.parse(JSON.stringify(x));
 window.rx3={confirm:async()=>true,watchJob:fn=>{done=fn},ask:async(op,...args)=>{
  calls.push([op,...clone(args)]);
  if(op==='samples_defaults')return {padCount:8,maxVoices:4,colours:Array(8).fill('#FFFFFF'),gainUnity:100,volumeDefault:50,maxSeconds:8,bankMaxBytes:16777216};
- if(op==='samples_draft_load')return {project:clone(saved.get(args[0])||null),banks:[],active:null};
+ if(op==='samples_draft_load')return {project:clone(saved.get(args[0])||null),banks:[],active:null,drive:args[0]==='/third'?'id:new':undefined};
  if(op==='samples_draft_store'){if(failed)return null;saved.set(args[0],clone(args[1]));return true;}
  if(op==='samples_push'){
   const p=clone(args[1]);for(const e of p.entries){e.value.onDrive=true;e.saved=clone(e.value)}p.deleted=[];p.savedActive=p.active;saved.set(args[0],p);return {started:true};
@@ -47,5 +47,9 @@ const tick=async()=>{for(let i=0;i<8;i++)await new Promise(r=>setImmediate(r))};
  assert.ok(storage.size,'Immediate browser recovery copy survives backend error');
  failed=false;await get('samples-local-retry').send('click');await tick();assert.equal(get('samples-sync').textContent,'samples.localOnly');
  await get('bank-save').send('click');await window.send('rx3jobfinished',{detail:{kind:'samples',state:'failed'}});assert.equal(get('samples-editor').inert,false);
+ const stale=clone(saved.get('/usb'));stale.drive='id:old';stale.entries[0].value.name='Stale';stale.selected=stale.entries[0].id;
+ storage.set('rx3.samples.draft:/third',JSON.stringify(stale));
+ await window.send('rx3drive',{detail:{path:'/third'}});await tick();
+ assert.notEqual(get('bank-name').value,'Stale','A recovery copy from another drive at the same path is not restored');
  console.log('Samples local projects: multiple banks, deferred USB export, activation, restart, deletion and failed autosave OK');
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -9,6 +9,7 @@ import re
 import shutil
 import tempfile
 import threading
+import uuid
 import wave
 
 from app.localization import LocalizedError
@@ -16,6 +17,7 @@ from app.samples import bank
 from app.services import samples
 
 LOCK = threading.RLock()
+ID_NAME = 'drive-id'
 
 
 def root():
@@ -87,6 +89,39 @@ def validate(project, *, exporting=False):
     if project.get('active') is not None and project['active'] not in ids: raise ValueError('Invalid active bank')
 
 
+def identity(drive):
+    """Which drive a draft belongs to. Two drives can share a mount path
+    (`/Volumes/NO NAME`), so the path alone would hand one drive's banks to the
+    other. A drive this app has written to carries its own id; before that,
+    what its banks hold stands in for one."""
+    drive=pathlib.Path(drive)
+    marker=bank.samples_root(drive)/ID_NAME
+    try:
+        value=json.loads(marker.read_text(encoding='utf-8'))
+        if isinstance(value,str) and re.fullmatch(r'[0-9a-f]{32}',value): return 'id:'+value
+    except (OSError,ValueError):
+        pass
+    digest=hashlib.sha256()
+    inventory=samples.read(drive)
+    digest.update(json.dumps(inventory.active).encode())
+    for name in inventory.names:
+        folder=inventory.root/bank.BANKS_DIRECTORY/name
+        digest.update(json.dumps(name).encode()+(folder/bank.CONFIG_NAME).read_bytes())
+        for index in range(bank.PAD_COUNT):
+            audio=folder/bank.pad_file_name(index)
+            digest.update(str(audio.stat().st_size if audio.is_file() else -1).encode()+b'/')
+    return 'content:'+digest.hexdigest()
+
+
+def claim(drive):
+    """Give the drive its own id before the first bank is written to it."""
+    current=identity(drive)
+    if current.startswith('id:'): return current
+    value=uuid.uuid4().hex
+    atomic_json(bank.samples_root(pathlib.Path(drive))/ID_NAME,value)
+    return 'id:'+value
+
+
 def store(drive, project):
     validate(project)
     with LOCK: atomic_json(project_file(drive),project)
@@ -94,12 +129,18 @@ def store(drive, project):
 
 
 def load(drive):
+    current=identity(drive)
+    inventory=samples.read(pathlib.Path(drive))
     with LOCK:
         path=project_file(drive)
         if path.exists():
             project=json.loads(path.read_text(encoding='utf-8'));validate(project)
-            return {'project':project}
-    inventory=samples.read(pathlib.Path(drive))
+            if 'drive' not in project:
+                # Drafts from before drives had an id: kept only if they describe this drive.
+                saved={e['saved']['name'] for e in project['entries'] if e.get('saved')}
+                if saved==set(inventory.names): project['drive']=current
+            if project.get('drive')==current:
+                return {'project':project,'drive':current}
     banks=[]
     for name in inventory.names:
         described=samples.describe(pathlib.Path(drive),name)
@@ -108,13 +149,22 @@ def load(drive):
                 pad['path']=asset(pad['path'])
                 with wave.open(pad['path'],'rb') as audio: pad['seconds']=audio.getnframes()/audio.getframerate()
         banks.append(described)
-    return {'project':None,'banks':banks,'active':inventory.active}
+    return {'project':None,'banks':banks,'active':inventory.active,'drive':current}
 
 
 def push(drive, project, progress=lambda done,count:None):
     """Publish a frozen local snapshot; only acknowledge it after all writes."""
     drive=pathlib.Path(drive);validate(project,exporting=True)
     if not drive.is_dir(): raise LocalizedError('error.directory',path=str(drive))
+    before=identity(drive)
+    if project.get('drive')!=before: raise LocalizedError('error.samplesDrive')
+    after=claim(drive)
+    with LOCK:
+        # The draft follows the drive's new id, so an export cut short keeps it.
+        path=project_file(drive)
+        stored=json.loads(path.read_text(encoding='utf-8')) if path.exists() else None
+        if stored and stored.get('drive',before)==before: stored['drive']=after;atomic_json(path,stored)
+    project=dict(project,drive=after)
     snapshot=copy.deepcopy(project)
     entries=snapshot['entries'];names={e['value']['name'] for e in entries}
     changed=[e for e in entries if e['value']!=e.get('saved')]

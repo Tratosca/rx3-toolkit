@@ -71,7 +71,7 @@ def upgrade(track, drive, ffmpeg='ffmpeg', checkpoint=lambda: None, *, force=Fal
                           for role in parsed['roles']]
         manifest = work / safety.MANIFEST_NAME
         manifest.write_text(json.dumps({'format': 2, 'tracks':
-            [item for item in entries if item.get('stem') != target.name] + [entry]}, indent=2) + '\n')
+            [item for item in entries if item.get('stem') != target.name] + [entry]}, separators=(',', ':')) + '\n')
         checkpoint()
         # No cancellation between these two atomic publications. The audio
         # remains usable even if a filesystem failure prevents manifest update.

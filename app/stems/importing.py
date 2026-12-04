@@ -297,6 +297,6 @@ def publish(track, inputs, drive, ffmpeg="ffmpeg", checkpoint=lambda: None, *, w
                  "gainCorrection": 1.0, "encoderDelayFrames": 0, "checks": report, "stems": entries}
         manifest = [old for old in manifest if old.get("stem") != name] + [entry]
         local = workspace / safety.MANIFEST_NAME
-        local.write_text(json.dumps({"format": 2, "tracks": manifest}, indent=2) + "\n")
+        local.write_text(json.dumps({"format": 2, "tracks": manifest}, separators=(",", ":")) + "\n")
         safety.publish(local, output / safety.MANIFEST_NAME)
     return entry
