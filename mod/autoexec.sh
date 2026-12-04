@@ -680,6 +680,8 @@ if [ ! -d "/proc/$NEW" ]; then
     RBP_PRELOAD=$(preload_without_runtime "$PREVIOUS_PRELOAD")
     echo stock > /tmp/rx3-patch.state
     launch_rbp "$RBP_RESTORE_OUTPUT"
+    wait_for_rbp "$NEW"
+    announce_media
     say "stock rbp restarted, pid=$NEW, preload=${RBP_PRELOAD:-none}"
     discard_runtime_stage
     rm -rf "$TMP"; sync; exit 1

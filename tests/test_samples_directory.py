@@ -133,3 +133,28 @@ class SampleDirectoryTests(unittest.TestCase):
             self.assertEqual(crlf_restart, "1")
             self.assertNotEqual(crlf_path, "")
             self.assertEqual(link.resolve(), other.resolve())
+
+    def test_unreadable_bank_disables_samples_only(self):
+        # A pad file the deck cannot hash must not stop every other module.
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            core = root / "librx3_core.so"
+            core.write_bytes(b"ELF")
+            temporary = root / "tmp"
+            temporary.mkdir()
+            usb = root / "media" / "sda2"
+            samples = usb / "RX3_RUNTIME/samples"
+            (samples / "banks/live/3.wav").mkdir(parents=True)
+            (samples / "active").write_text("live\n")
+            result = subprocess.run(
+                ["sh", "-s"], input=HARNESS, text=True,
+                capture_output=True, check=False,
+                env=dict(os.environ, MODULE_API=str(MODULE_API),
+                         SAMPLES_MODULE=str(SAMPLES_MODULE),
+                         FAKE_CORE=str(core), FIXED_LINK=str(root / "rx3-samples"),
+                         FAKE_TMP=str(temporary), FAKE_STAGE=str(root / "stage"),
+                         USB=str(usb), RUNNING_SAMPLES_DIR="",
+                         RUNNING_GENERATION=""),
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.splitlines()[1], "")
