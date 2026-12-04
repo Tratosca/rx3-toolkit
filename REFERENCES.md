@@ -27,7 +27,7 @@ The current overview comes first. The engineering findings from `docs/` follow, 
 - [8. Faster decoder polling](#8-faster-decoder-polling)
 - [9. Building and running](#9-building-and-running)
 - [Appendix A: front-panel codes](#appendix-a-front-panel-codes)
-- [Appendix B: BEAT FX frequency bands](#doc-beatfx-eq)
+- [Appendix B: FX FREQUENCY](#doc-beatfx-eq)
 
 ### Complete documents from `docs/`
 
@@ -119,7 +119,7 @@ The sections below are the stable overview. Exact procedures, binary layouts, me
 | Operating and recovery | [Troubleshooting](#doc-troubleshooting) (symptoms and recovery), [root filesystem and key source](#doc-extract-initramfs) (manual procedure), [macOS distribution](#doc-macos-distribution) (packaging), [module recovery](#doc-recovering-a-module) (provenance and address gates) |
 | Runtime contracts | [Shared framework](#doc-runtime-framework) (service ownership and API versions), [reinsertion](#doc-runtime-reinsertion-plan) (restart decision), [performance tabs](#doc-performance-tab-matrix) (visible panels), [ADR 0001](#doc-adr-0001-restructure-in-place) (desktop restructuring decision), [ADR 0002](#doc-adr-0002-live-settings-and-fault-containment) (live settings and fault containment) |
 | Audio data and preparation | [Stem package](#doc-stem-package) (binary contract), [migration](#doc-stems-migration) (v0.5.2 files), [waveform formats](#doc-waveform-formats) (Blue/RGB/3Band), [transposition](#doc-transposition) (harmonic rules), [local sample projects](#doc-samples-local-projects) (host storage) |
-| Audio investigations | [BEAT FX frequency bands](#doc-beatfx-eq), [In-memory waveform tests](#doc-waveform-in-memory-tests), [waveform performance](#doc-waveform-performance-antisocial), [OverCue static analysis](#doc-overcue-static-analysis), [OverCue prototype](#doc-overcue-prototype), [physical RX3 benchmark](#doc-overcue-rx3-benchmark), [superseded stems design](#doc-history-legacy-stems) |
+| Audio investigations | [FX FREQUENCY](#doc-beatfx-eq), [In-memory waveform tests](#doc-waveform-in-memory-tests), [waveform performance](#doc-waveform-performance-antisocial), [OverCue static analysis](#doc-overcue-static-analysis), [OverCue prototype](#doc-overcue-prototype), [physical RX3 benchmark](#doc-overcue-rx3-benchmark), [superseded stems design](#doc-history-legacy-stems) |
 | Display and interaction | [Pad visual design](#doc-pad-visual-design), [Key Sync follow-up](#doc-key-sync-follow-up), [title visibility](#doc-title-visibility), [BROWSE scrolling](#doc-browse-scroll-performance). The [DJ UX audit](#doc-ux-audit-dj) is a dated audit with proposals; check current UI before treating a proposal as pending. |
 | Validation and incidents | [0.6.0 acceptance campaign](docs/acceptance/0.6.0/ACCEPTANCE.md#doc-acceptance-0-6-0-readme) and its cases, [hardware feedback](#doc-hardware-feedback-20260929), [emulator feedback](#doc-emulator-feedback-20260929), [startup incident](#doc-rx3-startup-incident) |
 
@@ -721,7 +721,7 @@ Names from `PcControlKeyData::keyCode2Text` and `allinone_debug::button`; `EupRx
 `0x50a7` is the COLOR knob (an analogue value, not a button).
 
 <a id="doc-beatfx-eq"></a>
-## Appendix B: BEAT FX frequency bands
+## Appendix B: FX FREQUENCY
 
 Static evidence on rbp 1.19 (SHA-256 `60bcbd8876116bf09f0d8f747f95d7c7d3081ebd39d6fe14d56005a22f7f3b09`), ELF symbols and ARM disassembly; no hardware run yet. The module is `beatfx-eq`; the core owns every hook below.
 

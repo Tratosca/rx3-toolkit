@@ -1,8 +1,8 @@
 {
   "id": "beatfx-eq",
   "name": {
-    "en": "BEAT FX frequency bands",
-    "fr": "Bandes de fréquences du BEAT FX"
+    "en": "FX FREQUENCY",
+    "fr": "FX FREQUENCY"
   },
   "description": {
     "en": "Choose which bands go through BEAT FX, as on Pioneer DJM mixers: SPACE is LOW, DUB ECHO is MID, SWEEP is HIGH. A lit button sends its band to the effect; a dark one keeps it dry. These three COLOR FX lose their own effect.",

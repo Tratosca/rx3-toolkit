@@ -1,5 +1,5 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
-# BEAT FX frequency bands
+# FX FREQUENCY
 
 The FX FREQUENCY buttons of Pioneer's DJM-900NXS2, DJM-A9 and DJM-V10, on the
 three top COLOR FX buttons:
