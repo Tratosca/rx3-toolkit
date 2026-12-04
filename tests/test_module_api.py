@@ -675,7 +675,7 @@ exit 0
     def test_a_process_that_died_ends_the_wait_at_once(self):
         result = run_shell(
             r'''
-rbp_is_running() { return 1; }
+rbp_alive() { return 1; }
 RBP_LAUNCH_TIMEOUT=9
 RBP_READY_FILES="/nonexistent/never.ready"
 wait_for_rbp 4242 || exit 10
