@@ -3,7 +3,7 @@
 
 One guide per feature, from preparing the USB drive in the app to playing on the RX3. Start with the [README](../../README.md) to install the mod.
 
-Un guide par fonction, de la préparation de la clé USB dans l'application jusqu'au jeu sur le RX3. Pour installer le mod, commencez par le [README](../../README.md).
+Un guide par fonction, de la préparation de la clé USB dans l'application jusqu'au jeu sur le RX3. Pour installer le mod, commencez par le [README en français](../../README.fr.md).
 
 | English | Français | For you if... |
 | --- | --- | --- |
