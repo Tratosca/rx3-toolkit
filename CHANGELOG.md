@@ -4,6 +4,7 @@
 ## Unreleased
 
 - User guides for Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the app and the deck.
+- Stems screen tutorial: the preparation step no longer asks you to choose stems and a quality, which the app no longer offers.
 
 ## 1.1.1
 
