@@ -13,6 +13,8 @@
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/macOS%20%7C%20Windows%20%7C%20Linux-lightgrey?style=flat-square">
 </p>
 
+<p align="center"><b>English</b> | <a href="README.fr.md">Français</a></p>
+
 <p align="center"><a href="https://buymeacoffee.com/tratosca"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
 
 <p align="center"><img src="docs/images/deck-stems.png" width="800" alt="The RX3 screen with the STEMS panel open: on deck 1 VOCAL is cut while INST and DRUMS keep playing; deck 2 plays a track without stems (NO STEMS)."></p>
