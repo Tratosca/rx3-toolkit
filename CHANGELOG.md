@@ -22,6 +22,8 @@
 - **Startup safety**: when the mod cannot start and the deck falls back to stock, your USB drive now shows up again in BROWSE without unplugging it. Not yet run on hardware.
 - **Sample pads**: a damaged sample file now turns off only the pads. Stems, KEY and the other mods still start. Not yet run on hardware.
 - **Startup safety**: when the deck's memory is too full to check the mod's changes, the mod now stops and leaves the player stock instead of starting on an unchecked player. A player that crashes just after starting with the mod is now caught and restarted stock. Not yet run on hardware.
+- **Sample pads**: pulling the USB drive out while a sample bank loads no longer crashes the player. Not yet run on hardware.
+- **Pad labels**: a damaged label file on the USB drive is now refused instead of crashing the player. Not yet run on hardware.
 
 ## 1.1.0
 

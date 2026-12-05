@@ -152,6 +152,39 @@ int main(void) {
 ''', ['samples/rx3_samples_module.c'],
             ['-Wno-unused-function', '-Wno-unused-variable', '-D_DEFAULT_SOURCE', '-D_DARWIN_C_SOURCE'])
 
+    def test_samples_plays_a_bank_read_from_disk(self):
+        # The bank is read into the module's own memory, not mapped from the drive.
+        self.run_units(MOCKS + r"""
+#include <stdio.h>
+#include <unistd.h>
+extern const struct rx3_module rx3_samples_module;
+static void le(unsigned char *p, unsigned v, int n) { for (int i = 0; i < n; i++) p[i] = (unsigned char)(v >> (8 * i)); }
+int main(void) {
+    char folder[] = "/tmp/rx3-samples-XXXXXX", path[64];
+    assert(mkdtemp(folder));
+    snprintf(path, sizeof(path), "%s/1.wav", folder);
+    unsigned char wav[44 + 4410 * 4];
+    memcpy(wav, "RIFF", 4); le(wav + 4, sizeof(wav) - 8, 4); memcpy(wav + 8, "WAVEfmt ", 8);
+    le(wav + 16, 16, 4); le(wav + 20, 1, 2); le(wav + 22, 2, 2); le(wav + 24, 44100, 4);
+    le(wav + 28, 44100 * 4, 4); le(wav + 32, 4, 2); le(wav + 34, 16, 2);
+    memcpy(wav + 36, "data", 4); le(wav + 40, 4410 * 4, 4);
+    for (int i = 44; i < (int)sizeof(wav); i += 2) le(wav + i, 0x4000, 2);
+    FILE *out = fopen(path, "wb"); assert(out && fwrite(wav, 1, sizeof(wav), out) == sizeof(wav)); fclose(out);
+    setenv("RX3_SAMPLES_DIR", folder, 1);
+    assert(rx3_samples_module.start(&services));
+    row->activate(1);
+    struct rx3_pad_event press = {0x4117, 0, 1, 0, 0};
+    assert(pad(&press));
+    struct rx3_stereo bus[4] = {{0, 0}};
+    master(bus, 4);
+    assert(bus[3].left > 0.0f && bus[3].right > 0.0f);
+    rx3_samples_module.stop();
+    unlink(path); rmdir(folder);
+    return 0;
+}
+""", ['samples/rx3_samples_module.c'],
+            ['-Wno-unused-function', '-Wno-unused-variable', '-D_DEFAULT_SOURCE', '-D_DARWIN_C_SOURCE'])
+
     def test_stems_runs_on_mock_services_and_cleans_partial_starts(self):
         self.run_units(MOCKS + r'''
 extern const struct rx3_module rx3_stems_module;

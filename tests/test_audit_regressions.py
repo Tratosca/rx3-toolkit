@@ -155,6 +155,27 @@ static void log_line(const char *text){(void)text;}
         'int main(void){\n' + setup + '\nfailed=&load_hook;reject();\n' + verify + '\n' + setup +
         '\nfailed=&audio_start_hook;reject();\n' + verify + '\nreturn 0;}\n', [])
 
+    def test_glyph_atlas_whose_sizes_overflow_32_bits_is_refused(self):
+        # 0x8000 x 0x8000 x 2 bytes x 2 states is 2^32: zero in 32-bit arithmetic.
+        self.run_units(r'''
+static void log_line(const char *t){(void)t;}
+static void log_number(const char *t,unsigned long n){(void)t;(void)n;}
+static int read_exactly(int fd,void *b,size_t n){(void)fd;(void)b;(void)n;return -1;}
+static int rx3_image_is_light(void){return 0;}
+#include "core/ui/rx3_pad_atlas.h"
+int main(void){
+ static uint8_t blob[64];
+ struct rx3_pad_atlas_header head={{'R','X','3','G','L','Y','F','1'},0x8000,1,2,0,0,0};
+ struct rx3_pad_glyph glyph={'A',0x8000,8,0,40};
+ memcpy(blob,&head,sizeof head);memcpy(blob+sizeof head+2*4,&glyph,sizeof glyph);
+ assert(!pad_atlas_is_sound(blob,sizeof blob));
+ head.cell_height=2;glyph.width=2;memcpy(blob,&head,sizeof head);
+ memcpy(blob+sizeof head+2*4,&glyph,sizeof glyph);
+ assert(pad_atlas_is_sound(blob,sizeof blob));
+ return 0;
+}
+''', [], ['-Wno-unused-function'])
+
     def test_sample_retrigger_survives_audio_cursor_publication(self):
         self.run_units(r'''
 typedef struct rx3_stereo Float2;
