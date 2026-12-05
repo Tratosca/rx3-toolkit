@@ -15,6 +15,7 @@ static int keyshift_base_key(unsigned deck)
     return deck<2?__atomic_load_n(&keyshift_track_key[deck],__ATOMIC_SEQ_CST):-1;
 }
 static int keyshift_tempo_semitones(unsigned deck);
+static int keyshift_effective_marked(unsigned deck);
 /* The analysed key as heard before KEY: moved by the tempo fader when MASTER
  * TEMPO is off (rx3_keyshift_effective.h), the analysed key otherwise. */
 static int keyshift_heard_base(unsigned deck)
@@ -89,7 +90,8 @@ static const uint16_t *keyshift_caption(unsigned int deck, unsigned int widget,
         return sync_labels[deck];
     }
     keyshift_format_labels(keyshift_labels[deck], keyshift_heard_base(deck),
-                           rx3_keyshift_semitones(deck));
+                           rx3_keyshift_semitones(deck),
+                           keyshift_effective_marked(deck));
     return keyshift_labels[deck][part];
 }
 
