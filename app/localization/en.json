@@ -377,6 +377,7 @@
   "error.keySyncMode": "Choose Match the MASTER key or Nearest compatible key.",
   "error.keyMatchRules": "Invalid Enhanced Key Match settings. Select the transitions again in Modules.",
   "error.browseColumn": "Choose a third column from the available fields.",
+  "error.dualWaveform": "Choose a Dual Waveform design and time display from the available options.",
   "ui.navigation": "Toolkit sections",
   "ui.connecting": "Opening the app…",
   "ui.unavailable": "The app could not finish loading. Click Try again.",

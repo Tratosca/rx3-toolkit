@@ -377,6 +377,7 @@
   "error.keySyncMode": "Choisissez « Même tonalité que le MASTER » ou « Tonalité compatible la plus proche ».",
   "error.keyMatchRules": "Réglages de Key Match amélioré non valides. Sélectionnez de nouveau les transitions dans Modules.",
   "error.browseColumn": "Choisissez une troisième colonne parmi les champs proposés.",
+  "error.dualWaveform": "Choisissez un design et un affichage du temps Dual Waveform parmi les options proposées.",
   "ui.navigation": "Rubriques du Toolkit",
   "ui.connecting": "Ouverture de l’application…",
   "ui.unavailable": "L’application n’a pas pu terminer le chargement. Cliquez sur Réessayer.",

@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Add optional **Dual Waveform**: a CDJ-style screen with both decks' zoomed waveforms side by side (deck 1 left, deck 2 right, each centred on its playhead) and BPM, tempo, a 4-beat counter, bar.beat and elapsed/remaining time around them. Two designs, chosen in the module's card with a live preview: **CDJ-3000X** (default) and **Classic**; the large time display shows remaining or elapsed time. Side-by-side layout and the Classic info bands tested on an RX3 (FW 1.20); the CDJ-3000X design and the settings are host-tested and not yet run on hardware.
+
 - The third BROWSE column reads less from the USB drive: only the value it shows (BPM, duration, artist or key), instead of the artist and key for every track. Emulator measurement: about 70% less work per track, identical display. First RX3 test with a 980-track USB drive: scrolling clearly faster.
 
 - Stem preparation installs again on Intel Macs ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)). PyTorch no longer publishes Intel builds, so the app installs the last versions that have them, with Python 3.10 to 3.12; 3.11 and 3.12 need the Xcode Command Line Tools. Checked under Rosetta with vocals, 3-part and every preset; not yet run on a real Intel Mac.
