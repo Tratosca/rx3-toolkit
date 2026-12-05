@@ -17,6 +17,7 @@ from pathlib import Path
 import shutil
 import struct
 import tempfile
+import time
 import zlib
 
 from app.stems import processes
@@ -73,6 +74,54 @@ def write_role(raw, output):
     return pcm_hash.hexdigest(), hashlib.sha256(header + table).hexdigest()
 
 
+def _process_exists(pid):
+    """Whether a process is running. os.kill(pid, 0) would end it on Windows."""
+    if os.name == 'nt':
+        import ctypes
+        kernel = ctypes.windll.kernel32
+        handle = kernel.OpenProcess(0x1000, False, pid)  # PROCESS_QUERY_LIMITED_INFORMATION
+        if not handle:
+            return kernel.GetLastError() == 5  # Access denied: it is there.
+        code = ctypes.c_ulong()
+        running = kernel.GetExitCodeProcess(handle, ctypes.byref(code)) and code.value == 259
+        kernel.CloseHandle(handle)
+        return bool(running)
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except PermissionError:
+        return True
+    return True
+
+
+def _take_lock(lock):
+    """Create the export lock, clearing one left by a process that has gone.
+
+    An export killed part way leaves the lock behind, and every export after it
+    would fail. The lock names its writer, so one whose writer is gone is
+    removed. A lock with no name yet is only stale once it is a minute old: its
+    writer may be between creating it and writing its pid.
+    """
+    for _ in range(2):
+        try:
+            fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        except FileExistsError:
+            try:
+                holder = int(lock.read_text() or 0)
+                age = time.time() - lock.stat().st_mtime
+            except (OSError, ValueError):
+                holder, age = 0, 0
+            if (_process_exists(holder) if holder > 0 else age < 60):
+                raise
+            lock.unlink(missing_ok=True)
+            continue
+        with os.fdopen(fd, 'w') as handle:
+            handle.write(str(os.getpid()))
+        return
+    raise FileExistsError(lock)
+
+
 def publish(root, media_path, track_id, pcm, *, provenance=None, waveforms=None):
     """Publish immutable bundle files first and the complete index last.
 
@@ -93,8 +142,7 @@ def publish(root, media_path, track_id, pcm, *, provenance=None, waveforms=None)
     stems.mkdir(parents=True, exist_ok=True)
     # A lock prevents this writer from losing concurrent index updates.
     lock = mods / '.rx3-export.lock'
-    fd = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    os.close(fd)
+    _take_lock(lock)
     try:
         if index.exists() and index.stat().st_size > 4 * 1024 * 1024:
             raise ValueError('OverCue index exceeds 4 MiB')
