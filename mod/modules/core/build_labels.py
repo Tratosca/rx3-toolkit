@@ -150,7 +150,7 @@ COLOUR_KEY = (248, 0, 248)          # 0xf81f in RGB565: the deck skips it
 # than the strings the three panels spell today, so a label added later renders
 # a character rather than a hole. There are no lower case letters: the row is
 # upper case and the composer folds what it is given.
-ATLAS_REPERTOIRE = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+-*<>.:/%#()"
+ATLAS_REPERTOIRE = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ+-*<>.:/%#()~"
 ATLAS_SPACE = " "
 
 # The ground each set of glyphs is drawn on, in the order the deck indexes them.

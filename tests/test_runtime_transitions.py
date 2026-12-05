@@ -183,7 +183,7 @@ int main(void) {
             text[n]=(uint16_t)rx3_camelot_classic[key][n]; n++;
         }
         assert(rx3_camelot_index_from_text(text,n)==(int)key);
-        keyshift_format_labels(labels,(int)key,0);
+        keyshift_format_labels(labels,(int)key,0,0);
         assert(rx3_camelot_index_from_text(labels[1],key>=18?3:2)==(int)key);
     }
     const uint16_t padded[]={'\t',' ','1','2','b',' ',0};
@@ -191,13 +191,16 @@ int main(void) {
     const uint16_t invalid[]={'1','3','A',0};
     assert(rx3_camelot_index_from_text(invalid,3)==-1);
     assert(rx3_camelot_index_from_text(0,2)==-1);
-    keyshift_format_labels(labels,14,1); equal(labels[0],"-1"); equal(labels[1],"3A (+1)"); equal(labels[2],"+1");
-    keyshift_format_labels(labels,18,-2); equal(labels[1],"8A (-2)");
-    keyshift_format_labels(labels,14,0); equal(labels[1],"8A");
-    keyshift_format_labels(labels,23,12); equal(labels[1],"12B (+12)");
-    keyshift_format_labels(labels,-1,0); equal(labels[0],"-1"); equal(labels[1],"KEY --"); equal(labels[2],"+1");
-    keyshift_format_labels(labels,14,-12); equal(labels[0],"-1"); equal(labels[1],"8A (-12)");
-    keyshift_format_labels(labels,-1,12); equal(labels[1],"KEY +12"); equal(labels[2],"+1");
+    keyshift_format_labels(labels,14,1,0); equal(labels[0],"-1"); equal(labels[1],"3A (+1)"); equal(labels[2],"+1");
+    keyshift_format_labels(labels,18,-2,0); equal(labels[1],"8A (-2)");
+    keyshift_format_labels(labels,14,0,0); equal(labels[1],"8A");
+    keyshift_format_labels(labels,23,12,0); equal(labels[1],"12B (+12)");
+    keyshift_format_labels(labels,-1,0,0); equal(labels[0],"-1"); equal(labels[1],"KEY --"); equal(labels[2],"+1");
+    keyshift_format_labels(labels,14,-12,0); equal(labels[0],"-1"); equal(labels[1],"8A (-12)");
+    keyshift_format_labels(labels,-1,12,0); equal(labels[1],"KEY +12"); equal(labels[2],"+1");
+    keyshift_format_labels(labels,14,0,1); equal(labels[1],"8A~");
+    keyshift_format_labels(labels,18,-2,1); equal(labels[1],"8A~ (-2)");
+    keyshift_format_labels(labels,23,12,1); equal(labels[1],"12B~ (+12)");
     assert(keyshift_text_deck(0x1101,10,78,122,104)==0);
     assert(keyshift_text_deck(0x1101,10,339,138,375)==1);
     assert(keyshift_text_deck(0x1102,10,78,122,104)==-1);
@@ -441,7 +444,7 @@ static unsigned int keyshift_sync_harmonic;
 static unsigned int keyshift_match_rules;
 static int rx3_keyshift_semitones(unsigned d){return shifts[d];}
 static void rx3_keyshift_change(unsigned d,int delta){shifts[d]+=delta;}
-""" + function(panel,"keyshift_base_key") + 'static int keyshift_tempo_semitones(unsigned deck){(void)deck;return 0;}\n' + function(panel,"keyshift_heard_base") + function(panel,"keyshift_current_key")
+""" + function(panel,"keyshift_base_key") + 'static int keyshift_tempo_semitones(unsigned deck){(void)deck;return 0;}\nstatic int keyshift_effective_marked(unsigned deck){(void)deck;return 0;}\n' + function(panel,"keyshift_heard_base") + function(panel,"keyshift_current_key")
             + function(panel,"keyshift_reference")
             + function(panel,"keyshift_sync_compatible")
             + function(panel,"keyshift_match_delta")

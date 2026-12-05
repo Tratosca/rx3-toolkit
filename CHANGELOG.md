@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- Heard key: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did. Not yet run on hardware.
+
 ## 1.1.1
 
 Third release of the 1.x line, mostly fixes for the deck's start-up, the sample pads and stems.
