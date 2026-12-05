@@ -41,7 +41,8 @@ class RuntimeTransitionTests(unittest.TestCase):
             # glibc hides usleep and ssize_t under strict C11 unless asked for them.
             source.write_text('#define _DEFAULT_SOURCE\n#define RX3_PLATFORM_H\n#include <stdint.h>\n#include <stddef.h>\n'
                               '#include <string.h>\n#include <assert.h>\n#include <pthread.h>\n'
-                              '#include <sys/types.h>\nextern int usleep(unsigned int);\n' + body)
+                              '#include <sys/types.h>\nextern int usleep(unsigned int);\n'
+                              'extern ssize_t read(int, void *, size_t);\n' + body)
             binary = source.with_suffix("")
             subprocess.run([compiler, "-std=c11", "-O2", "-Wall", "-Wextra", "-Werror",
                             "-Wno-unused-function", "-Wno-unused-variable", "-pthread",
@@ -488,7 +489,7 @@ int main(void) {
         int delta=keyshift_match_delta(0);
         if(delta) {
             assert(delta>=-2 && delta<=2 && n+delta>=-12 && n+delta<=12);
-            assert(rx3_camelot_shifted(k,n+delta)==keyshift_current_key(1));
+            assert(rx3_harmonic_shifted(k,n+delta)==keyshift_current_key(1));
         }
     }
     keyshift_sync_harmonic=1; keyshift_sync_range=1;
@@ -514,14 +515,14 @@ int main(void) {
         int delta=keyshift_match_delta(0), best=99;
         for(int move=-2;move<=2;move++) {
             if(n+move < -12 || n+move > 12) continue;
-            if(rx3_camelot_compatible(rx3_camelot_shifted(k,n+move),keyshift_current_key(1))) {
+            if(rx3_camelot_compatible(rx3_harmonic_shifted(k,n+move),keyshift_current_key(1))) {
                 int distance=move<0?-move:move;if(distance<best)best=distance;
             }
         }
         if(best==0 || best==99) assert(delta==0);
         else {
             assert((delta<0?-delta:delta)==best);
-            assert(rx3_camelot_compatible(rx3_camelot_shifted(k,n+delta),keyshift_current_key(1)));
+            assert(rx3_camelot_compatible(rx3_harmonic_shifted(k,n+delta),keyshift_current_key(1)));
         }
     }
     /* The other deck is the reference: 8A -> 10A is +2, not the reverse. */
@@ -541,7 +542,7 @@ int main(void) {
         int delta=keyshift_match_delta(0);
         for(int move=-3;move<=3;move++) {
             if(n+move < -12 || n+move > 12) continue;
-            int candidate=rx3_camelot_shifted(k,n+move);
+            int candidate=rx3_harmonic_shifted(k,n+move);
             int accepted=candidate==reference || (mode &&
                 (rx3_camelot_compatible(reference,candidate) ||
                  rx3_camelot_extended(reference,candidate,mask)));
@@ -550,7 +551,7 @@ int main(void) {
         if(best==0 || best==99) assert(delta==0);
         else {
             assert((delta<0?-delta:delta)==best);
-            int target=rx3_camelot_shifted(k,n+delta);
+            int target=rx3_harmonic_shifted(k,n+delta);
             assert(target==reference || (mode && rx3_camelot_matches(reference,target,mask)));
         }
     }

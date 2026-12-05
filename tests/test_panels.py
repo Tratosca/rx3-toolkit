@@ -135,7 +135,7 @@ int main(void) {
             int delta=part==0?-1:part==2?1:0;
             int unavailable=(part==0 && shift==-12) || (part==2 && shift==12);
             assert(keyshift_part_colour(0,0,part)==(unavailable ? 0 :
-                rx3_camelot_colour(rx3_camelot_shifted(key,shift+delta))));
+                rx3_camelot_colour(rx3_harmonic_shifted(key,shift+delta))));
         }
     }
     keyshift_track_key[0]=-1;

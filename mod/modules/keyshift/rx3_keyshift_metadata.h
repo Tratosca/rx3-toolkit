@@ -39,7 +39,7 @@ static void keyshift_metadata_remove(void)
 {
     int info=keyshift_original_info && detach_hook(&keyshift_info_hook);
     int convert=keyshift_original_convert && detach_hook(&keyshift_convert_hook);
-    while(__atomic_load_n(&keyshift_metadata_callbacks,__ATOMIC_SEQ_CST))usleep(1000);
+    rx3_wait_idle(&keyshift_metadata_callbacks);
     if(info){release_hook(&keyshift_info_hook);keyshift_original_info=0;}
     if(convert){release_hook(&keyshift_convert_hook);keyshift_original_convert=0;}
     keyshift_metadata_active=0;

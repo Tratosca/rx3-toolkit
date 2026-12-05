@@ -90,19 +90,10 @@ static uint16_t *keyshift_put_camelot(uint16_t *out, int index)
    short. */
 #include "../core/api/rx3_harmony.h"
 
-/* Where a track sits on the wheel once its shift is applied. */
-static int rx3_camelot_shifted(int track_key, int semitones)
-{
-    if (track_key < 0 || track_key >= 24) return -1;
-    int key = (track_key + semitones * 14) % 24;
-    return key < 0 ? key + 24 : key;
-}
-
 static void keyshift_format_labels(uint16_t labels[3][12], int track_key,
                                    int semitones)
 {
-    int current = (track_key + semitones * 14) % 24;
-    if (current < 0) current += 24;
+    int current = rx3_harmonic_shifted(track_key, semitones);
     for (unsigned int control = 0; control < 3u; control++) {
         uint16_t *out = labels[control];
         if (control != 1u) {

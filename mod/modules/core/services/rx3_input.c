@@ -87,7 +87,7 @@ static void leave(struct shared_hook *hook) { __atomic_sub_fetch(&hook->active, 
 static void drain(struct shared_hook *hook)
 {
     for (;;) {
-        while (__atomic_load_n(&hook->active, __ATOMIC_SEQ_CST)) usleep(1000u);
+        rx3_wait_idle(&hook->active);
         usleep(10000u);
         if (!__atomic_load_n(&hook->active, __ATOMIC_SEQ_CST)) return;
     }

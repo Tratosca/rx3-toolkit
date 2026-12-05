@@ -22,7 +22,7 @@ static void stems_unlock(void)
 static void stems_drain(struct stems_deck_context *context)
 {
     for (;;) {
-        while (__atomic_load_n(&context->readers_active, __ATOMIC_SEQ_CST)) usleep(1000u);
+        rx3_wait_idle(&context->readers_active);
         usleep(10000u);
         if (!__atomic_load_n(&context->readers_active, __ATOMIC_SEQ_CST)) return;
     }

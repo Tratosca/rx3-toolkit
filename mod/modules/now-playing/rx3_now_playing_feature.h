@@ -399,7 +399,7 @@ static void now_playing_feature_remove(void)
     detached = framework->detach_hook(&now_playing_load_hook) && detached;
     detached = framework->detach_hook(&now_playing_status_hook) && detached;
     if (!detached) return; /* Live hooks still own their wake descriptors. */
-    while (__atomic_load_n(&now_playing_callbacks, __ATOMIC_SEQ_CST)) usleep(1000u);
+    rx3_wait_idle(&now_playing_callbacks);
     if (framework->release_hook(&now_playing_mixer_hook))
         original_now_playing_mixer = 0;
     if (framework->release_hook(&now_playing_unload_hook))

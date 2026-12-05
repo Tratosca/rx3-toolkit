@@ -76,7 +76,7 @@ unsigned int rx3_modules_start(void)
 void rx3_modules_stop(void)
 {
     __atomic_store_n(&notifications_enabled,0u,__ATOMIC_SEQ_CST);
-    while (__atomic_load_n(&notifications_active,__ATOMIC_SEQ_CST)) usleep(1000u);
+    rx3_wait_idle(&notifications_active);
     if (rx3_bundle_count > RX3_MODULE_LIMIT) return;
     for (unsigned int i = rx3_bundle_count; i > 0; i--) {
         if (!active[i - 1]) continue;

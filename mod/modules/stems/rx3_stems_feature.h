@@ -86,12 +86,14 @@ static struct rx3_mix_state stems_mix_state(unsigned int deck)
 
 /* Copy under the same reader barrier as PCM. Loading/unloading never exposes
    stale package pointers to the separate Stemwave module. */
+/* Formats: 0 blue, 1 RGB, 3 three-band. 2 was the three-band of the old v2
+   envelopes, which nothing asks for: such a package keeps the drawn waveform. */
 static unsigned int stems_waveform(unsigned int deck, unsigned int mask,
                                     unsigned int format, uint8_t *out, unsigned int count)
 {
-    if(deck>=2u || format>3u || !out) return 0;
+    if(deck>=2u || format>3u || format==2u || !out) return 0;
     struct stems_deck_context *context=&stems_decks[deck];
-    unsigned int copied=0, stride=format>=2u?3u:format+1u;
+    unsigned int copied=0, stride=format==3u?3u:format+1u;
     __sync_add_and_fetch(&context->readers_active,1u);
     if (!__atomic_load_n(&context->reader,__ATOMIC_SEQ_CST) ||
         !context->armed) goto done;
@@ -102,7 +104,7 @@ static unsigned int stems_waveform(unsigned int deck, unsigned int mask,
     if(!context->payloads[0].wave) goto done;
     const uint8_t *wave=context->payloads[0].wave;
     const struct rx3_wave_header *header=(const void *)wave;
-    if(header->version==4u && (stride!=header->stride || format==2u)) {
+    if(header->version==4u && stride!=header->stride) {
         copied=0xfffffffeu; goto done;
     }
     /* Rekordbox measures a lossy source a few columns from the decoder that built
@@ -121,7 +123,7 @@ static unsigned int stems_waveform(unsigned int deck, unsigned int mask,
         memset(out+shared*stride,0,(count-shared)*stride);
         copied=count;
     } else if(header->version>=2u) {
-        if((format==3u && header->version!=3u) || (format==2u && header->version!=2u)) goto done;
+        if(format==3u && header->version!=3u) goto done;
         if(mask>header->roles) goto done;
         const uint8_t *data=wave+(unsigned int)entries[mask-1u].offset;
         unsigned int offset=format==0u?0u:format==1u?1u:3u;

@@ -63,7 +63,7 @@ static int search_latin_feature_install(void)
 static void search_latin_feature_remove(void)
 {
     if (!framework->detach_hook(&search_shape_hook)) return;
-    while (__atomic_load_n(&search_callbacks, __ATOMIC_SEQ_CST)) usleep(1000u);
+    rx3_wait_idle(&search_callbacks);
     if (framework->release_hook(&search_shape_hook))
         original_search_shape = 0;
 }

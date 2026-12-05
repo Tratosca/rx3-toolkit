@@ -73,12 +73,14 @@ class GainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             src=pathlib.Path(directory)/'gain.c';exe=src.with_suffix('')
             src.write_text('''
+#define _DEFAULT_SOURCE /* glibc hides usleep under strict C11 */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
 #include <assert.h>
 #include <math.h>
 #include <pthread.h>
+#include <unistd.h>
 typedef struct rx3_stereo Float2;
 #include "stems/rx3_stems_decl.h"
 #define RX3_PLATFORM_H

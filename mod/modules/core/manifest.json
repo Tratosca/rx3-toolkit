@@ -62,6 +62,7 @@
     "runtime/rx3_modules.c",
     "runtime/rx3_modules.h",
     "api/rx3_platform.h",
+    "api/rx3_io.h",
     "firmware/rx3_patch.c",
     "firmware/rx3_patch.h",
     "api/rx3_hook_types.h",

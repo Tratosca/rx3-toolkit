@@ -93,7 +93,7 @@ static void stop(void)
     ok=framework->detach_hook(&set_hook) && ok;
     ok=framework->detach_hook(&show_hook) && ok;
     if(!ok)return;
-    while(__atomic_load_n(&callbacks,__ATOMIC_SEQ_CST))usleep(1000u);
+    rx3_wait_idle(&callbacks);
     framework->release_hook(&icon_hook);
     framework->release_hook(&set_hook);framework->release_hook(&show_hook);
     framework->images->unregister_owner(&owner);
