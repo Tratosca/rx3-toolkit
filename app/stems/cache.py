@@ -15,7 +15,7 @@ import threading
 from app.stems import provisioning, safety, stem
 
 DEFAULT_LIMIT = 4 * 1024 ** 3
-MAX_MANIFEST_BYTES = 4 * 1024 ** 2
+MAX_MANIFEST_BYTES = 64 * 1024 ** 2
 LOCK = threading.RLock()
 
 
@@ -37,6 +37,9 @@ def key(source_hash, processing):
 
 
 def read_manifest(root):
+    """The drive's stem list. One that cannot be read is refused, never taken as
+    empty: every writer rewrites the whole list, so an empty answer would erase it."""
+    from app.localization import LocalizedError
     for path in (root / "RX3_STEMS" / safety.MANIFEST_NAME, root / safety.MANIFEST_NAME):
         try:
             present = path.is_file()
@@ -46,13 +49,13 @@ def read_manifest(root):
         if present:
             try:
                 if path.stat().st_size > MAX_MANIFEST_BYTES:
-                    return [], True
+                    raise ValueError("too large")
                 value = json.loads(path.read_text(encoding="utf-8"))
                 if value.get("format") not in (1, 2) or not isinstance(value.get("tracks"), list):
-                    return [], True
+                    raise ValueError("unknown format")
                 return [entry for entry in value["tracks"] if isinstance(entry, dict)], True
             except (OSError, ValueError, AttributeError):
-                return [], True
+                raise LocalizedError("error.stemsList", path=str(path)) from None
     return [], False
 
 
@@ -185,7 +188,10 @@ def find(source_hash, processing, roles, destination, workspace):
             for drive in mounted_roots():
                 if drive.resolve() == destination.resolve():
                     continue
-                entries, _ = read_manifest(drive)
+                try:
+                    entries, _ = read_manifest(drive)
+                except ValueError:
+                    continue  # Another drive's damaged list only costs a cache hit.
                 for entry in entries:
                     yield drive / "RX3_STEMS", entry, False
         for directory, entry, cached in candidates():

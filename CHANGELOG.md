@@ -11,6 +11,8 @@
 ### What is fixed
 
 - Third BROWSE column set to KEY: each row shows the key alone, without the Key Match icon beside it. The ARTIST column keeps its icon. Checked in the emulator; not yet run on hardware.
+- **Sample pads**: two USB drives with the same name (such as NO NAME) no longer share their banks in the Toolkit. Saving the pads of one could overwrite the other's. The Toolkit now leaves a small `drive-id` file next to your banks.
+- **Stems**: with more than about 1,700 prepared tracks, the Toolkit could forget which stems it had already prepared and lose that list on the USB drive. It now keeps the list, and if it ever cannot read it, it stops instead of writing over it.
 
 ## 1.1.0
 

@@ -636,16 +636,17 @@
     project=answer.project;
     var recovered=null;
     try{recovered=JSON.parse(localStorage.getItem(draftKey(path))||"null");}catch(error){}
-    if(recovered)project=recovered;
+    // A copy kept for another drive at the same path is not this drive's draft.
+    if(recovered && recovered.drive===answer.drive)project=recovered;
     if(!project){
-      project={version:1,entries:[],active:null,savedActive:null,deleted:[],selected:null};
+      project={version:1,drive:answer.drive,entries:[],active:null,savedActive:null,deleted:[],selected:null};
       (answer.banks||[]).forEach(function(described,index){
         var value=fromDrive(described),id="bank-"+index;
         project.entries.push({id:id,value:value,saved:copy(value)});
         if(described.name===answer.active)project.active=project.savedActive=id;
       });
     }
-    persisted=answer.project && !recovered ? JSON.stringify(answer.project) : "";
+    persisted=answer.project && project===answer.project ? JSON.stringify(answer.project) : "";
     localError=false;chooseEntry(project.selected||project.active);
   }
 

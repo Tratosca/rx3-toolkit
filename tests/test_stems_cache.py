@@ -82,6 +82,20 @@ class CacheTests(unittest.TestCase):
         self.assertEqual(calls, 1)
         self.assertEqual(state.results[0].status, "created")
 
+    def test_large_or_damaged_manifest_is_never_taken_as_empty(self):
+        # Every writer rewrites the whole list: an empty read would erase it.
+        output = self.root / "first" / "RX3_STEMS"
+        output.mkdir(parents=True)
+        manifest = output / safety.MANIFEST_NAME
+        tracks = [{"stem": f"{n}.rx3stem", "notes": "x" * 2500} for n in range(2000)]
+        manifest.write_text(json.dumps({"format": 2, "tracks": tracks}))
+        self.assertGreater(manifest.stat().st_size, 4 * 1024 ** 2)
+        self.assertEqual(len(cache.read_manifest(self.root / "first")[0]), 2000)
+        manifest.write_text('{"format": 2, "tracks": [')
+        with self.assertRaises(ValueError):
+            self.make_job("first")
+        self.assertEqual(manifest.read_text(), '{"format": 2, "tracks": [')
+
     def test_old_manifest_is_read_without_inventing_a_source_hash(self):
         drive = self.root / "first"
         output = drive / "RX3_STEMS"
