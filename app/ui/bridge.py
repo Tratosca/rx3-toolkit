@@ -22,7 +22,6 @@ from __future__ import annotations
 import functools
 import os
 import pathlib
-import re
 import subprocess
 import sys
 import threading
@@ -614,16 +613,6 @@ class Bridge:
         }
 
     @answered
-    def samples_read(self, path: str) -> dict:
-        """Every bank on a drive, as the drive itself has them."""
-        drive = pathlib.Path(path)
-        banks = samples_service.read(drive)
-        return {
-            "active": banks.active,
-            "banks": [samples_service.describe(drive, name) for name in banks.names],
-        }
-
-    @answered
     def samples_draft_load(self, path):
         from app.samples import drafts
         return drafts.load(path)
@@ -661,49 +650,6 @@ class Bridge:
         return {"started": True}
 
     @answered
-    def samples_save(self, path: str, name: str, pads: list, options=None) -> dict:
-        """Start writing one bank, and answer once it has started."""
-        choices = dict(options or {})
-        drive = pathlib.Path(path)
-        if not drive.is_dir():
-            raise LocalizedError("error.directory", path=str(drive))
-        if not re.fullmatch(bank_module.NAME_RULE, str(name)):
-            raise LocalizedError("error.bankName")
-        volume = int(choices.get("volume", bank_module.VOLUME_DEFAULT))
-        silence = bool(choices.get("shiftSilence"))
-        activate = bool(choices.get("activate", True))
-
-        self._claim("samples", Message("job.bank"))
-        stopping = threading.Event()
-        self._watch(stopping.set)
-        threading.Thread(
-            target=self._save_bank,
-            args=(drive, str(name), list(pads), volume, silence, activate, stopping),
-            daemon=True,
-        ).start()
-        return {"started": True}
-
-    def _save_bank(self, drive, name, pads, volume, silence, activate, stopping) -> None:
-        def onwards(done, count):
-            if stopping.is_set():
-                raise Cancelled(Message("job.cancelled"))
-            self._step(Message("job.sound", done=done, count=count), int(done * 100 / max(count, 1)))
-
-        try:
-            directory = samples_service.save(
-                drive, name, pads,
-                volume=volume, shift_silence=silence, activate=activate,
-                progress=onwards,
-            )
-        except Cancelled:
-            self._settle("cancelled", Message("job.cancelled"))
-        except Exception as error:
-            detail = error_message(error)
-            self._settle("failed", Message("job.failed"), error=detail)
-        else:
-            self._settle("done", Message("job.done"), result={"bank": str(directory), "name": name})
-
-    @answered
     def samples_analyse(self, paths: list) -> list:
         return [
             {
@@ -724,16 +670,6 @@ class Bridge:
         screen plays is what the player will, eight second cap included.
         """
         return samples_service.audition(pathlib.Path(path), start=start, duration=duration)
-
-    @answered
-    def samples_activate(self, path: str, name: str) -> bool:
-        samples_service.activate(pathlib.Path(path), name)
-        return True
-
-    @answered
-    def samples_remove(self, path: str, name: str) -> bool:
-        samples_service.remove(pathlib.Path(path), name)
-        return True
 
     # The logo ---------------------------------------------------------------
 
@@ -798,109 +734,10 @@ class Bridge:
             raise LocalizedError("stems.importCollision")
         return track
 
-    def _wave_collection(self, drive):
-        destination = pathlib.Path(drive)
-        if self._library and (not self._library.source.is_dir() or
-                              self._library.source.resolve() == destination.resolve()):
-            return self._library.collection
-        from app.stems import rekordbox
-        return rekordbox.parse_drive(destination) if rekordbox.has_export(destination) else None
-
-    @answered
-    def stems_wave_settings(self, drive, format=None):
-        from app.stems import wave_conversion
-        return wave_conversion.status(pathlib.Path(drive), self._wave_collection(drive), format)
-
-    @answered
-    def stems_wave_choose(self, drive, format, fingerprint):
-        from app.stems import wave_settings
-        with self._lock:
-            if self._job["state"] == "running":
-                raise LocalizedError("error.busy")
-            return wave_settings.save(pathlib.Path(drive), format, fingerprint)
-
-    @answered
-    def stems_wave_convert(self, drive, format=None, fingerprint=None):
-        from app.stems import wave_conversion, wave_settings, safety, provisioning
-        safety.require_library_closed()
-        destination = pathlib.Path(drive)
-        if format is not None:
-            if wave_settings.fingerprint(destination) != fingerprint:
-                raise LocalizedError('stems.waveSettingsChanged')
-            selected = wave_settings.choice(destination)
-            if selected['format'] != format:
-                raise LocalizedError('stems.waveSelection')
-        collection = self._wave_collection(drive)
-        report = wave_conversion.status(destination, collection, format)
-        ids = {item['id'] for item in report['items'] if item['available']}
-        tracks = {str(t.location): t for p in (collection.playlists if collection else [])
-                  for t in p.tracks if t.track_id in ids}
-        if not tracks:
-            return {'started':False}
-        self._claim('stems', Message('stems.wavePreparing'))
-        control = processes.Control()
-        self._watch(control.cancel)
-        def run():
-            try:
-                with control.bind():
-                    ffmpeg = provisioning.detect().ffmpeg or 'ffmpeg'
-                    result = wave_conversion.run(list(tracks.values()), destination, format, fingerprint,
-                                                 ffmpeg, control.checkpoint, self._step)
-                self._settle('failed' if result['errors'] else 'done', Message('job.done'), result=result)
-            except processes.Cancelled:
-                self._settle('cancelled', Message('job.cancelled'))
-            except Exception as error:
-                self._settle('failed', Message('job.failed'), error=error_message(error))
-        threading.Thread(target=run, daemon=True).start()
-        return {'started':True}
-
-    @answered
-    def stems_waveform_status(self, playlist_id, output):
-        from app.stems import deferred_waveforms
-        if not output:
-            return []
-        return [{"id": track.track_id, "title": track.title, "artist": track.artist,
-                 "status": deferred_waveforms.status(track, pathlib.Path(output))}
-                for track in self._held().collection.playlist(playlist_id).tracks]
-
-    @answered
-    def stems_waveforms_start(self, playlist_id, output, track_id=None):
-        from app.stems import deferred_waveforms, provisioning, safety
-        safety.require_library_closed()
-        drive = pathlib.Path(output)
-        if not drive.is_dir():
-            raise LocalizedError("error.directory", path=output)
-        playlist = self._held().collection.playlist(playlist_id)
-        ffmpeg = provisioning.detect().ffmpeg or "ffmpeg"
-        self._claim("stems", Message("stems.wavePreparing"))
-        control = processes.Control()
-        self._watch(control.cancel)
-        def run():
-            try:
-                with control.bind():
-                    result = deferred_waveforms.run(playlist, drive, ffmpeg, control.checkpoint,
-                                                   lambda stage, value: self._step(stage, value), track_id=track_id)
-                if result["errors"]:
-                    self._settle("failed", Message("job.failed"), result=result)
-                else:
-                    self._settle("done", Message("job.done"), result=result)
-            except processes.Cancelled:
-                self._settle("cancelled", Message("job.cancelled"))
-            except Exception as error:
-                self._settle("failed", Message("job.failed"), error=error_message(error))
-        threading.Thread(target=run, daemon=True).start()
-        return {"started": True}
-
     @answered
     def stems_tracks(self, playlist_id):
         return [{"id": track.track_id, "title": track.title, "artist": track.artist}
                 for track in self._held().collection.playlist(playlist_id).tracks]
-
-    @answered
-    def stems_import_assign(self, track_id, values=None):
-        from app.stems import importing
-        self._stem_track(track_id)
-        return importing.assignments(self._held(), track_id, values)
 
     @answered
     def stems_preview_open(self, drive, track_id, imported=False):
@@ -935,91 +772,6 @@ class Bridge:
                 self._preview.close()
                 self._preview = None
             return True
-
-    @answered
-    def stems_audition(self, drive, track_id, selection, start=0, seconds=30):
-        from app.stems import audition, provisioning
-        track = self._stem_track(track_id)
-        return audition.on_drive(track.location, pathlib.Path(drive), selection, start, seconds,
-                                 provisioning.detect().ffmpeg or "ffmpeg")
-
-    @answered
-    def stems_import_audition(self, drive, track_id, selection, start=0, seconds=30):
-        from app.stems import audition, importing, provisioning
-        track = self._stem_track(track_id)
-        inputs = importing.assignments(self._held(), track_id)
-        return audition.imported(track.location, inputs, selection, start, seconds,
-                                 provisioning.detect().ffmpeg or "ffmpeg")
-
-    @answered
-    def stems_import_start(self, track_id, output, waveforms=True):
-        from app.stems import importing, safety, provisioning
-        safety.require_library_closed()
-        track = self._stem_track(track_id)
-        drive = pathlib.Path(output)
-        if not drive.is_dir():
-            raise LocalizedError("error.directory", path=output)
-        inputs = importing.assignments(self._held(), track_id)
-        ffmpeg = provisioning.detect().ffmpeg or "ffmpeg"
-        self._claim("stems", Message("stems.importChecking"))
-        control = processes.Control()
-        self._watch(control.cancel)
-        def run():
-            try:
-                with control.bind():
-                    control.checkpoint()
-                    entry = importing.publish(track, inputs, drive, ffmpeg, control.checkpoint, waveforms=bool(waveforms))
-                self._settle("done", Message("job.done"), result={"imported": entry})
-            except processes.Cancelled:
-                self._settle("cancelled", Message("job.cancelled"))
-            except Exception as error:
-                self._settle("failed", Message("job.failed"), error=error_message(error))
-        threading.Thread(target=run, daemon=True).start()
-        return {"started": True}
-
-    @answered
-    def stems_migration_status(self, output):
-        from app.stems import migration, package
-        from app.stems.rekordbox import export_stem
-        directory = pathlib.Path(output) / "RX3_STEMS"
-        by_base = {}
-        library = self._library
-        if library and library.source.is_dir() and library.source.resolve() != pathlib.Path(output).resolve():
-            library = None
-        for playlist in (library.collection.playlists if library else []):
-            for track in playlist.tracks:
-                by_base.setdefault(export_stem(track.location.stem).casefold(), {})[str(track.location)] = track
-        items = []
-        for path in sorted(directory.glob("*.rx3stem")):
-            if package.is_package(path):
-                continue
-            matches = list(by_base.get(path.stem.casefold(), {}).values())
-            track = matches[0] if len(matches) == 1 else None
-            valid = bool(track and track.location.is_file())
-            if valid:
-                try:
-                    valid = bool(migration.legacy_files(track, pathlib.Path(output)))
-                except LocalizedError:
-                    valid = False
-            items.append({"id": track.track_id if valid else "", "title": track.title if track else path.stem,
-                          "artist": track.artist if track else "", "available": valid})
-        return {"items": items}
-
-    @answered
-    def stems_migrate(self, track_ids, output, add_drums=False):
-        """Older clients enter the same fixed three-stem preparation pipeline."""
-        destination = pathlib.Path(output)
-        if not destination.is_dir():
-            raise LocalizedError("error.directory", path=output)
-        tracks = tuple(self._stem_track(key) for key in dict.fromkeys(track_ids))
-        if not tracks:
-            return {"started": False}
-        job = stems_service.job(self._held(), None, destination, tracks=tracks,
-                                observer=lambda state: self._step(Message("job.separate"), state.get("progress"), state))
-        self._claim("stems", Message("job.separate"))
-        self._watch(job.cancel)
-        threading.Thread(target=self._separate, args=(job,), daemon=True).start()
-        return {"started": True}
 
     @answered
     def stems_cache(self, maximum=None, clear=False) -> dict:

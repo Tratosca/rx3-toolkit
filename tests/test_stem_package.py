@@ -88,24 +88,6 @@ class PackageTests(unittest.TestCase):
         entry['stems'][0]['sha256']='00'*32
         self.assertIsNone(cache.verified_files(self.root,entry,stem.ROLE_ORDER))
 
-    def test_manual_import_publishes_one_package_for_all_roles(self):
-        from app.stems import importing
-        from app.stems.rekordbox import Track
-        from package_fixture import wave_fixture
-        source = self.inputs['vocals']
-        track = Track('1', 'test', 'artist', 1, source, True)
-        report = {'frames': self.frames, 'roles': {r: {'clippedSamples': 0} for r in self.inputs}}
-        with patch.object(importing, 'prepare', return_value=(self.inputs, report)), \
-             patch.object(safety, 'require_library_closed'), \
-             patch.object(waveform, 'build', side_effect=wave_fixture):
-            entry = importing.publish(track, self.inputs, self.root)
-        output = self.root/'RX3_STEMS'
-        self.assertEqual([p.name for p in output.glob('*.rx3*')], ['vocals.rx3stem'])
-        parsed = package.read(output/'vocals.rx3stem')
-        self.assertEqual(parsed['roles'], stem.ROLE_ORDER)
-        self.assertEqual({item['file'] for item in entry['stems']}, {'vocals.rx3stem'})
-        self.assertTrue(entry['checks']['waveform'])
-
     @unittest.skipUnless(shutil.which('cc'),'C compiler required')
     def test_real_c_loader_accepts_package_and_rejects_corruption(self):
         out=self.make()

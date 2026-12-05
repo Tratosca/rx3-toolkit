@@ -11,6 +11,14 @@ import unittest
 from app.stems import audition, stem, mixing, preview
 
 
+def float_wav(pcm):
+    """A stereo IEEE-float WAV, which keeps peaks above unity."""
+    payload = array.array("f", pcm).tobytes()
+    return (b"RIFF" + struct.pack("<I", 36 + len(payload)) + b"WAVEfmt " +
+            struct.pack("<IHHIIHH", 16, 3, 2, 44100, 44100 * 8, 8, 32) +
+            b"data" + struct.pack("<I", len(payload)) + payload)
+
+
 class GainTests(unittest.TestCase):
     def test_gain_headers_reject_unknown_nonfinite_and_reserved(self):
         self.assertEqual(audition.pcm_gain(2, bytes(32)), 1)
@@ -27,7 +35,7 @@ class GainTests(unittest.TestCase):
             root=pathlib.Path(directory)
             source=root/'source.wav'
             values=array.array('f', [1.25,-1.25,.8,-.6,.25,-.2]*2000)
-            source.write_bytes(audition.float_wav(values))
+            source.write_bytes(float_wav(values))
             target=root/'drums.rx3stem'
             result=stem.write_stem(source,target,sample_format='s16_gain',match_full=source)
             self.assertGreater(result.playback_gain,1.25)
