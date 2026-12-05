@@ -117,13 +117,17 @@ core_after_launch()
         say "OK: performance core still active from the previous insertion"
         return 0
     fi
+    # The logging module moves the core's log onto the drive, beside $LOG.
+    core_log=${RX3_LOG_FILE:-$CORE_LOG}
     if ready_file_matches_pid "$CORE_READY" "$NEW" &&
-       grep -q 'RX3 performance hook active' "$CORE_LOG" 2>/dev/null; then
+       grep -q 'RX3 performance hook active' "$core_log" 2>/dev/null; then
         say "OK: performance core active"
     else
         say "WARNING: rbp is active but the performance core is inactive"
     fi
-    cat "$CORE_LOG" >> "$LOG" 2>/dev/null
+    # Only a log left in RAM needs copying to the drive.
+    [ "$core_log" = "$CORE_LOG" ] && cat "$CORE_LOG" >> "$LOG" 2>/dev/null
+    return 0
 }
 
 register_prepare_hook core_prepare

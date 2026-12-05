@@ -24,6 +24,7 @@
 - **Startup safety**: when the deck's memory is too full to check the mod's changes, the mod now stops and leaves the player stock instead of starting on an unchecked player. A player that crashes just after starting with the mod is now caught and restarted stock. Not yet run on hardware.
 - **Sample pads**: pulling the USB drive out while a sample bank loads no longer crashes the player. Not yet run on hardware.
 - **Pad labels**: a damaged label file on the USB drive is now refused instead of crashing the player. Not yet run on hardware.
+- **Session log**: with the Logging mod on, the session log no longer reports a working performance core as inactive, nor its after-launch check as failed. Not yet run on hardware.
 
 ## 1.1.0
 
