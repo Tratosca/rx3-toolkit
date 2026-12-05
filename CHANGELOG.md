@@ -3,27 +3,29 @@
 
 ## Unreleased
 
+## 1.1.1
+
+Third release of the 1.x line, mostly fixes for the deck's start-up, the sample pads and stems.
+
 ### What is new
 
-- The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.2.0-Windows-x64.zip`.
-- UTILITY > RX3 TOOLKIT: each mod now reads just ON or OFF, without a commit number; the toolkit version stays on the VERSION line. Not yet run on hardware.
+- The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.1.1-Windows-x64.zip`.
+- UTILITY > RX3 TOOLKIT: each mod reads just ON or OFF; the toolkit version stays on the VERSION line.
 
 ### What is fixed
 
-- Third BROWSE column set to KEY: each row shows the key alone, without the Key Match icon beside it. The ARTIST column keeps its icon. Checked in the emulator; not yet run on hardware.
-- **Sample pads**: two USB drives with the same name (such as NO NAME) no longer share their banks in the Toolkit. Saving the pads of one could overwrite the other's. The Toolkit now leaves a small `drive-id` file next to your banks.
-- **Stems**: with more than about 1,700 prepared tracks, the Toolkit could forget which stems it had already prepared and lose that list on the USB drive. It now keeps the list, and if it ever cannot read it, it stops instead of writing over it.
-- **Startup safety**: when the mod cannot start and the deck falls back to stock, your USB drive now shows up again in BROWSE without unplugging it. Not yet run on hardware.
-- **Startup safety**: when the deck's memory is too full to check the mod's changes, the mod now stops and leaves the player stock instead of starting on an unchecked player. A player that crashes just after starting with the mod is now caught and restarted stock. Not yet run on hardware.
-- **Sample pads**: a damaged sample file now turns off only the pads. Stems, KEY and the other mods still start. Not yet run on hardware.
-- **Sample pads**: pulling the USB drive out while a sample bank loads no longer crashes the player. Not yet run on hardware.
-- **Pad labels**: a damaged label file on the USB drive is now refused instead of crashing the player. Not yet run on hardware.
-- **Session log**: with the Logging mod on, the session log no longer reports a working performance core as inactive, nor its after-launch check as failed. Not yet run on hardware.
-- **Building a drive**: when the USB drive reports a write error while the app saves `autoexec.bin`, the build now fails instead of reporting the drive as ready.
-- **Sample pads**: a bank is now fully written to the USB drive before it replaces the old one, and a bank hidden by a drive pulled out mid-save shows up again the next time the app reads the drive.
-- **Stems**: the separation tools now install fixed versions of pip and PyTorch (PyTorch 2.13.0, or 2.9.1 for AMD ROCm), so an install made today gets the same versions as one made yesterday. A fresh install has not been run with these versions on Windows or Linux yet.
-- **OverCue export** (experimental): an export stopped part way, for example by closing the app, no longer blocks every later export on that drive.
-- Running a stems playlist again checks each finished track faster: its package is read twice instead of once per stem plus once.
+- Start-up: when the mod cannot start and the deck goes back to stock, your USB drive shows up in BROWSE again without unplugging it. A player that stops just after starting with the mod is caught and restarted stock, and a deck too short of memory to check the mod starts stock instead.
+- Sample pads: a damaged sample file turns off only the pads, pulling the drive out while a bank loads no longer crashes the player, and a damaged pad label file is refused instead. In the Toolkit, two drives with the same name (such as NO NAME) no longer share their banks, and a bank is fully written before it replaces the old one.
+- Stems: the Toolkit no longer forgets the stems it prepared on drives with more than about 1,700 tracks, and preparing a playlist again checks the tracks already done faster.
+- Third BROWSE column set to KEY: each row shows the key alone, without the Key Match icon.
+- Building a drive: a write error on the USB drive now fails the build instead of reporting the drive as ready.
+- OverCue export (experimental): an export stopped part way no longer blocks every later one.
+
+### Known limits
+
+- The deck side was checked in an emulator on firmware 1.19; the hardware pass is tracked in #79.
+- #41, no sound on PLAY after the mod restarts the player (reported on firmware 1.20), is not reproduced and still open.
+- Stem preparation now installs fixed versions of pip and PyTorch; a fresh install with them has not been run on Windows or Linux yet. Intel Macs were only tested under Rosetta (#21).
 
 ## 1.1.0
 

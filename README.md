@@ -180,7 +180,7 @@ USB drive/
 > Never plug it in during a set, or while anything is playing through the RX3. Plug it in before you play.
 
 1. Switch the RX3 on **without** the drive and wait until it is ready.
-2. Plug the drive in and keep it in while the player restarts to load the mod. A short line at the top then confirms it, for example `RX3 TOOLKIT ON 1.1.0 - MODS: 8`.
+2. Plug the drive in and keep it in while the player restarts to load the mod. A short line at the top then confirms it, for example `RX3 TOOLKIT ON 1.1.1 - MODS: 8`.
 3. Load a track and check normal playback, then try one feature at a time, on both decks.
 
 ## Back to stock
