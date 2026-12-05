@@ -24,6 +24,8 @@ var state = {
   keyMatchRules: savedKeyMatchRules(),
   browseColumn: savedBrowseColumn(),
   stemPads: savedStemPads(),
+  dualWaveformStyle: savedChoice("rx3.dualWaveformStyle", ["3000x","classic"]),
+  dualWaveformTime: savedChoice("rx3.dualWaveformTime", ["remain","elapsed"]),
 };
 
 function stemPadsLabel() { return state.stemPads==="echo" ? "stemAccess.echoLabel" : "stemAccess.label"; }
@@ -34,6 +36,51 @@ function savedStemPads() {
     if (["bottom","echo"].indexOf(value)>=0) return value;
   } catch (_) {}
   return "bottom";
+}
+
+// First entry is the default; anything else stored is ignored.
+function savedChoice(name, choices) {
+  try {
+    var value=window.localStorage.getItem(name);
+    if (choices.indexOf(value)>=0) return value;
+  } catch (_) {}
+  return choices[0];
+}
+
+function dualWaveformSelect(id, label, choices, current, disabled, onChange) {
+  var field=el("label","field-label",t(label));field.htmlFor=id;
+  var select=document.createElement("select");select.id=id;select.disabled=disabled;
+  choices.forEach(function(choice) {
+    var option=el("option",null,t("dualWaveform."+choice));option.value=choice;select.append(option);
+  });
+  select.value=current;
+  select.addEventListener("change",function() { onChange(select.value); });
+  return [field,select];
+}
+
+function dualWaveformCard(tile, on) {
+  var group=el("div","module-config"), settings=el("div","module-settings");
+  var preview=document.createElement("img");
+  preview.className="dual-waveform-preview";
+  function refresh() {
+    preview.src="dual-waveform-"+state.dualWaveformStyle+"-"+state.dualWaveformTime+".png";
+    preview.alt=t("dualWaveform.previewAlt",{design:t("dualWaveform."+state.dualWaveformStyle)});
+  }
+  function remember(key, name, value) {
+    state[key]=value;
+    try {window.localStorage.setItem(name,value);} catch (_) {}
+    refresh();
+  }
+  var design=dualWaveformSelect("dual-waveform-style","dualWaveform.design",["3000x","classic"],
+    state.dualWaveformStyle,!on,function(value){remember("dualWaveformStyle","rx3.dualWaveformStyle",value);});
+  var time=dualWaveformSelect("dual-waveform-time","dualWaveform.time",["remain","elapsed"],
+    state.dualWaveformTime,!on,function(value){remember("dualWaveformTime","rx3.dualWaveformTime",value);});
+  var help=el("p","module-meta",t("dualWaveform.help"));
+  refresh();
+  settings.hidden=!on;
+  settings.append(design[0],design[1],time[0],time[1],preview,help);
+  group.append(tile,settings);
+  return group;
 }
 
 function savedBrowseColumn() {
@@ -449,6 +496,7 @@ function moduleTile(item) {
     var help=el("p","module-meta",t("browseColumn.help"));help.id="browse-column-help";
     settings.hidden=!on;settings.append(label,select,help);group.append(tile,settings);return group;
   }
+  if (item.id === "dual-waveform") return dualWaveformCard(tile, on);
   if (item.id === "key-sync") {
     var group = el("div", "module-config");
     var settings = el("div", "module-settings");
@@ -871,7 +919,8 @@ async function startBuild() {
   var button = document.getElementById("installation-confirm");
   button.disabled = true;
   var started = await ask(
-    "mod_build", state.firmware, state.selected.filter(selectable), state.key, state.output, state.logo, state.keySyncRange, state.keySyncMode, state.keyMatchRules, state.browseColumn, state.stemPads);
+    "mod_build", state.firmware, state.selected.filter(selectable), state.key, state.output, state.logo, state.keySyncRange, state.keySyncMode, state.keyMatchRules, state.browseColumn, state.stemPads,
+    state.dualWaveformStyle, state.dualWaveformTime);
   renderSummary();
   if (started) watchJob();
 }
