@@ -582,11 +582,13 @@ class StemJob:
         return frames
 
     def _result(self, track, targets, status, before, metadata, *, preserve_processing=False):
+        # Every role of a package names the same file: hash it once, not once per role.
+        digests = {path: safety.digest(path) for path in set(targets.values())}
         return TrackResult(
             track.track_id, track.artist, track.title, track.location.name,
             tuple(Stem(role, path.name, path.stat().st_size,
                        next((item.get("clippedSamples", 0) for item in metadata.get("stems", []) if item.get("role") == role), 0),
-                       safety.digest(path)) for role, path in targets.items()),
+                       digests[path]) for role, path in targets.items()),
             status, metadata.get("gainCorrection", 1.0), metadata.get("encoderDelayFrames", 0),
             before[2], before[0], metadata.get("processing") if preserve_processing or metadata.get("origin") == "imported" else self._signature,
             {key: metadata[key] for key in ("origin", "checks", "import_sha256", "separation_provenance", "drum_processing") if key in metadata}
