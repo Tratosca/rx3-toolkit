@@ -147,9 +147,9 @@ int main(void) {
         unsigned entry=0x84+22+half(message+0x98)*2;
         assert(track_list && requests==before+1);
         if(!pass) {
-            assert(half(message+entry+20)==10);
-            for(unsigned i=0;i<5;i++)assert(half(message+entry+28+i*2)==0x2606);
-        } else assert(half(message+entry+20)==6 && half(message+entry+28)==0x2014);
+            assert(half(message+entry+20)==9);
+            for(unsigned i=0;i<5;i++)assert(half(message+entry+26+i*2)==0x2606);
+        } else assert(half(message+entry+20)==5 && half(message+entry+26)==0x2014);
     }
     return 0;
 }
