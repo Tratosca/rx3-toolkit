@@ -145,6 +145,16 @@ time.sleep(60)
             self.assertIn(f'audio-separator[{acceleration.extra}]==0.44.5', command)
             self.assertIn('librosa==0.11.0', command)
             self.assertIn('imageio-ffmpeg==0.6.0', command)
+            # pip and PyTorch too: an unpinned one installs whatever came out
+            # overnight, and an install that worked yesterday stops working.
+            self.assertIn('pip==26.3', commands[0][1])
+            for _, step in commands:
+                packages = [arg for arg in step[4:] if not arg.startswith(('-', 'http'))]
+                self.assertTrue(all('==' in arg for arg in packages), step)
+            torch = [step for _, step in commands if any(a.startswith('torch') for a in step)]
+            if acceleration.torch_index:
+                expected = 'torch==2.9.1' if 'rocm' in acceleration.torch_index else 'torch==2.13.0'
+                self.assertEqual(torch, [[*torch[0][:-1], expected]])
 
     def test_interrupted_install_is_not_ready_until_completed(self):
         with tempfile.TemporaryDirectory() as temp:
