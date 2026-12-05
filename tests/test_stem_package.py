@@ -103,6 +103,7 @@ class PackageTests(unittest.TestCase):
             return text[start:end]
         functions = function(ROOT/'mod/modules/stems/rx3_stems_audio.h', 'stems_available') + '\n' + function(ROOT/'mod/modules/stems/rx3_stems_feature.h', 'stems_waveform')
         source.write_text(r'''
+#define _DEFAULT_SOURCE /* glibc hides usleep under strict C11 */
 #include <stdint.h>
 #include <stddef.h>
 #include <pthread.h>

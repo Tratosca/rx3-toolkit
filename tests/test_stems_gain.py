@@ -73,6 +73,7 @@ class GainTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             src=pathlib.Path(directory)/'gain.c';exe=src.with_suffix('')
             src.write_text('''
+#define _DEFAULT_SOURCE /* glibc hides usleep under strict C11 */
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>

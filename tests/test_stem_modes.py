@@ -40,6 +40,7 @@ def c_function(path, name):
 
 
 LOADER = r'''
+#define _DEFAULT_SOURCE /* glibc hides usleep under strict C11 */
 #include <stdint.h>
 #include <stddef.h>
 #include <stdio.h>
@@ -257,6 +258,7 @@ class PadTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             source = pathlib.Path(directory) / "pads.c"
             source.write_text(r'''
+#define _DEFAULT_SOURCE /* glibc hides usleep under strict C11 */
 #define RX3_PLATFORM_H
 #include <stdint.h>
 #include <stddef.h>
