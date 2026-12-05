@@ -8,11 +8,13 @@ pressed and says so only in a log nobody is looking at.
 """
 
 import hashlib
+import os
 import pathlib
 import shutil
 import struct
 import tempfile
 import unittest
+import unittest.mock
 import wave
 
 from app.samples import bank as bank_module
@@ -86,6 +88,34 @@ class SampleBankTests(unittest.TestCase):
         stalled.mkdir()
         (stalled / bank_module.CONFIG_NAME).write_text("version=1\n", encoding="ascii")
         self.assertEqual(samples_service.read(self.drive).names, ("live",))
+
+    def test_a_bank_moved_aside_by_an_interrupted_save_comes_back(self):
+        directory = self.written()
+        before = fingerprint(directory)
+        # The shape the swap leaves if the drive is pulled between its renames.
+        directory.rename(self.banks() / ".live.old.4711")
+        self.assertEqual(samples_service.read(self.drive).names, ("live",))
+        self.assertEqual(fingerprint(directory), before)
+
+    def test_this_process_never_restores_a_bank_it_may_be_swapping(self):
+        directory = self.written()
+        aside = self.banks() / f".live.old.{os.getpid()}"
+        directory.rename(aside)
+        self.assertEqual(samples_service.read(self.drive).names, ())
+        self.assertTrue(aside.is_dir())
+
+    def test_every_staged_file_reaches_the_drive_before_the_swap(self):
+        synced = []
+        real = bank_module.os.fsync
+
+        def record(descriptor):
+            synced.append(os.fstat(descriptor).st_ino)
+            return real(descriptor)
+
+        with unittest.mock.patch.object(bank_module.os, "fsync", side_effect=record):
+            directory = self.written()
+        # A rename keeps the inode, so the files now in place are the ones synced.
+        self.assertLessEqual({entry.stat().st_ino for entry in directory.iterdir()}, set(synced))
 
     def test_what_a_bank_says_survives_being_written_and_read_back(self):
         pads = [

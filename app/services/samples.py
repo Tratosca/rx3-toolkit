@@ -51,6 +51,7 @@ def read(drive: pathlib.Path) -> DriveBanks:
     """The banks already on a drive. A drive with none is not an error."""
     root = bank_module.samples_root(drive)
     banks = root / bank_module.BANKS_DIRECTORY
+    bank_module.restore_interrupted(banks)
     # A name starting with a dot is a bank being assembled or the one it is
     # replacing, not a bank. The deck refuses such a name as well.
     names = tuple(sorted(

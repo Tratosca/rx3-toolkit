@@ -22,6 +22,8 @@ import re
 import wave
 from dataclasses import dataclass, field
 
+from app.stems.safety import sync_directory
+
 
 RUNTIME_DIRECTORY = "RX3_RUNTIME"
 SAMPLES_DIRECTORY = "samples"
@@ -298,6 +300,34 @@ def _discard(directory: pathlib.Path) -> None:
     shutil.rmtree(directory, ignore_errors=True)
 
 
+def restore_interrupted(banks: pathlib.Path) -> None:
+    """Put back a bank whose replacement stopped between its two renames.
+
+    The swap moves the old bank aside before the new one takes its name. A
+    drive pulled in between leaves only the hidden copy, which nothing lists.
+    This process's own copy is skipped: it may be mid-swap right now.
+    """
+    if not banks.is_dir():
+        return
+    for entry in banks.iterdir():
+        match = re.fullmatch(rf"\.({NAME_RULE})\.old\.(\d+)", entry.name)
+        if (not match or int(match.group(2)) == os.getpid() or not entry.is_dir()
+                or (banks / match.group(1)).exists()):
+            continue
+        try:
+            entry.rename(banks / match.group(1))
+        except OSError:
+            pass  # A read-only drive keeps it hidden; the next save tries again.
+
+
+def _sync_bank(directory: pathlib.Path) -> None:
+    """Push a staged bank to the drive before it takes the bank's name."""
+    for entry in directory.iterdir():
+        with entry.open("rb+") as handle:
+            os.fsync(handle.fileno())
+    sync_directory(directory)
+
+
 def playable_frames(path: pathlib.Path) -> int:
     """Frames in a pad file, refusing anything the deck would not play.
 
@@ -342,6 +372,7 @@ def write_bank(
     root = samples_root(drive)
     banks = root / BANKS_DIRECTORY
     banks.mkdir(parents=True, exist_ok=True)
+    restore_interrupted(banks)
     final = banks / bank.name
     staging = banks / f".{bank.name}.new.{os.getpid()}"
     previous = banks / f".{bank.name}.old.{os.getpid()}"
@@ -379,6 +410,7 @@ def write_bank(
         if len(text.encode("ascii")) > CONFIG_MAX_BYTES:
             raise ValueError("the settings file is larger than the deck will read")
         (staging / CONFIG_NAME).write_text(text, encoding="ascii", newline="")
+        _sync_bank(staging)
     except BaseException:
         _discard(staging)
         raise
@@ -394,6 +426,7 @@ def write_bank(
             previous.rename(final)
         _discard(staging)
         raise
+    sync_directory(banks)
     _discard(previous)
 
     if activate:
