@@ -90,8 +90,9 @@ static uint16_t *keyshift_put_camelot(uint16_t *out, int index)
    short. */
 #include "../core/api/rx3_harmony.h"
 
+/* `marked`: the tempo sits between two keys (Heard key), shown as "8A~". */
 static void keyshift_format_labels(uint16_t labels[3][12], int track_key,
-                                   int semitones)
+                                   int semitones, int marked)
 {
     int current = rx3_harmonic_shifted(track_key, semitones);
     for (unsigned int control = 0; control < 3u; control++) {
@@ -100,6 +101,7 @@ static void keyshift_format_labels(uint16_t labels[3][12], int track_key,
             out=keyshift_put_signed(out,control == 0u ? -1 : 1);
         } else if (track_key >= 0 && track_key < 24) {
             out=keyshift_put_camelot(out,current);
+            if (marked) *out++='~';
             if (semitones) {
                 *out++=' '; *out++='(';
                 out=keyshift_put_signed(out,semitones);

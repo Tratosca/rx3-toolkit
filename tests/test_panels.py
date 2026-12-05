@@ -128,7 +128,7 @@ int main(void) {
     assert(rx3_camelot_colour(23)==0x7fff);  /* 12B: cyan */
     for (int key=0;key<24;key++) for(int shift=-12;shift<=12;shift++) {
         keyshift_track_key[0]=key;shifts[0]=shift;
-        uint16_t labels[3][12];keyshift_format_labels(labels,key,shift);
+        uint16_t labels[3][12];keyshift_format_labels(labels,key,shift,0);
         assert(labels[0][0]=='-' && labels[0][1]=='1' && !labels[0][2]);
         assert(labels[2][0]=='+' && labels[2][1]=='1' && !labels[2][2]);
         for(unsigned part=0;part<3;part++) {
