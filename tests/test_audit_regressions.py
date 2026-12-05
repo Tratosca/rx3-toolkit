@@ -160,7 +160,7 @@ static void log_line(const char *text){(void)text;}
         self.run_units(r'''
 static void log_line(const char *t){(void)t;}
 static void log_number(const char *t,unsigned long n){(void)t;(void)n;}
-static int read_exactly(int fd,void *b,size_t n){(void)fd;(void)b;(void)n;return -1;}
+static int rx3_read_exactly(int fd,void *b,size_t n){(void)fd;(void)b;(void)n;return -1;}
 static int rx3_image_is_light(void){return 0;}
 #include "core/ui/rx3_pad_atlas.h"
 int main(void){
