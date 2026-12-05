@@ -760,9 +760,6 @@ register_diagnostic_file()
 # How long a relaunched rbp is given to come up.
 RBP_LAUNCH_TIMEOUT=8
 
-# The one place that reads the device's process table.
-rbp_is_running() { [ -d "/proc/$1" ]; }
-
 # Wait for the process to be up, and no longer than it takes.
 #
 # Sitting out the whole window costs the operator the media list: a restarted
@@ -776,7 +773,7 @@ wait_for_rbp()
     _rx3_pid=$1
     RBP_SETTLED_AFTER=0
     while [ "$RBP_SETTLED_AFTER" -lt "$RBP_LAUNCH_TIMEOUT" ]; do
-        rbp_is_running "$_rx3_pid" || break
+        rbp_alive "$_rx3_pid" || break
         if [ -n "$RBP_READY_FILES" ]; then
             _rx3_pending=0
             for _rx3_ready in $RBP_READY_FILES; do

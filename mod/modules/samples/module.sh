@@ -118,8 +118,9 @@ samples_prepare()
         return 0
     }
     generation=$(samples_bank_generation "$bank_dir" "$active") || {
-        say "Sample pads: bank contents could not be verified"
-        return 1
+        say "Sample pads: bank contents could not be verified, nothing to load"
+        samples_disable || return 1
+        return 0
     }
     published=$bank_dir
     if [ -L "$SAMPLES_LINK" ] &&

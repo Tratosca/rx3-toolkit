@@ -268,6 +268,21 @@ extract_guarded_words "$TMP"
 PATCH_COUNT=$(printf '%s\n' "$PATCH_TABLE" | awk '/^[0-9]/ {count++} END {print count+0}')
 say "$PATCH_COUNT guarded words registered"
 
+# Every write and check below compares against these 4-byte files. /tmp is half
+# a megabyte; a short file there would turn every comparison into a pass.
+words_complete()
+{
+    i=0
+    while [ "$i" -lt "$PATCH_COUNT" ]; do
+        i=$((i+1))
+        [ "$(wc -c < "$TMP/$1$i" 2>/dev/null | tr -d ' ')" = 4 ] || return 1
+    done
+}
+if ! words_complete stock || ! words_complete patched; then
+    say "STOP: /tmp could not hold the guarded words; nothing was changed."
+    rm -rf "$TMP"; sync; exit 1
+fi
+
 RBP_SHA1=$(sha1sum "$RBP" 2>/dev/null | awk '{print $1}')
 ACCEPTED=""
 case " $SUPPORTED_SHA1 " in
@@ -303,30 +318,34 @@ read_word()
     dd if="$RBP" bs=1 skip="$1" count=4 2>/dev/null
 }
 
-i=0
+STATE=$(i=0
 printf '%s\n' "$PATCH_TABLE" | while read -r OFF STOCK PATCHED LABEL; do
     [ -n "$OFF" ] || continue
     i=$((i+1))
     if read_word "$OFF" | cmp -s - "$TMP/stock$i"; then
-        echo stock >> "$TMP/state"
         cp "$TMP/stock$i" "$TMP/previous$i"
+        echo stock
     elif read_word "$OFF" | cmp -s - "$TMP/patched$i"; then
-        echo patched >> "$TMP/state"
         cp "$TMP/patched$i" "$TMP/previous$i"
+        echo patched
     else
-        echo "unknown $OFF $LABEL" >> "$TMP/state"
+        echo "unknown $OFF $LABEL"
     fi
-done
-UNKNOWN=$(grep -c '^unknown ' "$TMP/state" 2>/dev/null); [ -n "$UNKNOWN" ] || UNKNOWN=0
+done)
+if [ "$(printf '%s\n' "$STATE" | grep -c .)" != "$PATCH_COUNT" ] || ! words_complete previous; then
+    say "STOP: /tmp could not hold the current words; nothing was changed."
+    rm -rf "$TMP"; sync; exit 1
+fi
+UNKNOWN=$(printf '%s\n' "$STATE" | grep -c '^unknown ')
 if [ "$UNKNOWN" != "0" ]; then
     say "STOP: $UNKNOWN unexpected patch word(s); nothing was changed."
-    [ "$LOGGING" = "1" ] && grep '^unknown ' "$TMP/state" >> "$LOG" 2>&1
+    [ "$LOGGING" = "1" ] && printf '%s\n' "$STATE" | grep '^unknown ' >> "$LOG" 2>&1
     rm -rf "$TMP"; sync; exit 1
 fi
 
 # Reinserting the drive on an already-patched session must not disturb it. Only
 # a word that still holds its stock value makes an rbp restart necessary.
-STOCK_WORDS=$(grep -c '^stock$' "$TMP/state" 2>/dev/null); [ -n "$STOCK_WORDS" ] || STOCK_WORDS=0
+STOCK_WORDS=$(printf '%s\n' "$STATE" | grep -c '^stock$')
 if [ "$STOCK_WORDS" != "0" ]; then
     say "$STOCK_WORDS of $PATCH_COUNT word(s) still hold the stock value"
     request_rbp_restart
@@ -430,13 +449,15 @@ verify_words()
     source_prefix=$1
     rm -f "$TMP/failed"
     i=0
+    # Counted from the pipe, not from $TMP/failed: a full /tmp must read as failure.
     printf '%s\n' "$PATCH_TABLE" | while read -r OFF STOCK PATCHED LABEL; do
         [ -n "$OFF" ] || continue
         i=$((i+1))
-        read_word "$OFF" | cmp -s - "$TMP/$source_prefix$i" || echo "$OFF $LABEL" >> "$TMP/failed"
-    done
-    failures=$(grep -c . "$TMP/failed" 2>/dev/null); [ -n "$failures" ] || failures=0
-    echo "$failures"
+        read_word "$OFF" | cmp -s - "$TMP/$source_prefix$i" || {
+            echo "$OFF $LABEL" >> "$TMP/failed"
+            echo failed
+        }
+    done | grep -c .
 }
 
 # One generation of the player's own output, kept the way the session log is.
@@ -665,13 +686,12 @@ if [ "$FAILED" != "0" ]; then
 fi
 say "write verified: $PATCH_COUNT/$PATCH_COUNT words"
 
-launch_rbp "$RBP_OUTPUT"
-wait_for_rbp "$NEW"
-if [ ! -d "/proc/$NEW" ]; then
-    # The one failure where putting the previous bytes back is useless: on a
-    # reinsertion `previous` is the patched state, so restoring it relaunches
-    # exactly what just died. A binary that cannot survive its own launch goes
-    # back to stock, and our hook comes out of the preload with it.
+# The one failure where putting the previous bytes back is useless: on a
+# reinsertion `previous` is the patched state, so restoring it relaunches
+# exactly what just died. A binary that cannot survive its own launch goes
+# back to stock, and our hook comes out of the preload with it.
+fall_back_to_stock()
+{
     say "FAILED: replacement rbp exited; restoring the stock binary"
     append_diagnostics
     write_words stock
@@ -680,10 +700,17 @@ if [ ! -d "/proc/$NEW" ]; then
     RBP_PRELOAD=$(preload_without_runtime "$PREVIOUS_PRELOAD")
     echo stock > /tmp/rx3-patch.state
     launch_rbp "$RBP_RESTORE_OUTPUT"
+    wait_for_rbp "$NEW"
+    announce_media
     say "stock rbp restarted, pid=$NEW, preload=${RBP_PRELOAD:-none}"
     discard_runtime_stage
     rm -rf "$TMP"; sync; exit 1
-fi
+}
+
+launch_rbp "$RBP_OUTPUT"
+wait_for_rbp "$NEW"
+# Our own child: once dead it stays in /proc as a zombie until this script exits.
+rbp_alive "$NEW" || fall_back_to_stock
 # As soon as the process is alive the drive goes back in front of it. What
 # follows only decides whether this rbp is kept, and holding the media list
 # hostage to that verdict buys no safety: a rollback relaunches and announces
@@ -715,6 +742,8 @@ if [ -n "$MISSING_READY" ]; then
     discard_runtime_stage
     rm -rf "$TMP"; sync; exit 1
 fi
+# Readiness is written by the hook's constructor; the player can still die after it.
+rbp_alive "$NEW" || fall_back_to_stock
 say "OK: rbp active, pid=$NEW"
 echo patched > /tmp/rx3-patch.state
 discard_runtime_stage
