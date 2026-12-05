@@ -70,7 +70,7 @@ The pads play your own sounds, loaded from the drive.
 
 - Up to eight of your own sounds on the performance pads, eight seconds each.
 - Each pad plays once, while held, in a loop, or **Play/stop** (press again to stop it early), at its own level and colour.
-- Tap **SAMPLES** (where STATUS usually sits) to put the pads on samples; drag the bar for the bank volume, tap **VOL** to reset it. Tap SAMPLES again, or press a pad mode button, to get your pads back.
+- Tap **SAMPLES** (where STATUS usually sits) to put the pads on samples; drag the bar for the bank volume, tap **VOL** to go back to the bank's default level. Tap SAMPLES again, or press a pad mode button, to get your pads back.
 - With **SHIFT stops every pad** on in the bank, SHIFT alone silences them. Up to four sounds play at once across both decks.
 - You build the bank in the app, try it in **Play pads**, then save it to the drive.
 
@@ -78,9 +78,9 @@ The pads play your own sounds, loaded from the drive.
 
 ## Beat Jump
 
-Beat Jump reaches 32 beats instead of 16, and answers every press at once without wait.
+Beat Jump reaches 32 beats instead of 8, and answers every press at once without wait.
 
-- **32-beat Beat Jump**: in BEAT JUMP pad mode, pads **7** and **8** jump 32 beats back and forward instead of 8 for real phase mixing.
+- **32-beat Beat Jump**: in BEAT JUMP pad mode, pads **7** and **8** jump 32 beats back and forward instead of 8, to mix by 8-bar phrases.
 - **Immediate Beat Jump**: repeated presses jump at once instead of waiting for the next quantized step.
 - **Other "under the hood shenaningans" for better beat jumps** with much more reactivity than stock, as in Serato.
 
