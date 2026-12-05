@@ -90,7 +90,7 @@ The **panel registry** is simply the code that knows which of the KEY, STEMS and
 
 ## Evidence and current limits
 
-As of 29 September 2026, the development tree supports firmware 1.19 and 1.20 by manifest and guarded binary checks. The v0.5.2 material tracked in this repository predates these development changes. The current source includes Stems, Key Shift and Key Sync, Samples, Browse extensions, display modules and the shared runtime services. These are implementation facts, **not a claim that the combined selection passed physical acceptance**. The [module manifests](mod/modules), [README](README.md#what-you-get) and [0.6.0 acceptance matrix](docs/acceptance/0.6.0/ACCEPTANCE.md#doc-acceptance-0-6-0-readme) define the selectable set and test plan.
+As of 29 September 2026, the development tree supports firmware 1.19 and 1.20 by manifest and guarded binary checks. The v0.5.2 material tracked in this repository predates these development changes. The current source includes Stems, Key Shift and Key Sync, Samples, Browse extensions, display modules and the shared runtime services. These are implementation facts, **not a claim that the combined selection passed physical acceptance**. The [module manifests](mod/modules), [README](README.md) and [0.6.0 acceptance matrix](docs/acceptance/0.6.0/ACCEPTANCE.md#doc-acceptance-0-6-0-readme) define the selectable set and test plan.
 
 | Area | Latest recorded boundary | Detailed record |
 | --- | --- | --- |
@@ -1167,7 +1167,7 @@ Fast synthetic scanning. RX3 validation always required.
 
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 
-The app does this for you when it needs the key: see step 4 of the README. This page is the same path by hand, for anyone who prefers to run it themselves or wants the whole filesystem rather than the key alone.
+The app does this for you when it needs the key: see [Install the mod](README.md#5-install-the-mod) in the README. This page is the same path by hand, for anyone who prefers to run it themselves or wants the whole filesystem rather than the key alone.
 
 The XDJ-RX3 source package is distributed as two ZIP files:
 
