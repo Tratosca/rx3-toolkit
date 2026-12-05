@@ -1257,7 +1257,7 @@ static void hooked_draw_text(void *render, void *text)
     if (!RX3_DIAGNOSTIC_ONLY && overlay_panel &&
         is_performance_pad_subtree(window_layer))
         return;
-    if (!RX3_DIAGNOSTIC_ONLY && rx3_browse_draw(render,text,draw_text_with_policy,original_draw_image))return;
+    if (!RX3_DIAGNOSTIC_ONLY && rx3_browse_draw(render,text,draw_text_with_policy))return;
     if (!RX3_DIAGNOSTIC_ONLY && title_text_hidden(text)) return;
     if (!message_small_font_ready) {
         uint16_t top=0,bottom=0,font=0;

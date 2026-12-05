@@ -1,6 +1,6 @@
 # Key Match amélioré (BROWSE)
 
-Module sélectionnable dans la catégorie Harmonic mixing du Toolkit. Sa carte Key Match amélioré contient ses règles et son exemple BROWSE. Il peut être utilisé seul. Key Sync dépend de Key Match et de Key Shift pour proposer une transposition selon les règles sélectionnées. Il conserve les correspondances vertes existantes. Les suggestions sélectionnées utilisent une note jaune pour Energy Boost +2, orange pour +7 et rouge pour +4 expérimental, dans BROWSE et dans la colonne Tonalité supplémentaire. Aucun changement de tonalité n'est appliqué.
+Module sélectionnable dans la catégorie Harmonic mixing du Toolkit. Sa carte Key Match amélioré contient ses règles et son exemple BROWSE. Il peut être utilisé seul. Key Sync dépend de Key Match et de Key Shift pour proposer une transposition selon les règles sélectionnées. Il conserve les correspondances vertes existantes. Les suggestions sélectionnées utilisent une note jaune pour Energy Boost +2, orange pour +7 et rouge pour +4 expérimental, dans le voyant de BROWSE. La colonne Tonalité supplémentaire affiche la tonalité seule, sans voyant. Aucun changement de tonalité n'est appliqué.
 
 ## Paramètres du Toolkit
 
@@ -25,7 +25,7 @@ Le module possède les règles, ses réglages et les hooks de composition du voy
 Le core partage le chargement des lignes et de leurs métadonnées entre Key Match
 et Browse Columns, via `services->browse`. Il fournit également les variantes
 d’images RGB565 et la gestion des hooks.
-Les trois couleurs reprennent le masque et la géométrie des cinq variantes du voyant natif. Chaque couleur dispose aussi d'un marqueur pour la colonne Tonalité. Le service d'images partagé réserve 24 emplacements, dont 19 utilisés par Key Match.
+Les trois couleurs reprennent le masque et la géométrie des cinq variantes du voyant natif. Le service d'images partagé réserve 24 emplacements, dont 15 utilisés par Key Match.
 Les tonalités inconnues ne produisent pas de suggestion.
 
 Les points d’entrée sont protégés par les signatures de `rbp` 1.19,

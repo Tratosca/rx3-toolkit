@@ -11,7 +11,7 @@
 #define COLOUR_COUNT 3u
 static const struct rx3_services *framework;
 static struct installed_hook icon_hook,set_hook,show_hook;
-static unsigned int rules=0, coloured_images[COLOUR_COUNT][5], badges[4];
+static unsigned int rules=0, coloured_images[COLOUR_COUNT][5];
 static const uint16_t colours[COLOUR_COUNT]={0xffe0u,0xfc00u,0xf800u};
 /* Native Browse icon composition is serialized on the UI thread. */
 static unsigned int composing,pending_colour;
@@ -59,12 +59,7 @@ static unsigned category(unsigned reference,unsigned key,unsigned native)
     default:return native;
     }
 }
-static unsigned badge(unsigned kind)
-{
-    return kind==KEY_GREEN?badges[0]:
-        kind>=KEY_YELLOW && kind<=KEY_RED?badges[kind-KEY_YELLOW+1]:0;
-}
-static const struct rx3_browse_marker markers={category,badge};
+static const struct rx3_browse_marker markers={category};
 static int configured(void)
 {
     const char *value=getenv("RX3_KEY_MATCH");return value && value[0]=='1';
@@ -75,15 +70,11 @@ static int start(const struct rx3_services *services)
     rules=rx3_match_rules(getenv("RX3_KEY_MATCH_RULES"));
     /* Guards generated from rbp SHA256 60bcbd88...f3b09 (1.19). */
     static const uint8_t icon_guard[8]={0x77,0x0,0x50,0xe3,0x4,0x40,0x2d,0xe5};
-    badges[0]=framework->images->register_recolour(&owner,227,7755,0x07e0);
-    if(!badges[0])return 0;
     for(unsigned colour=0;colour<COLOUR_COUNT;colour++) {
         for(unsigned i=0;i<5;i++) {
             coloured_images[colour][i]=framework->images->register_recolour(&owner,0xa0fu+i,0x07e0u,colours[colour]);
             if(!coloured_images[colour][i])return 0;
         }
-        badges[colour+1]=framework->images->register_recolour(&owner,227,7755,colours[colour]);
-        if(!badges[colour+1])return 0;
     }
     static const uint8_t set_guard[8]={0xf0,0x4f,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
     static const uint8_t show_guard[8]={0x01,0x00,0x72,0xe3,0x70,0x40,0x2d,0xe9};

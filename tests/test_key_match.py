@@ -114,8 +114,7 @@ static int detach(struct installed_hook *h){(void)h;return 1;}
 static unsigned reg(const void *o,unsigned source,uint16_t from,uint16_t to){
     assert(o && registered<24);
     if(++registered==fail_registration)return 0;
-    if(source==227)assert(from==7755);
-    else assert(source>=0xa0f&&source<=0xa13&&from==2016);
+    assert(source>=0xa0f&&source<=0xa13&&from==2016);
     variants_seen[registered-1].source=source;
     variants_seen[registered-1].from=from;variants_seen[registered-1].to=to;
     return 0x1700+registered-1;
@@ -132,7 +131,7 @@ static void expect_colour(unsigned id,unsigned source,uint16_t rgb){
 }
 int main(void){
     unsetenv("RX3_KEY_MATCH");assert(!configured());setenv("RX3_KEY_MATCH","1",1);assert(configured());
-    setenv("RX3_KEY_MATCH_RULES","15",1);assert(start(&api));assert(rules==14 && registered==19);
+    setenv("RX3_KEY_MATCH_RULES","15",1);assert(start(&api));assert(rules==14 && registered==15);
     unsigned categories[]={KEY_YELLOW,KEY_ORANGE,KEY_RED};
     unsigned candidates[]={19,5,23}; /* from 8A: 10A, 3A, 12A */
     uint16_t rgb[]={0xffe0,0xfc00,0xf800};
@@ -140,7 +139,6 @@ int main(void){
         assert(category(15,candidates[c],7)==categories[c]);
         assert(category(15,candidates[c],15)==categories[c]);
         assert(category(15,candidates[c],52)==52); /* native green wins */
-        expect_colour(badge(categories[c]),227,rgb[c]);
         draw_category=categories[c];
         for(unsigned selected=0;selected<2;selected++) {
             assert(icon(categories[c],selected,0)==227);
@@ -153,8 +151,7 @@ int main(void){
         }
     }
     draw_image=0xa12;draw_category=52;set_icon(0,0);assert(shown==0xa12);
-    assert(category(15,15,15)==15);expect_colour(badge(52),227,0x07e0);
-    assert(!badge(7) && !badge(119) && !badge(123));
+    assert(category(15,15,15)==15);
     assert(category(0,19,7)==7 && category(15,0,7)==7);
     assert(category(25,19,7)==7 && category(15,25,7)==7);
     /* F# (2B) -> Abm (1A) and Bbm (3A): never add a diagonal marker. */
@@ -173,7 +170,7 @@ int main(void){
         installs=0;fail_install=failure;assert(!start(&api));stop();assert(!registered);
     }
     fail_install=0;
-    for(unsigned failure=1;failure<=19;failure++) {
+    for(unsigned failure=1;failure<=15;failure++) {
         installs=0;fail_registration=failure;assert(!start(&api));stop();assert(!registered);
     }
     return 0;
@@ -186,7 +183,7 @@ int main(void){
 static struct {uint32_t record[11];uint16_t pixels[4];} fixture;
 static void *lookup(unsigned id){assert(id==227);return fixture.record;}
 int main(void){
-    assert(IMAGE_LIMIT>=19); /* all three colours, native states and badges fit */
+    assert(IMAGE_LIMIT>=15); /* all three colours and their native states fit */
     assert(recolour(0x07e0,0x07e0,0xffe0)==0xffe0);
     assert(recolour(0x07e0,0x07e0,0xf800)==0xf800);
     assert(recolour(0x07e0,0x07e0,0xfc00)==0xfc00);

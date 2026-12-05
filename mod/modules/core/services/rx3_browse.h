@@ -9,6 +9,6 @@ void rx3_browse_get_metrics(struct rx3_browse_metrics *out);
 unsigned int rx3_browse_count(void);
 int rx3_browse_touch(int x,int y,int pressed);
 int rx3_browse_hide_image(void *model);
-int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *),void (*image)(void *,void *));
+int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *));
 void rx3_browse_caption(void *render,void *model,void (*text)(void *,void *));
 #endif

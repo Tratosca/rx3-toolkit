@@ -9,7 +9,6 @@
 struct rx3_browse_column { unsigned int field; const uint16_t *caption; };
 struct rx3_browse_marker {
     unsigned int (*category)(unsigned int reference,unsigned int key,unsigned int native_category);
-    unsigned int (*image)(unsigned int category);
 };
 /* Current local MASTER and its native Traffic Light set, zero-based Camelot.
  * key=-1 means no usable reference. Values are copied, never borrowed. */

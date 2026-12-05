@@ -2,7 +2,7 @@
 #include "rx3_images.h"
 #include "rx3_hooks.h"
 #include "rx3_log.h"
-/* Three suggestion colours need five native states and one badge each. */
+/* Three suggestion colours need five native states each. */
 #define IMAGE_LIMIT 24u
 #define IMAGE_FIRST 0x1700u
 #define IMAGE_PIXELS 1024u

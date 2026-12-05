@@ -265,20 +265,20 @@ int main(void) {
     for(unsigned i=0;i<255;i++)put_half(source+22+i*2,'a');
     for(unsigned n=0;n<=127;n++) {
         for(unsigned i=0;i<128;i++)value[i]=i<n?'x':0;
-        unsigned bytes=append(dest,source,value,0),length=half(dest+20);
+        unsigned bytes=append(dest,source,value),length=half(dest+20);
         assert(bytes==532 && length==255 && half(dest)==7);
         for(unsigned i=0;i<length;i++)assert(half(dest+22+i*2)!=0);
         assert(half(dest+22+(length-2)*2)==END);
         assert(half(dest+22+(length-1)*2)==SEP);
-        assert(half(dest+22+(length-n-3)*2)==1); /* absent badge is not NUL */
+        assert(half(dest+22+(length-n-3)*2)==SEP);
     }
     key_text(1,value);assert(value[0]=='1' && value[1]=='A');
     key_text(24,value);assert(value[0]=='1'&&value[1]=='2'&&value[2]=='B');
     key_text(0,value);assert(!value[0]);
     /* A surrogate pair is truncated as a unit, never split across columns. */
-    put_half(source+22+249*2,0xd83d);put_half(source+22+250*2,0xde00);
-    value[0]='x';value[1]=0;append(dest,source,value,42);
-    assert(half(dest+20)==254 && half(dest+22+248*2)==0x2026);
+    put_half(source+22+250*2,0xd83d);put_half(source+22+251*2,0xde00);
+    value[0]='x';value[1]=0;append(dest,source,value);
+    assert(half(dest+20)==254 && half(dest+22+249*2)==0x2026);
     assert(!rx3_browse.column(0,0) && !rx3_browse.marker(0,0));
     return 0;
 }
@@ -328,10 +328,9 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
-static unsigned image(unsigned c){(void)c;return 0;}
 int main(void){
     const unsigned char a=1,b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
-    const struct rx3_browse_column col={13,caption};const struct rx3_browse_marker mark={category,image};
+    const struct rx3_browse_column col={13,caption};const struct rx3_browse_marker mark={category};
     assert(rx3_browse.column(&a,&col) && rx3_browse.marker(&b,&mark));
     assert(installed==13 && rx3_browse_count());
     assert(list_load1(42)==0 && list_load2(42)==0 && loads==0);
@@ -370,10 +369,9 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
-static unsigned image(unsigned c){(void)c;return 0;}
 int main(void){
     unsigned a=1,b=2;const uint16_t caption[]={'B',0};
-    const struct rx3_browse_marker mark={category,image};
+    const struct rx3_browse_marker mark={category};
     const struct rx3_browse_column col={13,caption};
     assert(rx3_browse.marker(&a,&mark));
     assert(!rx3_browse.column(&b,&col));
@@ -398,10 +396,9 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
-static unsigned image(unsigned c){(void)c;return 0;}
 int main(void){
     unsigned a=1,b=2;const uint16_t caption[]={'B',0};
-    const struct rx3_browse_marker mark={category,image};
+    const struct rx3_browse_marker mark={category};
     const struct rx3_browse_column col={13,caption};
     unsigned failures[]={0x104edcu,0x171780u,0x153530u,0x2995c8u,0x2955d8u,0x29992cu};
     for(unsigned i=0;i<sizeof(failures)/sizeof(*failures);i++){
