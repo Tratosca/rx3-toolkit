@@ -25,6 +25,7 @@
 - **Sample pads**: pulling the USB drive out while a sample bank loads no longer crashes the player. Not yet run on hardware.
 - **Pad labels**: a damaged label file on the USB drive is now refused instead of crashing the player. Not yet run on hardware.
 - **Session log**: with the Logging mod on, the session log no longer reports a working performance core as inactive, nor its after-launch check as failed. Not yet run on hardware.
+- **Building a drive**: when the USB drive reports a write error while the app saves `autoexec.bin`, the build now fails instead of reporting the drive as ready.
 
 ## 1.1.0
 

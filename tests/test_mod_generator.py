@@ -1,4 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
+import errno
 import importlib.util
 import pathlib
 import tempfile
@@ -60,13 +61,30 @@ class DurableInstallTests(unittest.TestCase):
                     build_module, "fcntl", None
                 ):
                     build_module._flush(handle.fileno())
-                descriptor = handle.fileno()
+                    # A descriptor this filesystem cannot sync is let through.
+                    with unittest.mock.patch.object(
+                        build_module.os, "fsync",
+                        side_effect=OSError(errno.EINVAL, "not syncable"),
+                    ):
+                        build_module._flush(handle.fileno())
             finally:
                 handle.close()
-            # A descriptor that has gone away exercises the last guard. A
-            # negative one would not: that is a programming error, and the
-            # helper is right to let it through rather than swallow it.
-            build_module._flush(descriptor)
+
+    def test_a_drive_that_refuses_the_data_fails_the_build(self):
+        # The read-back after a failed flush comes from memory and would pass,
+        # so the flush error is the only sign the drive did not take the image.
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            staged = root / ".autoexec.bin.tmp"
+            staged.write_bytes(b"RX3" * 4096)
+            with unittest.mock.patch.object(build_module, "fcntl", None), \
+                    unittest.mock.patch.object(
+                        build_module.os, "fsync",
+                        side_effect=OSError(errno.EIO, "Input/output error"),
+                    ):
+                with self.assertRaises(OSError) as raised:
+                    build_module.install_durably(staged, root / "autoexec.bin")
+            self.assertEqual(raised.exception.errno, errno.EIO)
 
     def test_an_image_that_does_not_read_back_is_refused(self):
         # The drive is pulled rather than unmounted, so the case worth catching
