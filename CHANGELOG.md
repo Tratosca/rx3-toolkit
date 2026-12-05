@@ -8,6 +8,10 @@
 - The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.2.0-Windows-x64.zip`.
 - UTILITY > RX3 TOOLKIT: each mod now reads just ON or OFF, without a commit number; the toolkit version stays on the VERSION line. Not yet run on hardware.
 
+### What is fixed
+
+- Third BROWSE column set to KEY: each row shows the key alone, without the Key Match icon beside it. The ARTIST column keeps its icon. Checked in the emulator; not yet run on hardware.
+
 ## 1.1.0
 
 Second release of the 1.x line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.

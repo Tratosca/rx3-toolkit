@@ -452,18 +452,18 @@ static unsigned metadata_values(void *db,unsigned id,const uint8_t identity[532]
 /* Extension travels inside each native row, so queued updates, scrolling and
  * duplicate artist names cannot associate a value with the wrong track.
  * Only this renderer interprets the noncharacter-delimited suffix. */
-static unsigned append(uint8_t *dest,const uint8_t *entry,const uint16_t *value,unsigned image)
+static unsigned append(uint8_t *dest,const uint8_t *entry,const uint16_t *value)
 {
     unsigned len=half(entry+20),extra=0;
     while(extra<127 && value[extra])extra++;
-    unsigned prefix=len,room=255u-extra-4u;
+    unsigned prefix=len,room=255u-extra-3u;
     if(prefix>room)prefix=room;
     const uint16_t *text=(const void *)(entry+22);
     if(prefix && text[prefix-1]>=0xd800 && text[prefix-1]<=0xdbff)prefix--;
     memcpy(dest,entry,22+prefix*2);
     if(prefix<len && prefix)put_half(dest+22+(prefix-1)*2,0x2026);
     unsigned n=prefix;
-    put_half(dest+22+n++*2,SEP);put_half(dest+22+n++*2,image+1u);
+    put_half(dest+22+n++*2,SEP);
     memcpy(dest+22+n*2,value,extra*2);n+=extra;
     put_half(dest+22+n++*2,END);put_half(dest+22+n++*2,SEP);
     put_half(dest+20,n);return 22+n*2;
@@ -570,7 +570,7 @@ static void process(uint8_t *context,uint8_t *message,
     for(unsigned i=0;i<count;i++) {
         uint8_t *entry=message+0x70+source;
         unsigned old_size=22+half(entry+20)*2,category=half(entry),key=0;
-        uint16_t value[128]={0},native_value[128]={0};unsigned badge=0;
+        uint16_t value[128]={0},native_value[128]={0};
         if(i) {
             unsigned id=word(context+rows+(i-1)*532);
             int need_key=(marker && ref) || bpm_key || (column && (column->field==15 || replace==15));
@@ -581,10 +581,7 @@ static void process(uint8_t *context,uint8_t *message,
                 if(harmony.native_keys&(1u<<(key-1)))category=52;
             }
             if(marker)category=marker->category(ref,key,category);
-            if(column) {
-                if(!value[0]){value[0]=0x2014;value[1]=0;}
-                if(column->field==15 && marker)badge=marker->image(category);
-            }
+            if(column && !value[0]){value[0]=0x2014;value[1]=0;}
         } else if(column)copy_text(value,column->caption,127);
         uint8_t replacement[532];
         if(column && replace) {
@@ -595,7 +592,7 @@ static void process(uint8_t *context,uint8_t *message,
             } else entry=replace_row_field(entry,replacement,native_value,replace,i,&category);
             if(i && marker)category=marker->category(ref,key,category);
         }
-        unsigned size=column?append(rebuilt+0x70+dest,entry,value,badge):old_size;
+        unsigned size=column?append(rebuilt+0x70+dest,entry,value):old_size;
         if(!column)memcpy(rebuilt+0x70+dest,entry,size);
         put_half(rebuilt+0x70+dest,category);dest+=size;source+=old_size;
     }
@@ -1015,7 +1012,7 @@ static int register_column(const void *owner,const struct rx3_browse_column *c)
 }
 static int register_marker(const void *owner,const struct rx3_browse_marker *m)
 {
-    if(!owner || !m || !m->category || !m->image || marker || !ensure())return 0;
+    if(!owner || !m || !m->category || marker || !ensure())return 0;
     marker_owner=owner;__atomic_store_n(&marker,m,__ATOMIC_SEQ_CST);return 1;
 }
 static void unregister_owner(const void *owner)
@@ -1041,7 +1038,7 @@ const struct rx3_browse_service rx3_browse={register_column,register_marker,unre
 
 /* Native glyph ABI: rect at 0x18, UTF-16 at 0x34, length byte at 0x38.
  * Keep the native font, colour, alignment and window ancestry. */
-int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *),void (*image)(void *,void *))
+int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *))
 {
     const struct rx3_browse_column *selected=__atomic_load_n(&column,__ATOMIC_SEQ_CST);
     if(selected)scroll_observe(model);
@@ -1051,10 +1048,10 @@ int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *),void (*
     unsigned n=m[0x38],split=0;
     if(!s || !n)return 0;
     if(n==255){n=0;while(n<255 && s[n])n++;}
-    if(n<4 || s[n-2]!=END || s[n-1]!=SEP)return 0;
-    while(split<n-3 && s[split]!=SEP)split++;
-    if(split>=n-3 || !s[split+1])return 0;
-    unsigned badge=s[split+1]-1u,extra=n-split-4u;
+    if(n<3 || s[n-2]!=END || s[n-1]!=SEP)return 0;
+    while(split<n-2 && s[split]!=SEP)split++;
+    if(split>=n-2)return 0;
+    unsigned extra=n-split-3u;
     if(extra>127)return 0;
     uint32_t clone[21];memcpy(clone,model,sizeof(clone));
     uint8_t *c=(void *)clone;
@@ -1064,7 +1061,7 @@ int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *),void (*
     if(selected && right==1020)right=1258;
     unsigned edge=right-140;
     uint16_t prefix[256]={0},value[128]={0};
-    memcpy(prefix,s,split*2);memcpy(value,s+split+2,extra*2);
+    memcpy(prefix,s,split*2);memcpy(value,s+split+1,extra*2);
     uint32_t ptr=(uint32_t)(unsigned long)prefix;
     memcpy(c+0x34,&ptr,4);c[0x38]=(uint8_t)split;
     put_half(c+0x1c,edge-8);
@@ -1074,13 +1071,6 @@ int rx3_browse_draw(void *render,void *model,void (*text)(void *,void *),void (*
     memcpy(clone,model,sizeof(clone));
     ptr=(uint32_t)(unsigned long)value;memcpy(c+0x34,&ptr,4);c[0x38]=(uint8_t)extra;
     put_half(c+0x18,edge+8);put_half(c+0x1c,right);c[0x3c]=(uint8_t)(c[0x3c]%3);
-    if(badge && image && right>edge+80) {
-        uint32_t icon[21];memcpy(icon,c,sizeof(icon));uint8_t *im=(void *)icon;
-        unsigned top=half(c+0x1a),bottom=half(c+0x1e),y=top+(bottom-top>24?(bottom-top-24)/2:0);
-        put_half(im+0x18,edge+8);put_half(im+0x1c,edge+32);
-        put_half(im+0x1a,y);put_half(im+0x1e,y+24);memcpy(im+0x44,&badge,4);
-        image(render,im);put_half(c+0x18,edge+38);
-    }
     text(render,c);
     if(selected && !caption_ready) {
         void *root=(void *)(unsigned long)word(root_pointer);
