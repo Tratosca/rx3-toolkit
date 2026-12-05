@@ -25,6 +25,8 @@ LOG="$OUT/session.txt"
 RBP=/root/pdj/rbp
 TMP=/tmp/rx3-runtime
 LOCK=/tmp/rx3-runtime.lock
+# What this run last did to rbp, read back by the next insertion.
+PATCH_STATE=/tmp/rx3-patch.state
 # Named so the guards below can be run against a directory that is not /proc.
 PROC_ROOT=/proc
 PATCH_TABLE=""
@@ -147,7 +149,7 @@ defer_for_unsafe_media()
     media_topology_is_unsafe "$1" || return 1
     say "safe-load guard: $MEDIA_GUARD_REASON; not stopping rbp"
     say "playback continues; the mod is deferred until a safe restart."
-    echo deferred > /tmp/rx3-patch.state
+    echo deferred > "$PATCH_STATE"
     discard_runtime_stage
     rm -rf "$TMP"
     say "=== complete (mod deferred: unsafe USB topology) ==="
@@ -231,20 +233,20 @@ say "=== RX3 volatile runtime, uid $(id -u) ==="
 say "firmware revision: $(cat /tmp/smdj2.rev 2>/dev/null || cat /tmp/smdj.rev 2>/dev/null)"
 if [ "$LOGGING" = "1" ]; then
     say ""
-    say "--- mounts ---"; cat /proc/mounts >> "$LOG" 2>&1
+    say "--- mounts ---"; cat "$PROC_ROOT/mounts" >> "$LOG" 2>&1
     say ""
     say "--- disk space ---"; df >> "$LOG" 2>&1
     say ""
 fi
 
-ROOTFS=$(awk '$2=="/" {print $3}' /proc/mounts | tail -1)
+ROOTFS=$(awk '$2=="/" {print $3}' "$PROC_ROOT/mounts" | tail -1)
 say "effective root type: ${ROOTFS:-unknown}"
 if [ "$ROOTFS" != "tmpfs" ] && [ "$ROOTFS" != "ramfs" ] && [ "$ROOTFS" != "rootfs" ]; then
     say "STOP: effective root is not RAM-backed (${ROOTFS})."
     say "      Modification could be persistent; nothing was changed."
     sync; exit 1
 fi
-if awk '$2=="/root/pdj"' /proc/mounts | grep -q .; then
+if awk '$2=="/root/pdj"' "$PROC_ROOT/mounts" | grep -q .; then
     say "STOP: /root/pdj is a separate mount; nothing was changed."
     sync; exit 1
 fi
@@ -370,9 +372,9 @@ rbp_executable_matches || {
     say "STOP: live rbp executable differs from the guarded $RBP file"
     rm -rf "$TMP"; sync; exit 1
 }
-ARGS=$(tr '\0' ' ' < "/proc/$PID/cmdline" | cut -d' ' -f2-)
-CWD=$(readlink "/proc/$PID/cwd" 2>/dev/null)
-PREVIOUS_PRELOAD=$(tr '\0' '\n' < "/proc/$PID/environ" 2>/dev/null | sed -n 's/^LD_PRELOAD=//p' | head -1)
+ARGS=$(tr '\0' ' ' < "$PROC_ROOT/$PID/cmdline" | cut -d' ' -f2-)
+CWD=$(readlink "$PROC_ROOT/$PID/cwd" 2>/dev/null)
+PREVIOUS_PRELOAD=$(tr '\0' '\n' < "$PROC_ROOT/$PID/environ" 2>/dev/null | sed -n 's/^LD_PRELOAD=//p' | head -1)
 RBP_PRELOAD=$PREVIOUS_PRELOAD
 say "rbp pid=$PID options=[$ARGS] cwd=$CWD"
 say "existing preload: ${PREVIOUS_PRELOAD:-none}"
@@ -405,7 +407,7 @@ if [ "$RUNTIME_STAGE_COUNT" != 0 ] && [ "$NEED_RBP_RESTART" = 0 ]; then
 fi
 
 if [ "$NEED_RBP_RESTART" = "0" ]; then
-    echo patched > /tmp/rx3-patch.state
+    echo patched > "$PATCH_STATE"
     say "nothing to apply: rbp already runs every selected module"
     NEW=$PID
     run_hooks "$AFTER_LAUNCH_HOOKS" || say "WARNING: an after-launch hook failed"
@@ -418,7 +420,7 @@ if [ "$NEED_RBP_RESTART" = "0" ]; then
     exit 0
 fi
 
-echo applying > /tmp/rx3-patch.state
+echo applying > "$PATCH_STATE"
 # A restart is the expensive part of an insertion, so the log names what forced
 # it. On a drive that is merely being reinserted this line is the whole answer
 # to why the screen froze and the media list emptied.
@@ -676,7 +678,7 @@ if [ "$FAILED" != "0" ]; then
     restore_resources_or_halt
     verify_recovery_words_or_halt previous
     RBP_PRELOAD=$PREVIOUS_PRELOAD
-    echo patched > /tmp/rx3-patch.state
+    echo patched > "$PATCH_STATE"
     launch_rbp "$RBP_RESTORE_OUTPUT"
     wait_for_rbp "$NEW"
     announce_media
@@ -698,7 +700,7 @@ fall_back_to_stock()
     restore_resources_or_halt
     verify_recovery_words_or_halt stock
     RBP_PRELOAD=$(preload_without_runtime "$PREVIOUS_PRELOAD")
-    echo stock > /tmp/rx3-patch.state
+    echo stock > "$PATCH_STATE"
     launch_rbp "$RBP_RESTORE_OUTPUT"
     wait_for_rbp "$NEW"
     announce_media
@@ -734,7 +736,7 @@ if [ -n "$MISSING_READY" ]; then
     restore_resources_or_halt
     verify_recovery_words_or_halt previous
     RBP_PRELOAD=$PREVIOUS_PRELOAD
-    echo patched > /tmp/rx3-patch.state
+    echo patched > "$PATCH_STATE"
     launch_rbp "$RBP_RESTORE_OUTPUT"
     wait_for_rbp "$NEW"
     announce_media
@@ -745,7 +747,7 @@ fi
 # Readiness is written by the hook's constructor; the player can still die after it.
 rbp_alive "$NEW" || fall_back_to_stock
 say "OK: rbp active, pid=$NEW"
-echo patched > /tmp/rx3-patch.state
+echo patched > "$PATCH_STATE"
 discard_runtime_stage
 check_audio_device
 
