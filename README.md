@@ -43,7 +43,7 @@ The RX3 finally gets stems. Every prepared track has **VOCAL**, **DRUMS** and **
 - A track without stems shows **NO STEMS** and keeps its normal pads. Prepared and ordinary tracks can share the drive.
 - If a track's stems cannot be loaded, the panel shows **STEMS ERR** and the track plays normally ([why](#faq)).
 
-[Stems guide](mod/modules/stems/README.md)
+[Stems guide](docs/guides/en/stems.md)
 
 ## Mixing in key
 
@@ -58,7 +58,7 @@ The RX3 shows each track's key; now it can change it, and find the shift that fi
 
 You set the Key Sync range (1 to 12 semitones) and its rules in the app or on the deck in UTILITY.
 
-[Key Shift and Key Sync guide](mod/modules/keyshift/README.md)
+[Mixing in key guide](docs/guides/en/harmonic-mixing.md)
 
 ## Samples
 
@@ -72,7 +72,7 @@ The pads play your own sounds, loaded from the drive.
 - With **SHIFT stops every pad** on in the bank, SHIFT alone silences them. Up to four sounds play at once across both decks.
 - You build the bank in the app, try it in **Play pads**, then save it to the drive.
 
-[Samples guide](mod/modules/samples/README.md)
+[Samples guide](docs/guides/en/samples.md)
 
 ## Beat Jump
 
@@ -93,17 +93,19 @@ The track list gets a third column, colours for Energy Boost moves and a search 
 - With **Enhanced Key Match**, the colours compare each track with the MASTER deck (see [Mixing in key](#mixing-in-key)).
 - **Accent-insensitive search** *(optional)*: "NINO" finds "NIÑO".
 
+[BROWSE guide](docs/guides/en/browse.md)
+
 ## Screen and extras
 
 Smaller additions to the RX3. All optional, all off until you pick them:
 
 | | |
 | --- | --- |
-| **Logo** | Your image on the RX3 main screen. |
+| **Logo** | Your image on the RX3 main screen ([guide](docs/guides/en/logo.md)). |
 | **Light theme** | The deck starts in LIGHT; **SHIFT + SHORTCUT** switches between DARK and LIGHT. |
 | **Asshole mode** | Hides track titles: tap the eye before a deck's title to hide or show it. Don't be that DJ please. |
-| **FX FREQUENCY** | Control wich audio frequencies are cut when using Beat FX (SPACE, DUB ECHO and SWEEP Color FX buttons become LOW, MID and HIGH) |
-| **Now playing** | Sends each deck's title, BPM, tempo and on-air state to a computer on the rear USB-B port ([guide](mod/modules/now-playing/README.md)). |
+| **FX FREQUENCY** | Control wich audio frequencies are cut when using Beat FX (SPACE, DUB ECHO and SWEEP Color FX buttons become LOW, MID and HIGH; [guide](docs/guides/en/fx-frequency.md)) |
+| **Now playing** | Sends each deck's title, BPM, tempo and on-air state to a computer on the rear USB-B port ([guide](docs/guides/en/now-playing.md)). |
 
 
 ## The RX3 TOOLKIT menu
@@ -282,7 +284,8 @@ No, except the optional Now Playing module, which sends track and deck status to
 
 | | |
 | --- | --- |
-| [Module guides](mod/modules) | Controls and limits of each feature |
+| [User guides](docs/guides/README.md) | Each feature step by step, in English and French |
+| [Module reference](mod/modules) | Technical details and limits of each module |
 | [Troubleshooting](REFERENCES.md#doc-troubleshooting) | When a track, a drive or a feature misbehaves |
 | [Roadmap](https://github.com/users/Tratosca/projects/1) | What is coming next |
 | [Changelog](CHANGELOG.md) | What changed in each release |

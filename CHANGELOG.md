@@ -3,6 +3,8 @@
 
 ## Unreleased
 
+- User guides for Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the app and the deck.
+
 ## 1.1.1
 
 Third release of the 1.x line, mostly fixes for the deck's start-up, the sample pads and stems.
