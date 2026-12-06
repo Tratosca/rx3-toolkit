@@ -14,5 +14,6 @@ Un guide par fonction, de la préparation de la clé USB dans l'application jusq
 | [BROWSE](en/browse.md) | [BROWSE](fr/browse.md) | you dig through your library on the deck |
 | [FX FREQUENCY](en/fx-frequency.md) | [FX FREQUENCY](fr/fx-frequency.md) | you miss the DJM band switches on BEAT FX |
 | [Now playing](en/now-playing.md) | [Morceau en cours](fr/now-playing.md) | you stream your sets |
+| [TOUCH CUE](en/touch-cue.md) | [TOUCH CUE](fr/touch-cue.md) | you want to hear what comes later in the playing track |
 
 32-beat Beat Jump, Immediate Beat Jump, the light theme and Asshole mode need no guide: the [README](../../README.md) covers them in one line each. Technical details for each module are in [mod/modules](../../mod/modules).

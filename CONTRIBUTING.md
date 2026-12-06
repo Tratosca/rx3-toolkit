@@ -55,6 +55,8 @@ That is the line CI runs. A test whose tool is missing is skipped, not passed: c
 
 Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything a DJ or a contributor would notice. What changes for a DJ on the deck or in the Toolkit goes under `### 🆕 New`, `### ✨ Improved`, `### 🐛 Fixed` or `### ⚠️ Known limits`, in that order. Everything else goes last, under `### 🔧 Under the hood`: CI, lint, tests, build, the tree, documentation fixes, download names. Leave out a heading with nothing under it. Say what the change does, not how it was tested: emulator runs, hardware passes and the firmware tried belong in the pull request and the acceptance docs, never in the changelog or a README. A release tag only publishes if the changelog has its section, and that section is the release notes.
 
+A module the Toolkit shows needs a line in README.md and README.fr.md and, unless one line says it all, a guide in `docs/guides/en/` and `docs/guides/fr/` listed in `docs/guides/README.md`. `tests/test_module_docs.py` fails until it has them, or until it is added to that test's exemptions with a reason.
+
 A pull request from a fork waits for a maintainer to approve its first CI run. If yours shows no checks at all, that is what happened: it does not mean the tests passed. Ask in a comment.
 
 ## Hardware acceptance

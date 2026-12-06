@@ -109,6 +109,7 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 | **Mode trou du cul** | Touchez l'œil devant le titre d'un deck pour le masquer ou l'afficher. Ne soyez pas ce DJ-là, s'il vous plaît. |
 | **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX ([guide](docs/guides/fr/fx-frequency.md)). Les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH. |
 | **Morceau en cours** | Envoie à un ordinateur branché sur le port USB-B arrière le titre, le BPM, le tempo et l'état à l'antenne de chaque deck ([guide](docs/guides/fr/now-playing.md)). |
+| **TOUCH CUE** | Avec NEEDLE LOCK activé, touchez la forme d'onde d'un deck en lecture : ce passage sort au casque, et la salle entend toujours le deck ([guide](docs/guides/fr/touch-cue.md)). |
 
 ## Le menu RX3 TOOLKIT
 
@@ -123,7 +124,7 @@ Maintenez **MENU (UTILITY)** et descendez jusqu'à la fin de la liste. **RX3 TOO
 ## Ce qu'il vous faut
 
 - Un XDJ-RX3 en firmware **1.19 ou 1.20**. Les autres versions ne sont pas prises en charge.
-- Un ordinateur Mac, Windows ou Linux (sous Linux, installez `libwebkit2gtk`). La préparation des stems demande aussi Python 3.10 à 3.13 depuis [python.org](https://www.python.org/downloads/) (3.12 au maximum sur Mac Intel). Prévoyez une connexion internet pour le premier téléchargement et environ 1,5 Go d'espace. Sur Mac Intel, les stems n'ont été essayés que sous Rosetta pour l'instant ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)).
+- Un ordinateur Mac, Windows ou Linux (sous Linux, installez `libwebkit2gtk`). La préparation des stems demande aussi Python 3.10 à 3.13 depuis [python.org](https://www.python.org/downloads/) (3.12 au maximum sur Mac Intel). Prévoyez une connexion internet pour le premier téléchargement et environ 1,5 Go d'espace.
 - Une clé USB rekordbox (FAT32 ou exFAT) avec de la place pour les stems. Commencez avec une clé de rechange et une courte playlist.
 
 ## Avant un set
