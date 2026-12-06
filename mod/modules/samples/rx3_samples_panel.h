@@ -88,7 +88,9 @@ static void samples_activate(unsigned int active);
 
 /* Panel 3 is the status slot: it replaces the native STATUS tab. */
 static const struct rx3_pad_row samples_row = {
-    .panel_id = 3u, .tab_image = 0u, .scope = RX3_PAD_SCOPE_SCREEN,
+    .panel_id = 3u, .scope = RX3_PAD_SCOPE_SCREEN,
+    .tabs = {.selected = "samples-selected", .none = "samples-none-selected",
+             .native_selected = "samples-beatfx-selected"},
     .count = 2u, .widgets = samples_widgets,
     .caption = samples_caption, .is_on = samples_is_on, .fire = samples_fire,
     .slider_max = samples_slider_max, .slider_get = samples_slider_get,

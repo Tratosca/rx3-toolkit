@@ -36,26 +36,27 @@ stage_runtime_file()
     RUNTIME_STAGE_COUNT=$_rx3_next
 }
 
-# Fixed native tab slots are a renderer contract; artwork belongs to its module.
-# A numbered slot is a whole 180x50 strip. LEFT_* and RIGHT_* are 90x50 halves
-# of the two-row strip, which the core puts together from both rows' halves.
-# The generic loader reads only paths explicitly published for this launch.
+# Tab artwork belongs to its module. A row names its files and the core gives
+# them image IDs: a 180x50 strip, or a 90x50 half of the two-row strip, which
+# the core puts together from both rows' halves. The core reads only paths
+# published here for this launch, under RX3_TAB_DARK_<NAME> and
+# RX3_TAB_LIGHT_<NAME>, NAME in upper case with "_" for "-".
 stage_panel_asset()
 {
     _rx3_panel_module=$1
-    _rx3_panel_slot=$2
-    _rx3_panel_name=$3
+    _rx3_panel_name=$2
+    _rx3_panel_key=$(printf %s "$_rx3_panel_name" | tr 'a-z-' 'A-Z_')
     _rx3_panel_source=/mnt/iso/modules/$_rx3_panel_module/$_rx3_panel_name.rgb565
     _rx3_panel_target=/root/pdj/rx3-$_rx3_panel_name.rgb565
     _rx3_panel_before=$RUNTIME_STAGE_COUNT
     stage_runtime_file "$_rx3_panel_source" "$_rx3_panel_target" || return 1
     if [ -r "/mnt/iso/modules/$_rx3_panel_module/$_rx3_panel_name-light.rgb565" ]; then
         stage_runtime_file "/mnt/iso/modules/$_rx3_panel_module/$_rx3_panel_name-light.rgb565" "/root/pdj/rx3-$_rx3_panel_name-light.rgb565" || return 1
-        module_export "RX3_TAB_LIGHT_$_rx3_panel_slot" "/root/pdj/rx3-$_rx3_panel_name-light.rgb565" "Panel artwork" || :
+        module_export "RX3_TAB_LIGHT_$_rx3_panel_key" "/root/pdj/rx3-$_rx3_panel_name-light.rgb565" "Panel artwork" || :
     else
-        module_export "RX3_TAB_LIGHT_$_rx3_panel_slot" "" "Panel artwork" || :
+        module_export "RX3_TAB_LIGHT_$_rx3_panel_key" "" "Panel artwork" || :
     fi
-    module_export "RX3_TAB_DARK_$_rx3_panel_slot" "$_rx3_panel_target" "Panel artwork" || :
+    module_export "RX3_TAB_DARK_$_rx3_panel_key" "$_rx3_panel_target" "Panel artwork" || :
     [ "$RUNTIME_STAGE_COUNT" = "$_rx3_panel_before" ] || request_rbp_restart
     return 0
 }

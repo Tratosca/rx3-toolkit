@@ -671,7 +671,6 @@ int main(void) {
 #include "core/ui/rx3_pad_layout.h"
 #include "samples/rx3_samples_decl.h"
 #include "samples/rx3_samples_state.h"
-#define TAB_IMAGE_KEY_NONE 0x1603
 #define PAD_COLOUR_INHERIT 0u
 static const uint16_t text_empty[]={0};
 static volatile unsigned int performance_refresh_pending;
@@ -985,27 +984,20 @@ int main(void){
 
     def test_all_feature_selection_tab_combinations(self):
         core = MODULES / "core/rx3_core_hook.c"
+        source = core.read_text()
+        states = source[source.index("#define TAB_IMAGE_BASE"):source.index("#define TAB_ID")]
         self.run_c(r'''
 #include <stdint.h>
-#define TAB_IMAGE_KEY 0x1600u
-#define TAB_IMAGE_STEMS 0x1601u
-#define TAB_IMAGE_STATUS_NONE 0x1602u
-#define TAB_IMAGE_KEY_NONE 0x1603u
-#define TAB_IMAGE_SAMPLES 0x1604u
-#define TAB_IMAGE_SAMPLES_NONE 0x1605u
-#define TAB_IMAGE_SAMPLES_BEATFX 0x1606u
-#define TAB_IMAGE_SINGLE_KEY_NONE 0x1607u
-#define TAB_IMAGE_SINGLE_KEY_SELECTED 0x1608u
-#define TAB_IMAGE_SINGLE_STEMS_NONE 0x1609u
-#define TAB_IMAGE_SINGLE_STEMS_SELECTED 0x160au
+''' + states + r'''
+#define TAB_ID(state) (TAB_IMAGE_BASE + (state))
 #define STATUS_PANEL 3u
-struct rx3_pad_row {unsigned panel_id,tab_image;};
+struct rx3_pad_row {unsigned panel_id;};
 ''' + function(core, "performance_tab_image") +
             function(core, "performance_status_image") + r'''
 int main(void) {
-    struct rx3_pad_row key={1,TAB_IMAGE_KEY},stems={2,TAB_IMAGE_STEMS};
-    const unsigned none[]={0,TAB_IMAGE_SINGLE_KEY_NONE,
-                            TAB_IMAGE_SINGLE_STEMS_NONE,TAB_IMAGE_KEY_NONE};
+    struct rx3_pad_row key={1},stems={2};
+    const unsigned none[]={0,TAB_ID(TAB_LEFT_NONE),
+                            TAB_ID(TAB_RIGHT_NONE),TAB_ID(TAB_PAIR_NONE)};
     for(unsigned key_on=0;key_on<2;key_on++)
       for(unsigned stems_on=0;stems_on<2;stems_on++)
         for(unsigned samples_on=0;samples_on<2;samples_on++) {
@@ -1013,16 +1005,16 @@ int main(void) {
           const struct rx3_pad_row *left=key_on?&key:0,*right=stems_on?&stems:0;
           assert(performance_tab_image(left,right,0)==none[mask]);
           if(key_on)assert(performance_tab_image(left,right,1)==
-                            (stems_on?TAB_IMAGE_KEY:TAB_IMAGE_SINGLE_KEY_SELECTED));
+                            (stems_on?TAB_ID(TAB_PAIR_LEFT):TAB_ID(TAB_LEFT_SELECTED)));
           if(stems_on)assert(performance_tab_image(left,right,2)==
-                              (key_on?TAB_IMAGE_STEMS:TAB_IMAGE_SINGLE_STEMS_SELECTED));
+                              (key_on?TAB_ID(TAB_PAIR_RIGHT):TAB_ID(TAB_RIGHT_SELECTED)));
           assert(performance_status_image(samples_on,0,0x1599u)==
-                 (samples_on?TAB_IMAGE_SAMPLES_NONE:0x1599u));
+                 (samples_on?TAB_ID(TAB_STATUS_NONE):0x1599u));
           assert(performance_status_image(samples_on,1,0x1599u)==
-                 (samples_on?TAB_IMAGE_SAMPLES_NONE:TAB_IMAGE_STATUS_NONE));
+                 (samples_on?TAB_ID(TAB_STATUS_NONE):TAB_ID(TAB_NATIVE_NONE)));
           if(samples_on) {
-            assert(performance_status_image(1,3,0x1599u)==TAB_IMAGE_SAMPLES);
-            assert(performance_status_image(1,0,0x1598u)==TAB_IMAGE_SAMPLES_BEATFX);
+            assert(performance_status_image(1,3,0x1599u)==TAB_ID(TAB_STATUS_SELECTED));
+            assert(performance_status_image(1,0,0x1598u)==TAB_ID(TAB_STATUS_NATIVE));
           }
         }
     return 0;
@@ -1284,19 +1276,27 @@ int main(void) {
         core = MODULES / "core/rx3_core_hook.c"
         source = core.read_text()
         table = source[source.index("#define TAB_STRIP_ROW_BYTES"):source.index("static int load_tab_pixels")]
+        states = source[source.index("#define TAB_IMAGE_BASE"):source.index("#define TAB_ID")]
         with tempfile.TemporaryDirectory() as directory:
             self.run_c(r'''
 #include <fcntl.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>
-#define TAB_IMAGE_COUNT 11u
-#define TAB_IMAGE_BYTES 18000u
+#include "core/api/rx3_panel_api.h"
+''' + states + r'''
+#define STATUS_PANEL 3u
+static const struct rx3_pad_row left={.panel_id=1,.tabs={.selected="left-selected",.none="left-none"}};
+static const struct rx3_pad_row right={.panel_id=2,.tabs={.selected="right-selected",.none="right-none"}};
+static const struct rx3_pad_row *row_for_id(unsigned id){return id==1?&left:id==2?&right:0;}
+static const struct rx3_pad_row *row_for_slot(unsigned slot){return row_for_id(slot+1);}
 static uint8_t tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES], light_tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
 static unsigned int light_tab_assets_ready;
 static void log_line(const char *line) { (void)line; }
-static int rx3_read_exactly(int fd, void *to, size_t length) { return read(fd, to, length) == (ssize_t)length ? 0 : -1; }
-''' + function(core, "read_tab_file") + "\n" + table + function(core, "load_tab_pixels") + r'''
+static int read_stub(int fd, void *to, size_t length) { return read(fd, to, length) == (ssize_t)length ? 0 : -1; }
+#define rx3_read_exactly read_stub
+''' + function(core, "read_tab_file") + function(core, "read_tab") + "\n" + table + function(core, "load_tab_pixels") + r'''
+/* As stage_panel_asset publishes left-selected and the others. */
 static const char *sides[] = {"LEFT_SELECTED", "LEFT_NONE", "RIGHT_SELECTED", "RIGHT_NONE"};
 static void stage(unsigned half, const char *theme, uint8_t value) {
     char path[512], key[64]; uint8_t pixels[9000];
@@ -1314,8 +1314,8 @@ static void strip(const uint8_t *pixels, uint8_t left, uint8_t right) {
 int main(void) {
     for (unsigned half = 0; half < 4; half++) { stage(half, "DARK", (uint8_t)(1 + half)); stage(half, "LIGHT", (uint8_t)(11 + half)); }
     assert(load_tab_pixels() && light_tab_assets_ready);
-    strip(tab_image_pixels[0], 1, 4); strip(tab_image_pixels[1], 2, 3); strip(tab_image_pixels[3], 2, 4);
-    strip(light_tab_image_pixels[0], 11, 14); strip(light_tab_image_pixels[1], 12, 13); strip(light_tab_image_pixels[3], 12, 14);
+    strip(tab_image_pixels[TAB_PAIR_LEFT], 1, 4); strip(tab_image_pixels[TAB_PAIR_RIGHT], 2, 3); strip(tab_image_pixels[TAB_PAIR_NONE], 2, 4);
+    strip(light_tab_image_pixels[TAB_PAIR_LEFT], 11, 14); strip(light_tab_image_pixels[TAB_PAIR_RIGHT], 12, 13); strip(light_tab_image_pixels[TAB_PAIR_NONE], 12, 14);
     unsetenv("RX3_TAB_LIGHT_RIGHT_NONE");
     assert(load_tab_pixels() && !light_tab_assets_ready);
     setenv("RX3_TAB_DARK_LEFT_NONE", "/nonexistent", 1);

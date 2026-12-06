@@ -2,7 +2,6 @@
 #include "../core/api/rx3_module_api.h"
 typedef struct { float left, right; } Float2;
 #define RX3_PITCH_DIAGNOSTIC 1
-#define TAB_IMAGE_KEY 0x1600u
 static const struct rx3_services *framework;
 #define install_hook framework->install_hook
 #define detach_hook framework->detach_hook

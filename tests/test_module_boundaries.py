@@ -58,22 +58,23 @@ class ModuleBoundaryTests(unittest.TestCase):
                 self.assertNotIn('rx3-key-selected.rgb565', text)
                 self.assertNotIn('rx3-stems-selected.rgb565', text)
 
-    def test_tab_slots_have_one_owner_and_use_that_owners_packaged_assets(self):
-        slots = set()
+    def test_tab_artwork_has_one_owner_and_uses_that_owners_packaged_assets(self):
+        # One published name per file: two modules staging the same name would share it.
+        names = set()
         for patch in discover_patches():
             packaged = {item.target for item in patch.files}
             script = (patch.directory/'module.sh').read_text()
-            for owner, slot, name in re.findall(r'^\s*stage_panel_asset (\S+) (\S+) (\S+) \|\|', script, re.M):
+            for owner, name in re.findall(r'^\s*stage_panel_asset (\S+) (\S+) \|\|', script, re.M):
                 self.assertEqual(owner, patch.patch_id)
-                self.assertNotIn(slot, slots)
-                slots.add(slot)
-                # A numbered slot is a whole strip; a half belongs to one row of the two-row strip.
-                width = 180 if slot.isdigit() else 90
+                self.assertNotIn(name, names)
+                names.add(name)
+                sizes = set()
                 for variant in ('', '-light'):
                     self.assertIn(name+variant+'.rgb565', packaged)
-                    self.assertEqual((patch.directory/'assets'/(name+variant+'.rgb565')).stat().st_size, width*50*2)
-        halves = {f'{side}_{state}' for side in ('LEFT', 'RIGHT') for state in ('NONE', 'SELECTED')}
-        self.assertEqual(slots, {f'{i:02d}' for i in range(11) if i not in (0, 1, 3)} | halves)
+                    sizes.add((patch.directory/'assets'/(name+variant+'.rgb565')).stat().st_size)
+                # A whole 180x50 strip, or a row's 90x50 half of the two-row strip.
+                self.assertIn(sizes, ({180*50*2}, {90*50*2}))
+        self.assertEqual(len(names), 12)
 
     def test_asshole_module_links_alone_and_releases_partial_artwork(self):
         self.run_units(r'''
@@ -110,38 +111,56 @@ int main(void) {
 }
 ''', ['asshole-mode/rx3_asshole_module.c'])
 
-    def test_tab_loader_reads_only_selected_contributions_and_rejects_missing_assets(self):
-        source = (MODULES/'core/rx3_core_hook.c').read_text()
-        TAB_HALVES = source[source.index('#define TAB_STRIP_ROW_BYTES'):source.index('static int load_tab_pixels')]
+    def test_tab_loader_reads_only_registered_rows_artwork_and_rejects_missing_assets(self):
+        core = MODULES/'core/rx3_core_hook.c'
+        source = core.read_text()
+        states = source[source.index('#define TAB_IMAGE_BASE'):source.index('#define TAB_ID')]
+        halves = source[source.index('#define TAB_STRIP_ROW_BYTES'):source.index('static int load_tab_pixels')]
         self.run_units(r'''
 #include <fcntl.h>
-#define TAB_IMAGE_COUNT 11u
-#define TAB_IMAGE_BYTES 18000u
-static uint8_t tab_image_pixels[11][18000],light_tab_image_pixels[11][18000];
+#include "core/api/rx3_panel_api.h"
+''' + states + r'''
+#define STATUS_PANEL 3u
+static uint8_t tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES],light_tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
 static unsigned light_tab_assets_ready,opened,missing_light,missing_dark;
+static const struct rx3_pad_row left={.panel_id=1,.tabs={.selected="l-on",.none="l-off",.alone_selected="l-alone"}};
+static const struct rx3_pad_row *rows[4];
+static const struct rx3_pad_row *row_for_id(unsigned id){return rows[id];}
+static const struct rx3_pad_row *row_for_slot(unsigned slot){return rows[slot+1];}
 static const char *configuration(const char *key) {
- if(!strcmp(key,"RX3_TAB_DARK_10"))return "stems-dark";
- if(!strcmp(key,"RX3_TAB_LIGHT_10"))return missing_light?0:"stems-light";
+ if(!strcmp(key,"RX3_TAB_DARK_L_ALONE"))return "alone-dark";
+ if(!strcmp(key,"RX3_TAB_LIGHT_L_ALONE"))return missing_light?"":"alone-light";
+ if(!strcmp(key,"RX3_TAB_DARK_L_ON"))return "on-dark";
+ if(!strcmp(key,"RX3_TAB_LIGHT_L_ON"))return "on-light";
  return 0;
 }
 static int open_image(const char *path,int flags) {
  assert(flags==O_RDONLY);opened++;
- if(!strcmp(path,"stems-dark"))return missing_dark?-1:4;
- assert(!strcmp(path,"stems-light"));return 5;
+ if(!strcmp(path,"alone-dark"))return missing_dark?-1:4;
+ if(!strcmp(path,"alone-light"))return 5;
+ if(!strcmp(path,"on-dark"))return 6;
+ assert(!strcmp(path,"on-light"));return 7;
 }
-static int rx3_read_exactly(int fd,void *out,size_t n){assert(n==18000);memset(out,fd,n);return 0;}
-static int close_image(int fd){assert(fd==4 || fd==5);return 0;}
+static int read_stub(int fd,void *out,size_t n){assert(n==18000 || (fd>5 && n==9000));memset(out,fd,n);return 0;}
+#define rx3_read_exactly read_stub
+static int close_image(int fd){assert(fd>=4 && fd<=7);return 0;}
 static void log_line(const char *s){assert(s);}
 #define getenv configuration
 #define open open_image
 #define close close_image
-''' + function(MODULES/'core/rx3_core_hook.c', 'read_tab_file') + '\n' + TAB_HALVES + function(MODULES/'core/rx3_core_hook.c', 'load_tab_pixels') + r'''
+''' + function(core, 'read_tab_file') + function(core, 'read_tab') + '\n' + halves + function(core, 'load_tab_pixels') + r'''
 int main(void) {
- assert(load_tab_pixels() && opened==2 && light_tab_assets_ready);
- assert(tab_image_pixels[10][0]==4 && light_tab_image_pixels[10][0]==5);
- for(unsigned i=0;i<10;i++)assert(!tab_image_pixels[i][0]);
- missing_light=1;assert(load_tab_pixels() && !light_tab_assets_ready && opened==3);
- missing_dark=1;assert(!load_tab_pixels() && opened==4);
+ assert(load_tab_pixels() && !opened && light_tab_assets_ready);
+ rows[1]=&left;
+ assert(load_tab_pixels() && opened==4 && light_tab_assets_ready);
+ assert(tab_image_pixels[TAB_LEFT_SELECTED][0]==4 && light_tab_image_pixels[TAB_LEFT_SELECTED][0]==5);
+ /* The left half lands in the left half of its strip only. */
+ assert(tab_image_pixels[TAB_PAIR_LEFT][179]==6 && !tab_image_pixels[TAB_PAIR_LEFT][180]);
+ assert(light_tab_image_pixels[TAB_PAIR_LEFT][360]==7);
+ for(unsigned i=0;i<TAB_IMAGE_COUNT;i++)
+  if(i!=TAB_LEFT_SELECTED && i!=TAB_PAIR_LEFT)assert(!tab_image_pixels[i][0]);
+ missing_light=1;assert(load_tab_pixels() && !light_tab_assets_ready && opened==7);
+ missing_dark=1;assert(!load_tab_pixels() && opened==8);
  return 0;
 }
 ''', [])
@@ -166,31 +185,31 @@ int main(void) {
             body = r'''
 rbp_environment_value() {
  case "$1" in
- RX3_TAB_DARK_10) printf %s "$running_dark" ;;
- RX3_TAB_LIGHT_10) printf %s "$running_light" ;;
+ RX3_TAB_DARK_EXAMPLE) printf %s "$running_dark" ;;
+ RX3_TAB_LIGHT_EXAMPLE) printf %s "$running_light" ;;
  esac
 }
-stage_panel_asset stems 10 example || exit 10
+stage_panel_asset stems example || exit 10
 [ "$RUNTIME_STAGE_COUNT" = 2 ] && [ "$NEED_RBP_RESTART" = 1 ] || exit 11
-[ ! -e "$RX3_TAB_DARK_10" ] || exit 12
+[ ! -e "$RX3_TAB_DARK_EXAMPLE" ] || exit 12
 commit_runtime_stage && discard_runtime_stage || exit 13
-[ "$(cat "$RX3_TAB_DARK_10")" = dark ] || exit 14
-running_dark=$RX3_TAB_DARK_10
-running_light=$RX3_TAB_LIGHT_10
+[ "$(cat "$RX3_TAB_DARK_EXAMPLE")" = dark ] || exit 14
+running_dark=$RX3_TAB_DARK_EXAMPLE
+running_light=$RX3_TAB_LIGHT_EXAMPLE
 NEED_RBP_RESTART=0
-stage_panel_asset stems 10 example || exit 15
+stage_panel_asset stems example || exit 15
 [ "$RUNTIME_STAGE_COUNT" = 0 ] && [ "$NEED_RBP_RESTART" = 0 ] || exit 16
 printf changed > "PACKAGE/example.rgb565"
-stage_panel_asset stems 10 example || exit 17
+stage_panel_asset stems example || exit 17
 [ "$RUNTIME_STAGE_COUNT" = 1 ] && [ "$NEED_RBP_RESTART" = 1 ] || exit 18
-[ "$(cat "$RX3_TAB_DARK_10")" = dark ] || exit 19
+[ "$(cat "$RX3_TAB_DARK_EXAMPLE")" = dark ] || exit 19
 discard_runtime_stage
 rm "PACKAGE/example-light.rgb565"
-stage_panel_asset stems 10 example || exit 20
-[ -z "$RX3_TAB_LIGHT_10" ] || exit 21
+stage_panel_asset stems example || exit 20
+[ -z "$RX3_TAB_LIGHT_EXAMPLE" ] || exit 21
 discard_runtime_stage
 rm "PACKAGE/example.rgb565"
-if stage_panel_asset stems 10 example; then exit 22; fi
+if stage_panel_asset stems example; then exit 22; fi
 '''.replace('PACKAGE',str(package))
             result = subprocess.run(['sh','-s','--',str(api)],input=HARNESS+body,
                                     capture_output=True,text=True)

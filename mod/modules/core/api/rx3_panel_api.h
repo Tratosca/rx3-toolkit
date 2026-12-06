@@ -27,6 +27,18 @@ struct rx3_pad_widget {
     unsigned char weight;   /* shares of the free width; 0 reads as 1 */
 };
 
+/* A row's tab artwork, named as module.sh staged it with stage_panel_asset.
+ * The core loads the files and gives them image IDs. Panels 1 and 2 share the
+ * two-row strip: `selected` and `none` are the row's own 90x50 half, and
+ * `alone_*` the 180x50 strip shown when the other row is absent. Panel 3
+ * replaces the STATUS strip: `selected` and `none` are 180x50 strips, and
+ * `native_selected` is the strip while native BEAT FX is chosen. */
+struct rx3_pad_tabs {
+    const char *selected, *none;
+    const char *alone_selected, *alone_none;
+    const char *native_selected;
+};
+
 /* One row of controls, declared rather than drawn.
  *
  * Nothing a feature supplies here is a coordinate. The core solves the row,
@@ -37,7 +49,7 @@ struct rx3_pad_widget {
  */
 struct rx3_pad_row {
     unsigned int panel_id;
-    unsigned int tab_image;
+    struct rx3_pad_tabs tabs;
     unsigned char scope;
     unsigned char count;                    /* declared widgets */
     const struct rx3_pad_widget *widgets;

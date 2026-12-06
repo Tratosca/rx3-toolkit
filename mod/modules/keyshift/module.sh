@@ -15,10 +15,10 @@ keyshift_prepare()
         return 1
     }
     module_disabled_by_switch keyshift && return 0
-    stage_panel_asset keyshift LEFT_SELECTED key-tab-selected || return 1
-    stage_panel_asset keyshift LEFT_NONE key-tab-none || return 1
-    stage_panel_asset keyshift 07 single-key-none || return 1
-    stage_panel_asset keyshift 08 single-key-selected || return 1
+    stage_panel_asset keyshift key-tab-selected || return 1
+    stage_panel_asset keyshift key-tab-none || return 1
+    stage_panel_asset keyshift single-key-none || return 1
+    stage_panel_asset keyshift single-key-selected || return 1
     KEYSHIFT_SYNC_ENABLED=0
     case " $LOADED_MODULES " in *" key-sync "*) KEYSHIFT_SYNC_ENABLED=1 ;; esac
     if module_disabled_by_switch key-sync; then KEYSHIFT_SYNC_ENABLED=0; fi

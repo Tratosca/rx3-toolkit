@@ -182,7 +182,9 @@ static const struct rx3_pad_widget stems_widgets[4] = {
     {RX3_PAD_TOGGLE_SLIDER,1}, {RX3_PAD_TOGGLE_SLIDER,1}
 };
 static const struct rx3_pad_row stems_row = {
-    .panel_id=2u, .tab_image=TAB_IMAGE_STEMS, .scope=RX3_PAD_SCOPE_DECK,
+    .panel_id=2u, .scope=RX3_PAD_SCOPE_DECK,
+    .tabs={.selected="stems-tab-selected", .none="stems-tab-none",
+           .alone_selected="single-stems-selected", .alone_none="single-stems-none"},
     .count=4u, .widgets=stems_widgets, .live_count=stems_live_count,
     .caption=stems_caption, .is_on=stems_is_on, .fire=stems_fire,
     .slider_max=stems_slider_max, .slider_get=stems_slider_get, .slider_set=stems_slider_set,

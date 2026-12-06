@@ -180,7 +180,9 @@ static const struct rx3_pad_widget keyshift_widgets[2] = {
     {RX3_PAD_STEPPER,2}, {RX3_PAD_BUTTON,1}
 };
 static const struct rx3_pad_row keyshift_row = {
-    .panel_id=1u, .tab_image=TAB_IMAGE_KEY, .scope=RX3_PAD_SCOPE_DECK,
+    .panel_id=1u, .scope=RX3_PAD_SCOPE_DECK,
+    .tabs={.selected="key-tab-selected", .none="key-tab-none",
+           .alone_selected="single-key-selected", .alone_none="single-key-none"},
     .count=2u, .widgets=keyshift_widgets, .live_count=keyshift_live_count,
     .caption=keyshift_caption, .is_on=keyshift_is_on, .fire=keyshift_fire,
     .needs_refresh=keyshift_needs_refresh, .part_colour=keyshift_part_colour, .kind=keyshift_widget_kind

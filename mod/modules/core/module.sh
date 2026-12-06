@@ -67,7 +67,7 @@ core_prepare()
         return 1
     }
     core_stage_start=$RUNTIME_STAGE_COUNT
-    stage_panel_asset core 02 status-none-selected || return 1
+    stage_panel_asset core status-none-selected || return 1
 
     # The pad row letters its controls from this, one image per character. The
     # core keeps its stock text if it is missing, so the row is legible rather
