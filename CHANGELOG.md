@@ -3,6 +3,7 @@
 
 ## Unreleased
 
+- **Screen frame rate**, a new troubleshooting option: every 10 seconds, the troubleshooting report gets the number of images per second the screen showed and how long each one took to draw. Changes nothing on the deck. Not yet run on hardware.
 - **FX FREQUENCY** now uses the split of Pioneer's XDJ-AZ, read from its firmware: the HIGH band starts at about 3.1 kHz instead of 4.6 kHz. HELIX and ROLL now hear the whole track and only their output is filtered, as on the XDJ-AZ: a band turned dark is cut at once, tail included. The other effects keep their tail. Band changes ramp over 3.0 ms, as on the XDJ-AZ. Not yet run on hardware.
 - **Stems: echo out from the pads** (thanks to LycheeAPPF, #52). New STEM PADS option, in the app and in UTILITY: CUT 1-3 + ECHO 5-7 moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads. Tried on an RX3 at firmware 1.20; the full hardware pass is tracked in #79.
 - README: typos fixed and wording clarified, in line with the French README.

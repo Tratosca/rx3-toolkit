@@ -1,0 +1,36 @@
+{
+  "id": "screen-rate",
+  "name": {
+    "en": "Screen frame rate",
+    "fr": "Fluidité de l’écran"
+  },
+  "description": {
+    "en": "Measures how many images per second the screen shows while you play, and saves the result in the troubleshooting report every 10 seconds. Changes nothing on the deck.",
+    "fr": "Mesure le nombre d’images par seconde affichées par l’écran pendant que vous jouez, et l’enregistre toutes les 10 secondes dans le rapport de dépannage. Ne change rien au fonctionnement de la platine."
+  },
+  "firmwares": [
+    "1.19",
+    "1.20"
+  ],
+  "default": false,
+  "order": 106,
+  "runtime_directory": "screen-rate",
+  "namespace": "screen_rate",
+  "requires": [
+    "core",
+    "logging"
+  ],
+  "conflicts": [],
+  "files": [
+    {
+      "source": "module.sh",
+      "target": "module.sh",
+      "executable": false
+    }
+  ],
+  "category": "diagnostics",
+  "build_files": [
+    "rx3_screen_rate_module.c",
+    "rx3_screen_rate_stats.h"
+  ]
+}
