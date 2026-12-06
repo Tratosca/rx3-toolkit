@@ -17,24 +17,6 @@ Tagged GitHub Releases are the only exception for compiled artifacts: CI attache
 
 Everything the build copies out of `mod/` executes on the RX3, as root. Everything else runs on your computer, including `build_labels.py` beside the core's assets, which draws them and never ships.
 
-| Path | Contents |
-|---|---|
-| `mod/autoexec.sh` | On-device orchestrator: indexed module loading, validation, guarded writes, rollback, logging |
-| `mod/lib/module-api.sh` | Registration contract shared by every on-device module |
-| `mod/compatibility.sh` | Accepted `rbp` SHA-1 values, one list, commented by firmware |
-| `mod/modules/<id>/` | One directory per module, named after its manifest `id`. Its manifest lists the firmware versions it is built against |
-| `app/` | The desktop application and the engines it drives, imported as `app.<package>` |
-| `app/ui/` | The window (`shell.py`), the one surface it may call (`bridge.py`), and the five screens (`web/`) |
-| `app/localization/` | English and French UI catalogs, shared by Python and the page |
-| `app/runtime/` | Build engine, its CLI, and `make new-module` |
-| `app/firmware/` | AES sector crypto and ISO 9660 authoring for `autoexec.bin` |
-| `app/stems/` | Rekordbox parsing, provisioning, separation, stem encoding |
-| `app/session/`, `app/services/`, `app/logo/`, `app/samples/` | Session log, and the services the coming window drives: drive report, mod status, samples, logo artwork |
-| `app/preview/` | Pad row images drawn on the computer, `python -m app.preview` |
-| `packaging/` | The PyInstaller spec that freezes the application |
-| `scripts/` | Release packaging and the publication preflight |
-| `tests/` | Unit tests |
-
 The tabs hold no build or separation logic. They drive the engine packages under `app/`, which the command line drives too, so both produce the same image.
 
 ## Building from source
@@ -47,7 +29,7 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-Clang and LLD are required to compile the ARM component. CI runs on Python 3.12.
+The tests also need Node, FFmpeg and `file`. CI installs `clang lld file ffmpeg busybox` on Ubuntu, with Node 22 and Python 3.12. On macOS, install LLD with `brew install lld` and put its `bin` directory on `PATH`.
 
 Run either interface from the repository:
 
@@ -69,7 +51,9 @@ Export `RX3_KEY` instead and `KEY=` becomes optional, on the command line and in
 make hook test preflight
 ```
 
-That is the line CI runs, so what passes here passes there. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
+That is the line CI runs. A test whose tool is missing is skipped, not passed: compare the skip count in the summary with CI's. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
+
+Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything a DJ or a contributor would notice. A release tag only publishes if the changelog has its section.
 
 A pull request from a fork waits for a maintainer to approve its first CI run. If yours shows no checks at all, that is what happened: it does not mean the tests passed. Ask in a comment.
 
@@ -101,12 +85,6 @@ Static tests do not cover the device. Run this sequence before claiming a runtim
 It is one shared object, `librx3_core.so`, built from `mod/modules/core/rx3_core_hook.c` and preloaded into the player's application. Its code runs inside that application, so it can intercept what the application does while it plays: a track being loaded, audio being pulled, a pad being pressed, the screen being drawn. It installs those interceptions once and hands them to whichever features are switched on.
 
 A runtime module is compiled into that shared object through its own compilation unit and the public contract in `core/api/rx3_module_api.h`. Register its descriptor in `core/runtime/rx3_composition.c` and its source in the core manifest. Its shell module supplies configuration, while `requires` brings in the core automatically. Every feature, Stems and Samples included, is built this way: pads, keys, pad lights, audio stages, image tables, memory and file loading all go through the services in that header. [The core README](mod/modules/core/README.md) describes the source layout.
-
-### Saying something to the operator
-
-Call `services->notices->post(...)` through the public API. The framework copies and queues the text, then its firmware adapter calls rbp's native `ui::Caution::set` on the render thread. This is the mechanism used by native notices such as EMERGENCY LOOP; the toolkit uses a separate existing caution object, B051. No custom notification renderer is needed.
-
-Handle the returned queue status and check service availability; acceptance does not prove display. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit messages, not rbp's own warnings.
 
 ### Which shape your idea has
 
