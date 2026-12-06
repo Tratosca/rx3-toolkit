@@ -3,7 +3,7 @@
 
 [English](../en/now-playing.md) | [Tous les guides](../README.md)
 
-**Ce guide est pour vous si** vous diffusez vos sets en stream ou alimentez un écran VJ, et voulez le titre et le BPM dans votre overlay ou votre liste de morceaux pendant que le RX3 joue seul, sans rekordbox ni PRO DJ LINK. Il faut être à l'aise avec un terminal : le module transmet les données, il ne crée pas d'overlay et n'enregistre pas de liste de morceaux.
+**Ce guide est pour vous si** vous diffusez vos sets en stream ou alimentez un écran VJ. Vous voulez le titre et le BPM dans votre overlay ou votre liste de morceaux pendant que le RX3 joue seul, sans rekordbox ni PRO DJ LINK. Il faut être à l'aise avec un terminal : le module transmet les données, il ne crée pas d'overlay et n'enregistre pas de liste de morceaux.
 
 ## Le mettre en place
 

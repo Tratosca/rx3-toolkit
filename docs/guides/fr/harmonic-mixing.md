@@ -3,7 +3,7 @@
 
 [English](../en/harmonic-mixing.md) | [Tous les guides](../README.md)
 
-**Ce guide est pour vous si** vous mixez avec la roue Camelot, ou si vous voulez que le morceau suivant tombe juste avec celui qui joue, sans deviner. Savoir ce que veulent dire 8A ou 3B suffit ; pas besoin de solfège.
+**Ce guide est pour vous si** vous mixez avec la roue Camelot, ou si vous voulez que le morceau suivant tombe juste avec celui qui joue, sans deviner. Savoir ce que veulent dire 8A ou 3B suffit. Pas besoin de solfège.
 
 Quatre modules travaillent ensemble. Activez ceux qui vous intéressent dans **Modules > Mixage harmonique** :
 
@@ -56,7 +56,7 @@ Ce sont des pistes pour des transitions courtes, pas une garantie que deux mélo
 
 MASTER TEMPO désactivé, le fader TEMPO change la hauteur en même temps que la vitesse. Poussez un morceau en 1A de 6 % et vous entendez du 8A. Avec **Tonalité réelle**, la platine affiche la tonalité réellement entendue, et Key Sync comme les couleurs de BROWSE la suivent.
 
-<p align="center"><img src="../../images/guides/deck-heard-key.png" width="720" alt="Le deck 1 deux fois : à gauche 1A à 0,00 % de tempo ; à droite 8A~ à +2,95 % de tempo."></p>
+<p align="center"><img src="../../images/guides/deck-heard-key.png" width="720" alt="Le deck 1 deux fois : à gauche 1A à 0,00 % de tempo, à droite 8A~ à +2,95 % de tempo."></p>
 
 Un **~** après la tonalité, comme dans `8A~`, signifie que le tempo vous place entre deux tonalités : la platine affiche la plus proche. Avec MASTER TEMPO activé, rien ne change.
 
