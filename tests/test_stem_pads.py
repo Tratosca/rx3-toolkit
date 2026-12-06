@@ -37,6 +37,11 @@ class StemPadsTests(unittest.TestCase):
         for locale in ('en', 'fr'):
             for layout in stem_pads.LAYOUTS:
                 self.assertIn('stemPads.' + layout, manifest['messages'][locale])
+            # The pads tutorial has an echo version of every step.
+            steps = [key for key in manifest['messages'][locale] if key.startswith('stemAccess.padStep')]
+            for key in steps + ['stemAccess.label']:
+                echo = key.replace('padStep', 'echoStep').replace('.label', '.echoLabel')
+                self.assertIn(echo, manifest['messages'][locale])
         source = pathlib.Path('app/ui/web/app.js').read_text()
         offered = re.findall(r'\[("bottom","echo")\]', source)
         self.assertEqual(len(offered), 2, 'saved value check and the select list')
