@@ -17,7 +17,7 @@
 
 <p align="center"><a href="https://buymeacoffee.com/tratosca"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Buy me a coffee"></a></p>
 
-<p align="center"><img src="docs/images/deck-stems.png" width="800" alt="The RX3 screen with the STEMS panel open: on deck 1 VOCAL is cut while INST and DRUMS keep playing; deck 2 plays a track without stems (NO STEMS)."></p>
+<p align="center"><img src="docs/images/deck-stems.png" width="800" alt="The RX3 screen with the STEMS panel open: on deck 1 VOCAL is cut while INST and DRUMS keep playing. Deck 2 plays a track without stems (NO STEMS)."></p>
 
 <p align="center">
   <a href="#stems">Stems</a> |
@@ -31,9 +31,9 @@
   <a href="#faq">FAQ</a>
 </p>
 
-Features the XDJ-RX3 never had, running on the player itself, with no laptop in the booth: stems, key shift, samples, better Beat Jump, a third column in BROWSE, EQ cut in BEAT FX like on real DJMs, and more.
+Features the XDJ-RX3 never had, running on the player itself, with no laptop in the booth. Stems, key shift, samples, better Beat Jump, a third column in BROWSE, EQ cut in BEAT FX like on real DJMs, and more.
 
-The desktop app prepares your rekordbox USB drive: stems, samples, your logo and the mods you choose. Plug the drive into the RX3 and the mods run in the player's memory; your music is not changed. On the touchscreen, KEY and STEMS take the places of ZOOM and GRID, and SAMPLES takes STATUS. Everything else on the player works as usual.
+The desktop app prepares your rekordbox USB drive: stems, samples, your logo and the mods you choose. Plug the drive into the RX3 and the mods run in the player's memory. Your music is not changed. On the touchscreen, KEY and STEMS take the places of ZOOM and GRID, and SAMPLES takes STATUS. Everything else on the player works as usual.
 
 ## Stems
 
@@ -41,7 +41,7 @@ The RX3 finally gets stems. Every prepared track has **VOCAL**, **DRUMS** and **
 
 - Tap **STEMS** on the touchscreen. Tap a part to cut it, tap again to bring it back. Hold and drag a part to ride its level.
 - In **SLIP LOOP** pad mode, pad **5** is INST (red), **6** VOCAL (green), **7** DRUMS (blue). Pad 8 keeps its loop.
-- For an echo out, set **STEM PADS** to **CUT 1-3 + ECHO 5-7** in the app or in **MENU (UTILITY)**: pads **5** to **7** then cut a part with a one-beat echo that fades out in time.
+- For an echo out, set **STEM PADS** to **CUT 1-3 + ECHO 5-7** in the app or in **MENU (UTILITY)**. Pads **5** to **7** then cut a part with a one-beat echo that fades out in time.
 - The Blue, RGB or 3Band waveform follows the parts you have on.
 - A track without stems shows **NO STEMS** and keeps its normal pads. Prepared and ordinary tracks can share the drive.
 - If a track's stems cannot be loaded, the panel shows **STEMS ERR** and the track plays normally ([why](#faq)).
@@ -50,13 +50,13 @@ The RX3 finally gets stems. Every prepared track has **VOCAL**, **DRUMS** and **
 
 ## Mixing in key
 
-The RX3 shows each track's key; now it can change it, and find the shift that fits.
+The RX3 shows each track's key. Now it can change it, and find the shift that fits.
 
 <p align="center"><img src="docs/images/deck-key.png" width="640" alt="The KEY panel on both decks: deck 1 in 1A, deck 2 in 4A with KEY SYNC -2 offered next to its key."></p>
 
 - **Key Shift**: tap **KEY**, then **-1** / **+1** to move a deck by semitones, up to 12 either way. Tap the key in the middle to go back to the original key.
 - **Key Sync**: on the deck that is not MASTER, a **KEY SYNC** button offers the smallest shift that puts it in key with the MASTER deck. 
-- **Enhanced Key Match**: on top of the RX3's green matches (Traffic Light), BROWSE can mark other shifts that might work, such as Energy Boost moves on the Camelot wheel: +2 yellow, +7 orange, +4 red (experimental).
+- **Enhanced Key Match**: on top of the RX3's green matches (Traffic Light), BROWSE can mark other shifts that might work (experimental). For example, Energy Boost moves on the Camelot wheel: +2 yellow, +7 orange, +4 red.
 - **Heard key** *(optional)*: with MASTER TEMPO off, the deck shows the key you actually hear as you move the TEMPO fader. A "~" means you sit between two keys.
 
 You set the Key Sync range (1 to 12 semitones) and mode, and the Energy Boost rules, in the app or on the RX3 in UTILITY.
@@ -71,7 +71,7 @@ The pads play your own sounds, loaded from the drive.
 
 - Up to eight of your own sounds on the performance pads, eight seconds each.
 - Each pad has its own mode (once, while held, loop or **Play/stop**, where a second press stops it early), level and colour.
-- Tap **SAMPLES** (where STATUS usually sits) to put the pads on samples; drag the bar for the bank volume, tap **VOL** to go back to the bank's default level. Tap SAMPLES again, or press a pad mode button, to get your pads back.
+- Tap **SAMPLES** (where STATUS usually sits) to put the pads on samples. Drag the bar for the bank volume, tap **VOL** to go back to the bank's default level. Tap SAMPLES again, or press a pad mode button, to get your pads back.
 - If **SHIFT stops every pad** is ticked in the bank, SHIFT alone stops every pad. Up to four sounds play at once across both decks.
 - You build the bank in the app, try it in **Play pads**, then save it to the drive.
 
@@ -105,9 +105,9 @@ Smaller additions to the RX3. All optional, all off until you pick them:
 | | |
 | --- | --- |
 | **Logo** | Your image on the RX3 main screen ([guide](docs/guides/en/logo.md)). |
-| **Light theme** | The RX3 starts in LIGHT; **SHIFT + SHORTCUT** switches between DARK and LIGHT. |
+| **Light theme** | The RX3 starts in LIGHT. **SHIFT + SHORTCUT** switches between DARK and LIGHT. |
 | **Asshole mode** | Tap the eye before a deck's title to hide or show it. Don't be that DJ, please. |
-| **FX FREQUENCY** | Chooses which bands the BEAT FX processes (the SPACE, DUB ECHO and SWEEP COLOR FX buttons become LOW, MID and HIGH; [guide](docs/guides/en/fx-frequency.md)). |
+| **FX FREQUENCY** | Chooses which bands the BEAT FX processes ([guide](docs/guides/en/fx-frequency.md)). The SPACE, DUB ECHO and SWEEP COLOR FX buttons become LOW, MID and HIGH. |
 | **Now playing** | Sends each deck's title, BPM, tempo and on-air state to a computer on the rear USB-B port ([guide](docs/guides/en/now-playing.md)). |
 
 
@@ -161,7 +161,7 @@ In **Modules**, switch on what you want. Some mods are on by default, and any mo
 
 - **Samples**: build a bank, add sounds, set each pad's excerpt, level, colour and mode, try it in **Play pads**, then click **Save to USB drive**.
 - **Logo**: choose an image and frame it in the preview.
-- **Troubleshooting report**: leave it off for sets; turn it on if you need a report for an issue.
+- **Troubleshooting report**: leave it off for sets. Turn it on if you need a report for an issue.
 
 ### 5. Install the mod
 
@@ -209,7 +209,7 @@ It can. The mod writes nothing to the RX3, and a restart without the drive gives
 <details>
 <summary><b>Is this custom firmware?</b></summary>
 
-No. The drive starts a mod that runs in memory; nothing is written to the RX3. A restart without the drive gives you the stock player.
+No. The drive starts a mod that runs in memory. Nothing is written to the RX3. A restart without the drive gives you the stock player.
 
 </details>
 
@@ -223,14 +223,14 @@ Hold **SHIFT** on either deck while you plug the drive in, and keep it held unti
 <details>
 <summary><b>What happens if the player crashes?</b></summary>
 
-With the mod drive in, the player restarts by itself within a few seconds, with empty decks: load your tracks again, then switch the suspect mod OFF in the [RX3 TOOLKIT menu](#the-rx3-toolkit-menu). A second crash within ten minutes restarts it without the mods; a third leaves it stopped: power off, remove the drive and power on.
+With the mod drive in, the player restarts by itself within a few seconds, with empty decks. Load your tracks again, then switch the suspect mod OFF in the [RX3 TOOLKIT menu](#the-rx3-toolkit-menu). A second crash within ten minutes restarts it without the mods. A third leaves it stopped: power off, remove the drive and power on.
 
 </details>
 
 <details>
 <summary><b>Why does STEMS show STEMS ERR?</b></summary>
 
-The stems of that track could not be loaded; the track itself plays normally. Both decks share the memory for stems, so with a long track already loaded on the other deck, the second track's stems can be refused. A damaged stem file, or one that no longer matches its track, is refused too: prepare the track again in the app. [Stem limits](mod/modules/stems/README.md).
+The stems of that track could not be loaded. The track itself plays normally. Both decks share the memory for stems, so with a long track already loaded on the other deck, the second track's stems can be refused. A damaged stem file, or one that no longer matches its track, is refused too: prepare the track again in the app. [Stem limits](mod/modules/stems/README.md).
 
 </details>
 
@@ -244,7 +244,7 @@ No. The next **Prepare stems** run brings older stem files up to VOCAL, DRUMS an
 <details>
 <summary><b>Why does the app download Pioneer's source package?</b></summary>
 
-The mod needs an encryption key that is in that published package. The first time, after you accept the terms, the app downloads it (about 250 MB), checks it against known fingerprints, keeps only the encryption key on your computer and deletes the rest. It sends nothing anywhere else. You can delete this encryption key under **Installation options**.
+The mod needs an encryption key that is in that published package. The first time, after you accept the terms, the app downloads it (about 250 MB) and checks it against known fingerprints. It keeps only the encryption key on your computer and deletes the rest. It sends nothing anywhere else. You can delete this encryption key under **Installation options**.
 
 </details>
 
@@ -265,7 +265,7 @@ In the app, use **Remove modules from this USB drive**. Your music, stems and sa
 <details>
 <summary><b>Why are stems prepared on the computer?</b></summary>
 
-Separation models are far too heavy for the RX3. Your computer prepares the files once; the player only loads and mixes them. The tools stay on your computer, in `RX3 Stem Studio` in your account's application data.
+Separation models are far too heavy for the RX3. Your computer prepares the files once. The player only loads and mixes them. The tools stay on your computer, in `RX3 Stem Studio` in your account's application data.
 
 </details>
 
@@ -294,7 +294,7 @@ No, except the optional Now playing mod, which sends track and deck status to a 
 | [Contributing](CONTRIBUTING.md) | Building, testing and adding modules |
 | [Legal position](LEGAL.md) | Software, sources, keys and distribution |
 
-Found a problem? Open an [issue](../../issues) with your firmware version, app version, the mods you chose and what you pressed; turn on **Troubleshooting report** and attach `RX3_RUNTIME/session.txt` from the drive. Never attach your encryption key, firmware files or music.
+Found a problem? Open an [issue](../../issues) with your firmware version, app version, the mods you chose and what you pressed. Turn on **Troubleshooting report** and attach `RX3_RUNTIME/session.txt` from the drive. Never attach your encryption key, firmware files or music.
 
 ## License
 

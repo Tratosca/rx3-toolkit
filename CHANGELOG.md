@@ -7,6 +7,7 @@
 - README: typos fixed and wording clarified, in line with the French README.
 - README: corrected the stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab (back to the bank's default level).
 - README in French: README.fr.md, linked from the top of README.md.
+- README: shorter sentences, no semicolons, in both languages.
 - User guides for Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the app and the deck.
 - Stems screen tutorial: the preparation step no longer asks you to choose stems and a quality, which the app no longer offers.
 - Heard key: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did. Not yet run on hardware.
