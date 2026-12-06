@@ -1,32 +1,30 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Execute title policy and native adapter against fake UI objects, never firmware."""
+"""Execute the title eye against fake UI objects, never firmware: the module's
+native adapter through the core's screen service, as the hooks drive it."""
 import unittest
 from tests import test_framework
 
 HARNESS = r'''
-#define owner service_owner
-#define provider service_provider
-#include "core/services/rx3_titles.c"
-#undef provider
-#undef owner
+#include "core/services/rx3_screen.c"
 #include "core/services/rx3_images.c"
 #include "asshole-mode/rx3_asshole_module.c"
-static const struct rx3_services title_services={.titles=&rx3_titles,.images=&rx3_images};
-static unsigned pixels,refreshes,lookups;
 void log_line(const char *s){(void)s;}
-static void log_number(const char *s,unsigned long n){(void)s;(void)n;}
-static void draw_native_image_local(void *r,const void *m,uint8_t t,
- int x,int y,int x2,int y2,uint32_t id) {
- (void)r;(void)m;(void)t;
+static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
+static struct rx3_services title_services={.screen=&rx3_screen,.images=&rx3_images,
+ .log_line=log_line,.log_number=quiet_number};
+static unsigned pixels,refreshes,lookups;
+static void fake_draw(void *r,const void *m,int x,int y,int x2,int y2,uint32_t id) {
+ (void)r;(void)m;
  assert(x==104 && x2==129 && y==15 && y2==38);
  assert(id>=IMAGE_FIRST && id<IMAGE_FIRST+IMAGE_LIMIT);pixels++;
 }
-#include "core/ui/rx3_title_visibility.h"
+static int deck_shown=1;
+static int fake_deck_view(void){return deck_shown;}
 static uint8_t roots[2],texts[2][84],icons[2][84],windows[2][84],foreign[84];
-static int screen=1,shown=1;
+static int screen_on=1,shown=1;
 static int is_shown(void *p){assert(p);return shown;}
 static void *object(void *root,unsigned id) {
- lookups++;if(!screen)return 0;
+ lookups++;if(!screen_on)return 0;
  if(!root)return id==2480?&roots[0]:(id==2569?&roots[1]:0);
  unsigned d=root==&roots[1];
  return id==62?texts[d]:(id==61?icons[d]:(id==64?root:0));
@@ -35,9 +33,10 @@ static void refresh_object(void *root,unsigned id) {
  assert((root==&roots[0] || root==&roots[1]) && id==64);refreshes++;
 }
 static void position(int *x,int *y){*x=0;*y=-4;}
-static const char *client=owner;
+/* Screen pixels inside each deck's eye, once drawn. */
+static const int eye[2][2]={{110,605},{750,605}};
 static void setup(void) {
- (void)client;
+ rx3_screen_bind(fake_draw,fake_deck_view);
  title_object=object;title_refresh=refresh_object;title_origin=position;title_shown=is_shown;
  title_abi_checked=title_abi_supported=1;
  uint16_t box[]={135,15,599,48};uint32_t icon=0xbf3;
@@ -47,10 +46,14 @@ static void setup(void) {
   void *window=windows[d];memcpy(icons[d]+8,&window,sizeof(window));
  }
  memcpy(foreign,texts[0],84);
- assert(start(&title_services));title_refresh_pending();assert(refreshes==2);
+ assert(start(&title_services));rx3_screen_pending();assert(refreshes==2);
+ assert(rx3_screen_draw_image(0,icons[0]) && rx3_screen_draw_image(0,icons[1]));
 }
-static void tap(int deck){assert(rx3_titles_touch(deck,1,1));assert(rx3_titles_touch(deck,0,0));}
+static int press(int d,int begin){return rx3_screen_touch(eye[d][0],eye[d][1],1,begin);}
+static int lift(int d){return rx3_screen_touch(eye[d][0],eye[d][1],0,0);}
+static void tap(int deck){assert(press(deck,1));assert(lift(deck));}
 '''
+
 
 class TitleVisibilityTests(unittest.TestCase):
     run_units = test_framework.FrameworkTests.run_units
@@ -59,92 +62,95 @@ class TitleVisibilityTests(unittest.TestCase):
         self.run_units(HARNESS + '\nint main(void){setup();\n' + body + '\nreturn 0;}\n',
                        [], flags=('-Wno-unused-function',))
 
-    def test_independent_decks_and_restore_on_release(self):
+    def test_independent_decks_and_restore_on_restart(self):
         self.case(r'''
-assert(!rx3_title_hidden(0) && !rx3_title_hidden(1));
-assert(!rx3_titles.acquire(client,&provider) && !rx3_titles.acquire(0,&provider));
-tap(0);assert(rx3_title_hidden(0) && !rx3_title_hidden(1));
-tap(1);assert(rx3_title_hidden(0) && rx3_title_hidden(1));
-tap(0);assert(!rx3_title_hidden(0) && rx3_title_hidden(1));
-rx3_titles.release("foreign");assert(rx3_titles_enabled());
-rx3_titles.release(client);assert(!rx3_title_hidden(1));
-stop();assert(start(&title_services));assert(!rx3_title_hidden(0) && !rx3_title_hidden(1));
-assert(!rx3_title_hidden(2));
+assert(!title_hidden(0) && !title_hidden(1));
+assert(!rx3_screen.claim(&client) && !rx3_screen.claim(0));
+tap(0);assert(title_hidden(0) && !title_hidden(1));
+tap(1);assert(title_hidden(0) && title_hidden(1));
+tap(0);assert(!title_hidden(0) && title_hidden(1));
+stop();assert(!rx3_screen_clients() && !title_hidden(1));
+assert(start(&title_services));assert(rx3_screen_clients()==1);
+assert(!title_hidden(0) && !title_hidden(1) && !title_hidden(2));
 ''')
 
     def test_drag_cancel_release_and_no_capture_from_existing_gesture(self):
         self.case(r'''
-assert(!rx3_titles_touch(0,1,0));assert(!rx3_titles_touch(0,0,0));
-assert(rx3_titles_touch(0,1,1));assert(rx3_titles_touch(-1,1,0));
-assert(rx3_titles_touch(0,0,0));assert(!rx3_title_hidden(0));
-assert(rx3_titles_touch(0,1,1));assert(rx3_titles_touch(1,0,0));
-assert(!rx3_title_hidden(0) && !rx3_title_hidden(1));
-assert(rx3_titles_touch(0,1,1));rx3_titles.release(client);
-assert(rx3_titles_touch(0,0,0));assert(!rx3_titles_touch(0,1,1));
+/* A gesture that began elsewhere never becomes a tap on the eye. */
+assert(!press(0,0));assert(!lift(0));
+/* Sliding off the eye cancels; sliding onto the other eye too. */
+assert(press(0,1));assert(rx3_screen_touch(300,300,1,0));
+assert(lift(0));assert(!title_hidden(0));
+assert(press(0,1));assert(lift(1));
+assert(!title_hidden(0) && !title_hidden(1));
+/* Released mid-gesture: the rest of it is still kept from the player. */
+assert(press(0,1));rx3_screen.release(&client);
+assert(lift(0));assert(!title_hidden(0));assert(!press(0,1));
 ''')
 
-    def test_reacquiring_does_not_complete_a_previous_owners_gesture(self):
+    def test_restarting_does_not_complete_a_previous_gesture(self):
         self.case(r'''
-assert(rx3_titles_touch(0,1,1));stop();assert(start(&title_services));
-assert(rx3_titles_touch(0,0,0));assert(!rx3_title_hidden(0));
+assert(press(0,1));stop();assert(start(&title_services));
+assert(lift(0));assert(!title_hidden(0));
 assert(rx3_image_count()==4);stop();assert(!rx3_image_count());
 ''')
 
     def test_only_exact_native_title_is_hidden_without_mutating_metadata(self):
         self.case(r'''
-tap(0);assert(title_text_hidden(texts[0]));assert(!title_text_hidden(texts[1]));
-assert(!title_text_hidden(foreign));
+tap(0);assert(rx3_screen_hide_text(texts[0]));assert(!rx3_screen_hide_text(texts[1]));
+assert(!rx3_screen_hide_text(foreign));
 uint8_t before[84];memcpy(before,texts[0],84);
-for(unsigned i=0;i<100;i++) assert(title_text_hidden(texts[0]));
+for(unsigned i=0;i<100;i++) assert(rx3_screen_hide_text(texts[0]));
 assert(!memcmp(before,texts[0],84));
 /* A new title value on this deck must not reset its visibility choice. */
-texts[0][56]=14;assert(title_text_hidden(texts[0]));
-screen=0;assert(!title_text_hidden(texts[0]));
+texts[0][56]=14;assert(rx3_screen_hide_text(texts[0]));
+screen_on=0;assert(!rx3_screen_hide_text(texts[0]));
 ''')
 
     def test_native_eye_geometry_theme_and_screen_gating(self):
         self.case(r'''
-assert(title_draw_eye(0,icons[0]));rx3_images.select_variant(1);
-assert(title_draw_eye(0,icons[1]));assert(pixels);
+rx3_images.select_variant(1);assert(rx3_screen_draw_image(0,icons[1]));assert(pixels);
 assert(title_hits[0][0]==106 && title_hits[0][1]==584);
-assert(title_touch_hit(110,605,1)==0);assert(title_touch_hit(750,605,1)==1);
-assert(title_touch_hit(144,605,1)==-1);assert(title_touch_hit(110,605,0)==-1);
-screen=0;assert(title_touch_hit(110,605,1)==-1);screen=1;
-shown=0;assert(title_touch_hit(110,605,1)==-1);shown=1;
-title_visible=0;assert(title_touch_hit(110,605,1)==-1);
+assert(title_touch_hit(110,605)==0);assert(title_touch_hit(750,605)==1);
+assert(title_touch_hit(144,605)==-1);
+deck_shown=0;assert(title_touch_hit(110,605)==-1);deck_shown=1;
+screen_on=0;assert(title_touch_hit(110,605)==-1);screen_on=1;
+shown=0;assert(title_touch_hit(110,605)==-1);shown=1;
+title_visible=0;assert(title_touch_hit(110,605)==-1);
 /* Same music icon elsewhere must retain its native appearance. */
-memcpy(foreign,icons[0],84);assert(!title_draw_eye(0,foreign));
-tap(1);assert(title_draw_eye(0,icons[1]));
+memcpy(foreign,icons[0],84);assert(!rx3_screen_draw_image(0,foreign));
 ''')
 
     def test_coalesced_refresh_and_failed_adapter(self):
         self.case(r'''
-tap(0);tap(1);title_refresh_pending();assert(refreshes==4);
-title_refresh_pending();assert(refreshes==4);
-title_abi_supported=0;assert(!title_draw_eye(0,icons[0]));
-assert(!title_text_hidden(texts[0]));assert(title_touch_hit(110,605,1)==-1);
+tap(0);tap(1);rx3_screen_pending();assert(refreshes==4);
+rx3_screen_pending();assert(refreshes==4);
+title_abi_supported=0;assert(!rx3_screen_draw_image(0,icons[0]));
+assert(!rx3_screen_hide_text(texts[0]));assert(title_touch_hit(110,605)==-1);
 ''')
 
-    def test_module_is_explicitly_opt_in_and_restores_service_on_stop(self):
+    def test_module_is_explicitly_opt_in_and_releases_the_screen_on_stop(self):
         self.run_units(r'''
-#include "core/services/rx3_titles.h"
+#include "core/services/rx3_screen.h"
 static char *setting;
 static char *setting_get(const char *key){assert(!strcmp(key,"RX3_ASSHOLE_MODE"));return setting;}
 #define getenv setting_get
 #include "asshole-mode/rx3_asshole_module.c"
 #undef getenv
+static void quiet(const char *s){(void)s;}
+static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
 int main(void) {
  assert(!configured());setting="0";assert(!configured());
  setting="10";assert(!configured());setting="1";assert(configured());
  struct rx3_services absent={0};assert(!start(&absent));stop();
- struct rx3_services services={.titles=&rx3_titles,.images=&rx3_images};
- assert(start(&services));assert(rx3_titles_enabled());
- assert(rx3_titles_touch(0,1,1));assert(rx3_titles_touch(0,0,0));
- assert(rx3_title_hidden(0));stop();assert(!rx3_title_hidden(0));
- assert(start(&services));assert(!rx3_title_hidden(0));stop();
+ struct rx3_services services={.screen=&rx3_screen,.images=&rx3_images,
+  .log_line=quiet,.log_number=quiet_number};
+ assert(start(&services));assert(rx3_screen_clients()==1);
+ stop();assert(!rx3_screen_clients());
+ assert(start(&services));assert(rx3_screen_clients()==1);stop();
  return 0;
 }
-''', ['core/services/rx3_titles.c','core/services/rx3_images.c'])
+''', ['core/services/rx3_screen.c','core/services/rx3_images.c'])
 
     def test_object_ids_match_native_property_table_when_firmware_is_available(self):
         import re
@@ -154,12 +160,12 @@ int main(void) {
             self.skipTest('local firmware 1.19 required for independent ABI verification')
         binary = firmware.read_bytes()
         table = struct.unpack_from('<87I', binary, 0x52b0e8 - 0x10000)
-        header = (test_framework.MODULES / 'core/ui/rx3_title_visibility.h').read_text()
+        source = (test_framework.MODULES / 'asshole-mode/rx3_asshole_module.c').read_text()
         for name, address in [('GROUP', 0x538f4c), ('TEXT', 0x538f00), ('ICON', 0x538ee8)]:
-            actual = int(re.search(r'#define TITLE_' + name + r'_ID (\d+)u', header).group(1))
+            actual = int(re.search(r'#define TITLE_' + name + r'_ID (\d+)u', source).group(1))
             self.assertEqual(actual, table.index(address), name)
 
-    def test_native_touch_route_remains_live_without_another_tab_draw(self):
+    def test_native_touch_route_reaches_the_eye_without_another_tab_draw(self):
         from tests.test_runtime_transitions import function
         core = test_framework.MODULES / 'core/rx3_core_hook.c'
         self.run_units(HARNESS + r'''
@@ -168,8 +174,6 @@ int main(void) {
 #define RX3_PAD_TOUCH_BOTTOM 580
 #define RX3_PAD_DECK_STRIDE 640
 static unsigned touch_calls,captured_touch,captured_touch_deck,overlay_panel,native_calls;
-static unsigned view[3]={0,1,0};static void *view_object=view;
-static void *const *performance_view_pointer=&view_object;
 static void original_solve_touch(void *handler,const void *status,const void *mode) {
  (void)mode;native_calls++;memcpy((uint8_t *)handler+4,status,12);
 }
@@ -177,18 +181,20 @@ static int rx3_browse_touch(int x,int y,int p){(void)x;(void)y;(void)p;return 0;
 static void *row_for_id(unsigned id){(void)id;return 0;}
 static int pad_row_touch(void *r,unsigned d,int x,unsigned p){(void)r;(void)d;(void)x;(void)p;return 0;}
 static int performance_tab_touch(int x,int y){(void)x;(void)y;return 0;}
-''' + function(core,'performance_overlay_is_visible') + function(core,'hooked_solve_touch') + r'''
+static int performance_overlay_is_visible(void){return deck_shown;}
+''' + function(core,'hooked_solve_touch') + r'''
 int main(void) {
- setup();assert(title_draw_eye(0,icons[0]));
+ setup();
  unsigned handler[16]={0},event[3]={1,110,605};
  hooked_solve_touch(handler,event,0);assert(handler[1]==1 && !native_calls);
+ /* The release carries no position; the press's one stands for it. */
  event[0]=0;event[1]=event[2]=0;hooked_solve_touch(handler,event,0);
- assert(rx3_title_hidden(0) && !native_calls);
- view[1]=3;event[0]=1;event[1]=110;event[2]=605;
+ assert(title_hidden(0) && !native_calls);
+ deck_shown=0;event[0]=1;event[1]=110;event[2]=605;
  hooked_solve_touch(handler,event,0);event[0]=0;hooked_solve_touch(handler,event,0);
- assert(native_calls==2 && rx3_title_hidden(0));
- view[1]=2;event[0]=1;hooked_solve_touch(handler,event,0);
- event[0]=0;hooked_solve_touch(handler,event,0);assert(!rx3_title_hidden(0));
+ assert(native_calls==2 && title_hidden(0));
+ deck_shown=1;event[0]=1;hooked_solve_touch(handler,event,0);
+ event[0]=0;hooked_solve_touch(handler,event,0);assert(!title_hidden(0));
  event[0]=1;event[1]=110;event[2]=780;hooked_solve_touch(handler,event,0);
  assert(handler[3]==780 && handler[2]==110); /* Pixel coordinates stay intact. */
  return 0;

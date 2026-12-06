@@ -1187,7 +1187,7 @@ static void refresh_performance_ui(void) {}
 static void log_line(const char *s) { (void)s; }
 static void rx3_message_run_pending(void) {}
 static void pump_beatfx_reselect(void) {}
-static void title_refresh_pending(void) {}
+static void rx3_screen_pending(void) {}
 static unsigned int rx3_panel_take_open(void) { return 0; }
 static void select_custom_panel(unsigned int id) { (void)id; }
 static void theme_run_pending_toggle(void) {
@@ -1382,7 +1382,7 @@ static uint64_t performance_refresh_until_us,performance_refresh_next_us,clock_u
 #define PERFORMANCE_REFRESH_EVERY_US 100000u
 static uint64_t monotonic_enough_us(void){return clock_us;}
 static void refresh_performance_ui(void){refreshes++;}
-static void title_refresh_pending(void){}
+static void rx3_screen_pending(void){}
 static void pump_beatfx_reselect(void){}
 static unsigned rx3_panel_take_open(void){return 0;}
 static void select_custom_panel(unsigned p){overlay_panel=p;}

@@ -10,13 +10,13 @@
 #include "rx3_image_api.h"
 #include "rx3_text_api.h"
 #include "rx3_browse_api.h"
-#include "rx3_title_api.h"
+#include "rx3_screen_api.h"
 #include "rx3_input_api.h"
 #include "rx3_audio_api.h"
 #include "rx3_memory_api.h"
 #include "rx3_loader_api.h"
 #include "rx3_settings_api.h"
-#define RX3_MODULE_API_VERSION 23u
+#define RX3_MODULE_API_VERSION 24u
 /* Static composition contract, not a promise of a stable dynamic ABI.
  * All descriptors have process lifetime. Startup is serial and explicit.
  * A failed start is followed by stop, including partial installation.
@@ -51,7 +51,7 @@ struct rx3_services {
     int (*release_hook)(struct installed_hook *);
     const struct rx3_image_service *images;
     const struct rx3_browse_service *browse;
-    const struct rx3_title_service *titles;
+    const struct rx3_screen_service *screen;
     const struct rx3_input_service *input;
     const struct rx3_audio_service *audio;
     void (*log_number)(const char *label, unsigned long value);
