@@ -32,8 +32,8 @@ static const float lp_upper[5] = {0.037890639156103134f, 0.07578127831220627f, 0
 static const float lp_lower[5] = {0.0003978797176387161f, 0.0007957594352774322f,
                                   0.0003978797176387161f, -1.94279146194458f, 0.9443829655647278f};
 
-/* The isolator's own gain ramp, SMOOTHING_TIME 3.3 ms in whole frames. */
-#define RAMP_FRAMES 145.0f
+/* The XDJ-AZ's band gain ramp: 1/132 a frame, 3.0 ms. */
+#define RAMP_FRAMES 132.0f
 
 struct section { float x1, x2, y1, y2; };
 /* One crossover per stream, the AZ's tree: HIGH is the 3150 Hz high-pass;

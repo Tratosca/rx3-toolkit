@@ -28,8 +28,7 @@ and MID. The 284 Hz pair is also, to the bit, the RX3's isolator. On the AZ,
 HELIX, ROLL, TRIPLET ROLL and MOBIUS split the effect output and every other
 effect its input; the RX3 has HELIX and ROLL. SLIP ROLL, PITCH and VINYL BRAKE
 have no XDJ-AZ counterpart and keep the input split. Pioneer does not publish
-what its DJM mixers do. Band changes ramp over 3.3 ms, the isolator's own
-smoothing time (the AZ ramps over 3.0 ms).
+what its DJM mixers do. Band changes ramp over 3.0 ms, as on the AZ.
 
 While a band is dark, the dry part passes through the crossover even when
 BEAT FX is off: flat in level, with the crossover's phase.
