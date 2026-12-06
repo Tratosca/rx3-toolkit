@@ -8,8 +8,7 @@
 /* rbp 1.19: CounterInfoUpdate selects active-winscape instances 2480/2569.
    Their property-table indices are group 64, text 62, music icon 61.
    Symbol name suffixes (22/24/25) are NOT runtime object IDs. Match object identity, not
-   the contents of a string or a shared icon ID (also used by BROWSE).
-   See REFERENCES.md, Deck-title eye controls, for binary evidence and hardware test gates. */
+   the contents of a string or a shared icon ID (also used by BROWSE). */
 static void *(*title_object)(void *,unsigned int)=(void *)0x0018dae8u;
 static void (*title_refresh)(void *,unsigned int)=(void *)0x0018e1a0u;
 static int (*title_shown)(void *)=(void *)0x001d1c6cu;

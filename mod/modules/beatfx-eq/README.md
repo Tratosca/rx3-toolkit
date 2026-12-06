@@ -33,5 +33,4 @@ Checked in the emulator (firmware 1.19, ECHO on MASTER, LEVEL/DEPTH at
 maximum, a 60 Hz + 1 kHz + 10 kHz test track): each dark band comes back to its
 dry level while the other two keep the echo, and all three lit match the stock
 effect. **Real RX3 validation is pending**: effect tails, Roll, other effects,
-CPU load. See
-[the native contract](../../../REFERENCES.md#doc-beatfx-eq).
+CPU load.

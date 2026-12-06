@@ -31,6 +31,6 @@ New modules call `services->notices->post(...)`. The translated startup notice u
 
 Run `make hook test preflight PYTHON=.venv/bin/python`. The symbol test rejects imports outside the known player set; the framework tests compile modules without the performance implementation and rebuild from packaged manifest inputs.
 
-New runtime modules include `api/rx3_module_api.h`, register a descriptor in `runtime/rx3_composition.c` and list their unit in the manifest. See [the framework contract](../../../REFERENCES.md#doc-runtime-framework) for ownership, calling rules and examples.
+New runtime modules include `api/rx3_module_api.h`, register a descriptor in `runtime/rx3_composition.c` and list their unit in the manifest.
 
-`tests/test_module_boundaries.py` rejects any include outside `api/` from a module and any module include from the core, with no exception. `tests/test_extracted_modules.py` links every module unit alone and checks it imports libc names only. See the [asset ownership contract](../../../REFERENCES.md#doc-runtime-framework--asset-ownership-and-enforced-boundary).
+`tests/test_module_boundaries.py` rejects any include outside `api/` from a module and any module include from the core, with no exception. `tests/test_extracted_modules.py` links every module unit alone and checks it imports libc names only.

@@ -5,7 +5,7 @@
  * around the effect. All three lit is the stock effect, sample for sample.
  *
  * The bands are the player's own isolator crossover (rbp 1.19
- * IsolatorCoeffs_AllinOne, see REFERENCES.md): Pioneer does not publish the
+ * IsolatorCoeffs_AllinOne): Pioneer does not publish the
  * DJM's FX FREQUENCY split, and this is Pioneer's split on this platform. */
 #include "../core/api/rx3_module_api.h"
 

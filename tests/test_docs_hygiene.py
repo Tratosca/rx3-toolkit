@@ -77,23 +77,12 @@ class DocumentationHygieneTests(unittest.TestCase):
     def test_no_update_container_specification_in_prose(self):
         offences = []
         for document in DOCUMENTS:
-            integrated_source = None
             for number, line in enumerate(
                 document.read_text(encoding="utf-8").splitlines(), 1
             ):
-                if document == ROOT / "REFERENCES.md" and line.startswith("<!-- source: docs/"):
-                    integrated_source = line.split(" |", 1)[0].removeprefix("<!-- source: ")
                 if _is_exempt(line):
                     continue
                 for pattern, reason in FORBIDDEN:
-                    # RX3PKG2 is our stems format, implemented and tested in
-                    # this repository. Its checksum is unrelated to UPD.
-                    # Keep every other guard active on that document.
-                    if pattern is FORBIDDEN[0][0] and (
-                        document == ROOT / "REFERENCES.md"
-                        and integrated_source == "docs/stem-package.md"
-                    ):
-                        continue
                     found = pattern.search(line)
                     if found:
                         relative = document.relative_to(ROOT)
@@ -127,11 +116,6 @@ class DocumentationHygieneTests(unittest.TestCase):
         """It must clear the app's own signing, and nothing on the device."""
         self.assertTrue(_is_exempt("The app is not code-signed yet"))
         self.assertFalse(_is_exempt("the update image is not code-signed"))
-
-    def test_the_autoexec_format_stays_documented(self):
-        """The complement of the rule above: this one must not be swept up."""
-        reference = (ROOT / "REFERENCES.md").read_text(encoding="utf-8")
-        self.assertIn("autoexec", reference.lower())
 
 
 if __name__ == "__main__":

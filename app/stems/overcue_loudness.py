@@ -3,7 +3,7 @@
 
 Measurements use FFmpeg EBU R128, not OverCue's Rust implementation. Metadata
 rounding is covered by conservative margins. Numerical equivalence to Desktop
-is a separate acceptance test; see REFERENCES.md, OverCue USB prototype.
+is a separate acceptance test.
 """
 from __future__ import annotations
 
