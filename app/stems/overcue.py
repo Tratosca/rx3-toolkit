@@ -122,7 +122,7 @@ def _take_lock(lock):
     raise FileExistsError(lock)
 
 
-def publish(root, media_path, track_id, pcm, *, provenance=None, waveforms=None):
+def publish(root, media_path, track_id, pcm, *, provenance=None, waveforms=None):  # noqa: C901
     """Publish immutable bundle files first and the complete index last.
 
     A failed export can leave an unreferenced bundle, never a referenced
@@ -254,7 +254,7 @@ def write_preview(pcm, output, *, ffmpeg='ffmpeg'):
     return output
 
 
-def export_package(root, media_path, track_id, container, *, ffmpeg='ffmpeg', native=None, checkpoint=processes.checkpoint):
+def export_package(root, media_path, track_id, container, *, ffmpeg='ffmpeg', native=None, checkpoint=processes.checkpoint):  # noqa: C901
     """Export a verified current vocal+drums package without separating again."""
     from app.stems import audition, package, stem, safety
     checkpoint()

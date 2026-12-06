@@ -231,7 +231,6 @@ class Bridge:
             if self._closing:
                 raise LocalizedError("error.busy")
             if self._job["state"] == "running":
-                held = self._job["message"] or self._job["kind"]
                 raise LocalizedError("error.busy")
             self._job = idle_job()
             self._job.update(
@@ -745,7 +744,7 @@ class Bridge:
 
     @answered
     def stems_preview_open(self, drive, track_id, imported=False):
-        from app.stems import audition, importing, preview, provisioning
+        from app.stems import audition, importing, preview, provisioning, rekordbox
         track = self._stem_track(track_id)
         with self._preview_lock:
             if self._preview:
@@ -757,7 +756,7 @@ class Bridge:
                 inputs = importing.assignments(self._held(), track_id)
             else:
                 files, _, rejected = audition.role_files(
-                    pathlib.Path(drive) / "RX3_STEMS", audition.export_stem(track.location.stem))
+                    pathlib.Path(drive) / "RX3_STEMS", rekordbox.export_stem(track.location.stem))
             self._preview = preview.Preview(track.location, files[:2], inputs,
                                             provisioning.detect().ffmpeg or "ffmpeg", streaming=True, verified=True)
             return dict(self._preview.describe(), rejected=rejected)

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Optional Browse suggestions; bit flags are data, never executable settings."""
 from app.localization import LocalizedError
-GUIDE_URL = "https://mixedinkey.com/book/use-advanced-harmonic-mixing-techniques/"
 DEFAULT_RULES = 0
 
 def rules(value=DEFAULT_RULES):

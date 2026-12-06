@@ -18,7 +18,6 @@ from dataclasses import dataclass
 from typing import Any, Iterable
 
 
-THROUGHPUT_NAME = "throughput.json"
 # Weight given to a fresh measurement when blending it into the running rate. A
 # single track is a noisy sample - one long intro of silence separates faster
 # than the song around it - so it moves the estimate without owning it.

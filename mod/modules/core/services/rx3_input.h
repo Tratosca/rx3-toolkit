@@ -6,5 +6,4 @@
 void rx3_input_bind_mode_keys(void (*action)(void));
 /* Diagnostic: describe this many SEND_KEY events in the log. */
 void rx3_input_trace_keys(unsigned int limit);
-unsigned int rx3_input_count(void);
 #endif

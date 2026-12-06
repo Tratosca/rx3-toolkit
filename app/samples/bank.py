@@ -158,7 +158,7 @@ def settings_text(bank: Bank) -> str:
     return "\n".join(lines) + "\n"
 
 
-def read_settings(directory: pathlib.Path) -> Bank | None:
+def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
     """One bank read back, or None when the deck would refuse the file.
 
     This follows the deck's own parser rather than being lenient: an interface

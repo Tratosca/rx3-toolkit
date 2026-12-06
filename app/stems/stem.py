@@ -26,9 +26,6 @@ ROLE_ORDER = ("vocals", "drums", "bass")
 # rebuilds it from the original mix, and the bass stays in it. Bass remains in
 # ROLE_ORDER only so that older files and packages holding it stay readable.
 PREPARED_ROLES = ("vocals", "drums")
-# Written under this suffix and renamed once complete, so a drive pulled mid
-# write never carries a stem the deck would read as a short track.
-PARTIAL_SUFFIX = ".partial"
 
 HEADER = struct.Struct("<8sIIIIQ32s")
 MAGIC = b"RX3STM1\0"
@@ -237,7 +234,7 @@ def _encoder_delay(trimmed: pathlib.Path, untrimmed: pathlib.Path) -> int | None
     return None
 
 
-def write_stem(
+def write_stem(  # noqa: C901
     vocals: pathlib.Path,
     output: pathlib.Path,
     *,

@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """The single preparation path preserves existing audio across upgrades."""
 import array
-import json
 import pathlib
 import tempfile
 import unittest
@@ -10,7 +9,7 @@ from unittest.mock import Mock, patch
 
 from package_fixture import isolate, wave_fixture
 from app.services import stems as service
-from app.stems import cache, job, migration, package, processes, provisioning, rekordbox, safety, separation, stem, waveform
+from app.stems import job, package, processes, provisioning, rekordbox, safety, separation, stem, waveform
 
 
 class UnifiedPreparationTests(unittest.TestCase):

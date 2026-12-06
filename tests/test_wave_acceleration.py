@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
 import array
-import math
 import pathlib
 import random
 import shutil

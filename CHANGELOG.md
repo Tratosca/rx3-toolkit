@@ -10,6 +10,7 @@
 - User guides for Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the app and the deck.
 - Stems screen tutorial: the preparation step no longer asks you to choose stems and a quality, which the app no longer offers.
 - Heard key: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did. Not yet run on hardware.
+- Contributors: `make lint` runs ruff in CI (pyflakes and a complexity ceiling); unused code removed.
 
 ## 1.1.1
 

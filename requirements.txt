@@ -10,3 +10,5 @@ inflate64==1.0.4
 # A frozen interpreter does not reliably find the system's certificates, and
 # the package is fetched over HTTPS.
 certifi==2026.7.22
+# Lint only: `make lint` in CI and before commits. The frozen app never imports it.
+ruff==0.17.6

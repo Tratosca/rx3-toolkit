@@ -44,7 +44,7 @@ class Bank:
         self.peaks,self.filters,self.offset=peaks,filters,offset
 
     def feed(self,full):
-        frames,rate,count,total=self.frames,self.rate,self.count,self.total
+        frames,rate,total=self.frames,self.rate,self.total
         peaks,filters,offset=self.peaks,self.filters,self.offset
         valid=len(full);stop=offset+valid
         if stop==frames and stop<total:full=np.pad(full,((0,total-stop),(0,0)))
@@ -131,7 +131,7 @@ def encode(blue,low_blue,full_ms,low_ms,mid_ms,high_ms,count,tag):
 
 
 
-def build(request, progress):
+def build(request, progress):  # noqa: C901
     """Decode once; child inherits the worker's owned process group."""
     import contextlib
     import hashlib
