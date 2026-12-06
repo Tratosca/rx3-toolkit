@@ -227,9 +227,10 @@ int main(void) {
         for patch in discover_patches():
             if patch.patch_id in ('core','keyshift','stems','samples'):
                 files.update({row.target:patch.directory/row.source for row in patch.files})
-        for name in ('key-selected','stems-selected','status-none-selected','none-selected','samples-selected','samples-none-selected','samples-beatfx-selected'):
+        for name,width in (('key-tab-selected',90),('key-tab-none',90),('stems-tab-selected',90),('stems-tab-none',90),
+                           ('status-none-selected',180),('samples-selected',180),('samples-none-selected',180),('samples-beatfx-selected',180)):
             light=files[name+'-light.rgb565'].read_bytes()
-            self.assertEqual(len(light),180*50*2)
+            self.assertEqual(len(light),width*50*2)
             self.assertNotEqual(light,files[name+'.rgb565'].read_bytes())
         for feature in ('key','stems'):
             for state in ('none','selected'):

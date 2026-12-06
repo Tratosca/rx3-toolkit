@@ -8,6 +8,7 @@ from PIL import Image, ImageChops
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 from app.preview.atlas import Atlas, INACTIVE
+from tab_halves import HALVES, strip
 
 
 def generate():
@@ -22,9 +23,9 @@ def generate():
     mask = mask.point(lambda p: min(255, p * 255 / peak))
     for suffix in ('', '-light'):
         def read(name):
-            owner = {'key-selected': 'keyshift', 'none-selected': 'keyshift',
-                     'stems-selected': 'stems'}.get(name, 'core')
-            path = ROOT / 'mod/modules' / owner / 'assets' / (name + suffix + '.rgb565')
+            if name in HALVES:
+                return strip(name, suffix)
+            path = ROOT / 'mod/modules/core/assets' / (name + suffix + '.rgb565')
             return Image.frombytes('RGB', (180, 50), path.read_bytes(), 'raw', 'BGR;16')
         neutral = read('status-none-selected')
         ground = neutral.getpixel((8, 8))

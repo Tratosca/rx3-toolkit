@@ -63,13 +63,17 @@ class ModuleBoundaryTests(unittest.TestCase):
         for patch in discover_patches():
             packaged = {item.target for item in patch.files}
             script = (patch.directory/'module.sh').read_text()
-            for owner, slot, name in re.findall(r'^\s*stage_panel_asset (\S+) (\d+) (\S+) \|\|', script, re.M):
+            for owner, slot, name in re.findall(r'^\s*stage_panel_asset (\S+) (\S+) (\S+) \|\|', script, re.M):
                 self.assertEqual(owner, patch.patch_id)
                 self.assertNotIn(slot, slots)
                 slots.add(slot)
-                self.assertIn(name+'.rgb565', packaged)
-                self.assertIn(name+'-light.rgb565', packaged)
-        self.assertEqual(slots, {f'{i:02d}' for i in range(11)})
+                # A numbered slot is a whole strip; a half belongs to one row of the two-row strip.
+                width = 180 if slot.isdigit() else 90
+                for variant in ('', '-light'):
+                    self.assertIn(name+variant+'.rgb565', packaged)
+                    self.assertEqual((patch.directory/'assets'/(name+variant+'.rgb565')).stat().st_size, width*50*2)
+        halves = {f'{side}_{state}' for side in ('LEFT', 'RIGHT') for state in ('NONE', 'SELECTED')}
+        self.assertEqual(slots, {f'{i:02d}' for i in range(11) if i not in (0, 1, 3)} | halves)
 
     def test_asshole_module_links_alone_and_releases_partial_artwork(self):
         self.run_units(r'''
@@ -107,6 +111,8 @@ int main(void) {
 ''', ['asshole-mode/rx3_asshole_module.c'])
 
     def test_tab_loader_reads_only_selected_contributions_and_rejects_missing_assets(self):
+        source = (MODULES/'core/rx3_core_hook.c').read_text()
+        TAB_HALVES = source[source.index('#define TAB_STRIP_ROW_BYTES'):source.index('static int load_tab_pixels')]
         self.run_units(r'''
 #include <fcntl.h>
 #define TAB_IMAGE_COUNT 11u
@@ -129,7 +135,7 @@ static void log_line(const char *s){assert(s);}
 #define getenv configuration
 #define open open_image
 #define close close_image
-''' + function(MODULES/'core/rx3_core_hook.c', 'load_tab_pixels') + r'''
+''' + function(MODULES/'core/rx3_core_hook.c', 'read_tab_file') + '\n' + TAB_HALVES + function(MODULES/'core/rx3_core_hook.c', 'load_tab_pixels') + r'''
 int main(void) {
  assert(load_tab_pixels() && opened==2 && light_tab_assets_ready);
  assert(tab_image_pixels[10][0]==4 && light_tab_image_pixels[10][0]==5);
