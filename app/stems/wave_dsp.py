@@ -6,7 +6,6 @@ import math
 import mmap
 import pathlib
 import struct
-import subprocess
 from app.stems import processes
 import tempfile
 

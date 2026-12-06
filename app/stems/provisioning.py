@@ -659,15 +659,6 @@ def installed_accelerator() -> str | None:
     return key if isinstance(key, str) and key in ACCELERATIONS else None
 
 
-def needs_reinstall(accelerator: str, runtime: Runtime | None = None) -> bool:
-    """Whether the installed environment matches the selected accelerator."""
-    runtime = runtime or detect()
-    if not runtime.managed:
-        return False
-    installed = installed_accelerator()
-    return installed is not None and installed != resolve_acceleration(accelerator).key
-
-
 def uninstall(progress: ProgressCallback = lambda message: None) -> None:
     """Remove the managed environment, leaving downloaded models in place."""
     root = data_directory()

@@ -121,7 +121,7 @@ class ZombieTests(unittest.TestCase):
             proc.mkdir()
             (proc / "stat").write_text("103 (rbp) Z 1 1 0\n")
             weakened = run_shell(
-                f'[ -d "$PROC_ROOT/103" ]\necho "verdict=$?"\n', Path(directory))
+                '[ -d "$PROC_ROOT/103" ]\necho "verdict=$?"\n', Path(directory))
             self.assertIn("verdict=0", weakened.stdout)
             self.assertEqual(self.alive("103", exe=False, state="Z"), 1)
 
@@ -155,7 +155,7 @@ class PlayerLoggingTests(unittest.TestCase):
             ram.mkdir()
             output = ram / "stdout.txt"
             output.write_text("previous session")
-            result = subprocess.run(["sh", "-s"], input=(
+            subprocess.run(["sh", "-s"], input=(
                 f'OUT="{root}/USB"\nRBP_OUTPUT="{output}"\n'
                 f'RBP_RESTORE_OUTPUT="{ram}/restore.txt"\n'
                 'LOGGING=1\nPLAYER_LOGS_ROTATED=0\n' + function("rotate_player_logs") +

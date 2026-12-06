@@ -7,12 +7,11 @@ import random
 import shutil
 import sys
 import tempfile
-import time
 import unittest
 import wave
 
 from app.localization import LocalizedError
-from app.stems import importing, stem
+from app.stems import importing
 
 
 def signal(frames, rate=44100):

@@ -3,7 +3,7 @@
 
 [Français](../fr/logo.md) | [All guides](../README.md)
 
-**For you if** you are a resident, a collective or a venue and want your name in the middle of the RX3 screen instead of the stock wordmark, for the crowd, the photos and the stream.
+**For you if** you are a resident, a collective or a venue and want your name in the middle of the RX3 screen. It replaces the stock wordmark, for the crowd, the photos and the stream.
 
 <p align="center"><img src="../../images/guides/deck-logo.png" width="720" alt="The RX3 main screen with both decks empty and an orange SNOOZE logo in the middle."></p>
 
@@ -12,7 +12,7 @@
 <p align="center"><img src="../../images/guides/en/app-logo.png" width="720" alt="The Logo screen: a preview of the RX3 screen with the SNOOZE logo, and the Framing panel with Area, Zoom, Show the whole image, Fill the area and crop, Recentre and Dark screen or Light screen."></p>
 
 1. Open **Logo** and click **Choose an image** (PNG, JPEG or WebP). The **Logo** module switches on by itself.
-2. Frame it in the preview: drag the logo to move it, use **Zoom** for its size, **Show the whole image** or **Fill the area and crop**, and **Recentre** to start over. **Area** chooses between the centre of the screen and its full width.
+2. Frame it in the preview: drag the logo to move it and use **Zoom** for its size. Pick **Show the whole image** or **Fill the area and crop**, and use **Recentre** to start over. **Area** chooses between the centre of the screen and its full width.
 3. Click **Light screen** to see it on the light theme. **Invert greys on a light screen** turns white and grey parts dark so the logo stays readable there.
 4. Open **Install the mod** and install: the logo goes on the drive with the mod.
 

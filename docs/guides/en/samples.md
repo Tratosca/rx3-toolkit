@@ -23,7 +23,7 @@ A bank holds up to eight sounds of up to eight seconds each, one per pad. You bu
 | **Once** | plays the sample to the end, even after you release it. |
 | **While held** | plays only while you keep it pressed. |
 | **Loop** | repeats until you press it again. |
-| **Play/stop** | plays to the end; press again to stop it early. |
+| **Play/stop** | plays to the end. Press again to stop it early. |
 
 4. Switch to **Play pads** and play them with the mouse or the keys 1 to 8 (Esc stops everything). That is the closest you get to the deck before plugging in.
 5. Optional, in the bank settings: **Volume when the bank loads**, and **SHIFT stops every pad** to get a panic button on the deck.

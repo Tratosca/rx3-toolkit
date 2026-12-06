@@ -3,9 +3,9 @@
 
 [Français](../fr/stems.md) | [All guides](../README.md)
 
-**For you if** you want to drop the vocal for an acapella moment, kill the drums for a breakdown or ride the instrumental under a vocal, straight from the RX3, with no laptop in the booth.
+**For you if** you want to drop the vocal for an acapella moment, kill the drums for a breakdown or ride the instrumental under a vocal. It all happens on the RX3, with no laptop in the booth.
 
-Every prepared track has three parts: **VOCAL**, **DRUMS** and **INST** (everything else, bass included). Your computer separates them before the set; the RX3 only plays them.
+Every prepared track has three parts: **VOCAL**, **DRUMS** and **INST** (everything else, bass included). Your computer separates them before the set. The RX3 only plays them.
 
 ## Before the set: prepare the playlist
 
@@ -16,7 +16,7 @@ Every prepared track has three parts: **VOCAL**, **DRUMS** and **INST** (everyth
 3. The first time only, click **Install stem preparation tools**. It is a one-time download of about 1.5 GB and needs internet once.
 4. Click **Prepare stems**. The app shows an estimated preparation time. Keep the computer plugged in and awake until the playlist is done.
 
-Each track gets one stem file in `RX3_STEMS` on the drive, with its waveforms in Blue, RGB and 3Band. Tracks already prepared are kept; running **Prepare stems** again only adds what is missing, so you can add tracks to the playlist and run it again.
+Each track gets one stem file in `RX3_STEMS` on the drive, with its waveforms in Blue, RGB and 3Band. Tracks already prepared are kept. Running **Prepare stems** again only adds what is missing, so you can add tracks to the playlist and run it again.
 
 > [!TIP]
 > Start with a short playlist on a spare drive, and try it at home before your first gig with stems.
@@ -31,7 +31,7 @@ Then make sure the **Stems** module is on in **Modules** (it is by default) and 
 
 ## On the RX3
 
-<p align="center"><img src="../../images/deck-stems.png" width="720" alt="The RX3 screen with STEMS open: on deck 1 VOCAL is cut while INST and DRUMS play; deck 2 plays a track without stems and shows NO STEMS."></p>
+<p align="center"><img src="../../images/deck-stems.png" width="720" alt="The RX3 screen with STEMS open: on deck 1 VOCAL is cut while INST and DRUMS play. Deck 2 plays a track without stems and shows NO STEMS."></p>
 
 | To | Do |
 | --- | --- |
@@ -39,7 +39,7 @@ Then make sure the **Stems** module is on in **Modules** (it is by default) and 
 | Cut or bring back a part | Tap **INST**, **VOCAL** or **DRUMS**. A dark button is cut. |
 | Ride a part's level | Hold the button for a moment, then slide left or right. |
 | Use the pads | In **SLIP LOOP** pad mode: pad **5** INST (red), **6** VOCAL (green), **7** DRUMS (blue). Pad 8 keeps its loop. |
-| Echo a part out | Set **STEM PADS** to **CUT 1-3 + ECHO 5-7**, in the app (Modules, Stems) or in **MENU (UTILITY)** before replugging. Pads **5** to **7** cut a part, its last beat repeating four times, quieter each time; pads **1** to **3** bring it back. |
+| Echo a part out | Set **STEM PADS** to **CUT 1-3 + ECHO 5-7**, in the app (Modules, Stems) or in **MENU (UTILITY)** before replugging. Pads **5** to **7** cut a part, its last beat repeating four times, quieter each time. Pads **1** to **3** bring it back. |
 | Close the panel | Tap **STEMS** again, or press a pad mode button. Your cuts stay as they are. |
 
 - The waveform follows the parts you have on: cut the drums and their peaks leave the waveform.
@@ -51,9 +51,9 @@ Then make sure the **Stems** module is on in **Modules** (it is by default) and 
 | You see | What it means |
 | --- | --- |
 | **NO STEMS** | The track was not prepared, or it is not the file that was prepared. Prepare it in the app. |
-| **STEMS ERR** | The stems could not be loaded; the track itself plays normally. Both decks share the memory for stems, so a long track on the other deck can push the second one out. A damaged stem file is refused too: prepare the track again. |
+| **STEMS ERR** | The stems could not be loaded. The track itself plays normally. Both decks share the memory for stems, so a long track on the other deck can push the second one out. A damaged stem file is refused too: prepare the track again. |
 | The app refuses a track | It is too long for the RX3: about 25 minutes with drums, about 31 minutes with the vocal only. Use a shorter edit. |
 
 Stems prepared with an older version of the app do not need to start over: the next **Prepare stems** run brings them up to VOCAL, DRUMS and INST.
 
-The **Also generate OverCue compatible stems** box is for DJs who also play modded CDJ-3000s with OverCue. It is experimental and needs more space on the drive; leave it off otherwise.
+The **Also generate OverCue compatible stems** box is for DJs who also play modded CDJ-3000s with OverCue. It is experimental and needs more space on the drive. Leave it off otherwise.

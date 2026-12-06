@@ -9,7 +9,6 @@ import sys
 
 from app.localization import LocalizedError
 from app.stems import safety, stem
-from app.stems.rekordbox import export_stem
 
 
 def pcm_gain(fmt, reserved):

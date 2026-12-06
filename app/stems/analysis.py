@@ -25,7 +25,7 @@ class Template:
     files: tuple = ()
 
 
-def tags(data):
+def tags(data):  # noqa: C901
     if len(data) < 12 or data[:4] != b"PMAI" or len(data) > MAX_BYTES:
         raise ValueError("analysis header")
     offset, total = struct.unpack_from(">II", data, 4)

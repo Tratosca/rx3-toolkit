@@ -9,7 +9,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from app.localization import Message, LocalizedError, catalogs, translate, wire
+from app.localization import Message, catalogs, translate, wire
 from app.ui.bridge import Bridge
 from app.runtime.metadata import module_messages, categories
 from app.runtime.build import discover_patches

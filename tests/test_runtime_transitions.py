@@ -67,7 +67,6 @@ int main(void) {
     def test_host_reconstruction_matches_c_for_every_float_sample(self):
         import array
         import random
-        import struct
         from app.stems import mixing
         randomizer = random.Random(43)
         pcm = [array.array("h", [randomizer.randint(-32768, 32767) for _ in range(1400)]) for _ in range(3)]

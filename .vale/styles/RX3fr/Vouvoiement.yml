@@ -1,0 +1,7 @@
+extends: existence
+message: "Vouvoyez le lecteur (tu, toi, ton, ta, tes)."
+level: error
+ignorecase: true
+nonword: true
+tokens:
+  - '(?:^|[\s(])(?:tu|toi|ton|ta|tes)(?:[\s,.:;!?)]|$)'

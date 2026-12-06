@@ -203,10 +203,6 @@ int rx3_audio_deck_for_reader(const void *reader)
             return (int)deck;
     return -1;
 }
-unsigned int rx3_audio_count(void)
-{
-    return (deck_stage.owner != 0) + (master_stage.owner != 0) + (beat_fx_stage.owner != 0);
-}
 
 const struct rx3_audio_service rx3_audio = {
     claim_deck_stream, release_deck_stream, claim_master, release_master,

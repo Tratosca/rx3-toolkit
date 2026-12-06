@@ -1,13 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
-import dataclasses
-import json
 import pathlib
 import shutil
 import struct
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
 from app.stems import analysis, audition, cache, package, safety, stem, waveform
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

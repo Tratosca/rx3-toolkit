@@ -22,7 +22,6 @@ import pathlib
 from app.stems import estimate, limits, provisioning, separation, safety, stem, overcue_option
 from app.stems.job import JobState, StemJob
 from app.stems.rekordbox import Collection, Playlist, parse_collection, parse_drive
-from app.stems.rekordbox import has_export
 
 
 @dataclasses.dataclass(frozen=True)
@@ -81,14 +80,6 @@ def read_library(source: pathlib.Path) -> Library:
         ),
         collection=collection,
     )
-
-
-def is_library(source: pathlib.Path) -> bool:
-    """Whether this path is something read_library could read."""
-    source = pathlib.Path(source)
-    if source.is_dir():
-        return has_export(source)
-    return source.is_file() and source.suffix.lower() == ".xml"
 
 
 def prepared_roles(roles=None) -> tuple[str, ...]:

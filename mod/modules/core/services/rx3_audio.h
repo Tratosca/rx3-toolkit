@@ -6,5 +6,4 @@
 void rx3_audio_track_loading(unsigned int deck);
 void rx3_audio_track_loaded(unsigned int deck, void *reader);
 int rx3_audio_deck_for_reader(const void *reader);
-unsigned int rx3_audio_count(void);
 #endif

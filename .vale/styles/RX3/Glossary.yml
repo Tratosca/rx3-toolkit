@@ -1,0 +1,6 @@
+extends: substitution
+message: "Use '%s' rather than '%s'."
+level: error
+ignorecase: true
+swap:
+  USB (?:stick|key)s?|thumb drives?|flash drives?: USB drive

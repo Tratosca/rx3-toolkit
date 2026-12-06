@@ -20,7 +20,7 @@ from unittest.mock import patch
 from package_fixture import isolate
 from app.localization import LocalizedError, catalogs
 from app.services import stems as service
-from app.stems import (audition, importing, job, limits, mixing, package, provisioning,
+from app.stems import (importing, job, limits, package, provisioning,
                        rekordbox, safety, separation, stem, waveform)
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]

@@ -12,9 +12,8 @@ from __future__ import annotations
 
 import json
 import pathlib
-import subprocess
 from dataclasses import dataclass, field, replace
-from typing import Any, Callable, Iterable
+from typing import Any, Iterable
 
 from app.stems import processes
 
@@ -488,9 +487,6 @@ class Settings:
     def value(self, option: Option) -> Any:
         return self.values.get(option.name, option.default)
 
-    def with_model(self, model: str) -> "Settings":
-        return replace(self, model=model, mode=CUSTOM_MODE)
-
     def as_custom(self) -> "Settings":
         """Keep the configuration, stop claiming a preset produced it."""
         return replace(self, mode=CUSTOM_MODE)
@@ -501,16 +497,6 @@ class Settings:
         # expresses that preset here does change with it, but resolving one
         # takes the catalogue, so the caller reapplies the preset afterwards.
         return replace(self, accelerator=accelerator)
-
-    def with_value(self, option: Option, value: Any) -> "Settings":
-        values = dict(self.values)
-        if value == option.default:
-            values.pop(option.name, None)
-        else:
-            values[option.name] = value
-        if values == self.values:
-            return self
-        return replace(self, values=values, mode=CUSTOM_MODE)
 
     def options(self, architecture: str | None) -> tuple[tuple[str, tuple[Option, ...]], ...]:
         groups = [("Common", COMMON_OPTIONS)]
@@ -619,51 +605,6 @@ def save_settings(path: pathlib.Path, settings: Settings) -> None:
         "mode": settings.mode,
         "values": settings.values,
     }, indent=2) + "\n", encoding="utf-8")
-
-
-def download_model(
-    runtime: Any,
-    model: Model,
-    progress: Callable[[str], None] = lambda message: None,
-) -> None:
-    """Fetch one model's files, leaving every other model untouched."""
-    models_directory = runtime.models
-    models_directory.mkdir(parents=True, exist_ok=True)
-    progress(f"Downloading {model.filename}…")
-    process = processes.start(
-        [str(runtime.separator), "--download_model_only",
-         f"--model_filename={model.filename}",
-         f"--model_file_dir={models_directory}"],
-        stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, bufsize=1,
-        env=runtime.subprocess_environment(),
-    )
-    assert process.stdout is not None
-    tail: list[str] = []
-    for line in process.stdout:
-        line = line.strip()
-        if line:
-            tail = (tail + [line])[-8:]
-            progress(f"{model.filename}: {line[:140]}")
-    if process.wait():
-        raise RuntimeError(
-            f"{model.filename} could not be downloaded: {' / '.join(tail)[-400:] or 'no output'}"
-        )
-    if not model.is_downloaded(models_directory):
-        missing = [
-            path.name for path in model.local_files(models_directory) if not path.is_file()
-        ]
-        raise RuntimeError(f"{model.filename} is still incomplete: missing {', '.join(missing)}")
-    progress(f"{model.filename} downloaded.")
-
-
-def delete_model(models_directory: pathlib.Path, model: Model) -> int:
-    """Remove one model's files and return how many bytes were freed."""
-    freed = 0
-    for path in model.local_files(models_directory):
-        if path.is_file():
-            freed += path.stat().st_size
-            path.unlink()
-    return freed
 
 
 def normalization_option() -> Option:

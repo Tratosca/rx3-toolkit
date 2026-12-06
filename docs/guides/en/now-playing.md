@@ -3,7 +3,7 @@
 
 [Français](../fr/now-playing.md) | [All guides](../README.md)
 
-**For you if** you stream your sets or feed a VJ screen, and want the track title and BPM in your overlay or set list while the RX3 plays standalone, with no rekordbox and no PRO DJ LINK. You need to be comfortable opening a terminal: the module sends the data, it does not draw an overlay or write a set list.
+**For you if** you stream your sets or feed a VJ screen. You want the track title and BPM in your overlay or set list while the RX3 plays standalone, with no rekordbox and no PRO DJ LINK. You need to be comfortable opening a terminal: the module sends the data, it does not draw an overlay or write a set list.
 
 ## Set it up
 
@@ -27,7 +27,7 @@ Each line the terminal prints is the state of both decks, every time something c
 
 `onAir` tells you which channel is up on the mixer, so your overlay can show the track the crowd actually hears.
 
-## Hook it to your stream
+## Send it to your stream
 
 Pipe the output into the tool that builds your overlay or your set list. `--changes-only` drops the repeats:
 

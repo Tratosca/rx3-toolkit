@@ -45,7 +45,7 @@ endif
 
 .DEFAULT_GOAL := help
 
-.PHONY: help hook autoexec app new-module test preflight clean overcue-audio
+.PHONY: help hook autoexec app new-module test lint preflight clean overcue-audio
 
 help:
 	@printf '%s\n' \
@@ -56,6 +56,7 @@ help:
 	  'make new-module ID=browse-lock CATEGORY=screen    write the files a new module is made of' \
 	  'make new-module ID=x CATEGORY=screen CORE=1       ... one that reacts while a track plays' \
 	  'make test                         run source tests' \
+	  'make lint                         ruff on Python, shellcheck on deck shell, Vale on DJ prose' \
 	  'make preflight                    inspect publishable files' \
 	  'make clean                        remove build/ only'
 
@@ -90,6 +91,11 @@ new-module:
 
 test:
 	$(PYTHON) -m unittest discover -s tests -p 'test_*.py'
+
+lint:
+	$(PYTHON) -m ruff check .
+	./scripts/shellcheck.sh
+	$(PYTHON) scripts/prose_lint.py
 
 preflight:
 	./scripts/preflight.sh

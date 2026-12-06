@@ -3,7 +3,7 @@
 
 [English](../en/samples.md) | [Tous les guides](../README.md)
 
-**Ce guide est pour vous si** vous voulez votre corne de brume, votre rewind, vos vocal chops, vos jingles ou vos identifiants de station sur les pads, sans sampler ni ordinateur à côté du RX3.
+**Ce guide est pour vous si** vous voulez votre corne de brume, votre rewind, vos vocal chops, vos jingles ou vos identifiants de station sur les pads. Pas besoin de sampler ni d'ordinateur à côté du RX3.
 
 Une banque contient jusqu'à huit sons de huit secondes maximum, un par pad. Vous la construisez dans l'application, vous l'essayez, puis vous l'enregistrez sur la clé USB.
 
@@ -16,14 +16,14 @@ Une banque contient jusqu'à huit sons de huit secondes maximum, un par pad. Vou
 
 <p align="center"><img src="../../images/guides/fr/app-samples-pads.png" width="720" alt="Modifier les pads : huit pads nommés (Air horn, Rewind, Vocal chop...) et les réglages du Pad 1 : début et durée de l'extrait, écoute et les quatre modes de lecture."></p>
 
-3. Pour chaque pad, réglez l'**Extrait** (début et durée, huit secondes au plus), le niveau, la couleur que prend le pad sur la platine, un nom et le **Mode de lecture** :
+3. Pour chaque pad, réglez l'**Extrait** (début et durée, huit secondes au plus), le niveau, la couleur du pad sur la platine, un nom et le **Mode de lecture** :
 
 | Mode | Le pad |
 | --- | --- |
 | **Une fois** | lit le sample jusqu'au bout, même si vous le relâchez. |
 | **Pendant l'appui** | ne joue que tant que vous le maintenez. |
 | **Boucle** | se répète jusqu'à ce que vous appuyiez de nouveau. |
-| **Lecture/arrêt** | lit jusqu'au bout ; appuyez de nouveau pour l'arrêter avant. |
+| **Lecture/arrêt** | lit jusqu'au bout. Appuyez de nouveau pour l'arrêter avant. |
 
 4. Passez à **Jouer les pads** et jouez-les à la souris ou avec les touches 1 à 8 (Échap arrête tout). C'est ce qui se rapproche le plus de la platine avant de brancher la clé.
 5. En option, dans les réglages de la banque : **Volume au chargement de la banque**, et **SHIFT arrête tous les pads** pour avoir un bouton panique sur la platine.

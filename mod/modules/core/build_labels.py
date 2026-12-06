@@ -61,8 +61,6 @@ THEMES = {
         "pressed": (GROUND_LIGHT, INK_DARK),
     },
 }
-# Pioneer's captions carry no border; the control frame belongs to the pane.
-BORDER_WIDTH = 0
 
 def to_rgb565(image) -> bytes:
     packed = bytearray()

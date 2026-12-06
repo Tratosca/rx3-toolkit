@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from app.preview import layout
-from app.preview.atlas import INACTIVE, PRESSED, SELECTED, Atlas
+from app.preview.atlas import INACTIVE, SELECTED, Atlas
 
 REPOSITORY = Path(__file__).resolve().parents[2]
 ASSETS = REPOSITORY / "mod/modules/core/assets"
