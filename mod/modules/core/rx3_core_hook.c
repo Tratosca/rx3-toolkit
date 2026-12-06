@@ -80,6 +80,7 @@
 #include "services/rx3_text.h"
 #include "services/rx3_input.h"
 #include "services/rx3_audio.h"
+#include "services/rx3_screen.h"
 
 #include "diagnostics/rx3_probe_format.h"
 #include "ui/rx3_pad_layout.h"
@@ -777,7 +778,14 @@ static void draw_native_image_local(void *render, const void *model,
 /* Compatibility marker for the pad-fill call; captions use the glyph atlas. */
 #define PAD_COLOUR_INHERIT  0x00000000u
 
-#include "ui/rx3_title_visibility.h"
+/* rx3_screen draws a client's image in the native record's own window. */
+static void screen_draw_image(void *render, const void *model,
+                              int x1, int y1, int x2, int y2, uint32_t image_id)
+{
+    uint16_t layer;
+    memcpy(&layer, (const uint8_t *)model + 0x10u, sizeof(layer));
+    draw_native_image_local(render, model, (uint8_t)layer, x1, y1, x2, y2, image_id);
+}
 
 static void refresh_initial_performance_tabs_if_ready(void)
 {
@@ -1074,7 +1082,7 @@ static void pump_beatfx_reselect(void);
 
 static void run_pending_ui(void)
 {
-    title_refresh_pending();
+    rx3_screen_pending();
     pump_beatfx_reselect();
     unsigned int requested_panel = rx3_panel_take_open();
     if (requested_panel) select_custom_panel(requested_panel);
@@ -1132,7 +1140,7 @@ static void hooked_draw_image(void *render, void *image)
     uint8_t window = (uint8_t)(window_layer & 0xffu);
     uint32_t image_id;
     memcpy(&image_id, (const uint8_t *)image + 0x44u, sizeof(image_id));
-    if (title_draw_eye(render,image)) return;
+    if (rx3_screen_draw_image(render, image)) return;
     rx3_image_drawn(image_id);
 
     /* Capture the native 180x50 model, including its renderer/window
@@ -1244,7 +1252,7 @@ static void hooked_draw_text(void *render, void *text)
         is_performance_pad_subtree(window_layer))
         return;
     if (!RX3_DIAGNOSTIC_ONLY && rx3_browse_draw(render,text,draw_text_with_policy))return;
-    if (!RX3_DIAGNOSTIC_ONLY && title_text_hidden(text)) return;
+    if (!RX3_DIAGNOSTIC_ONLY && rx3_screen_hide_text(text)) return;
     if (!message_small_font_ready) {
         uint16_t top=0,bottom=0,font=0;
         memcpy(&top,(const uint8_t *)text+0x1au,2);
@@ -1608,17 +1616,13 @@ static void hooked_solve_touch(void *handler, const void *status,
         return;
     }
 
-    int title_x=pressed?x:*(const int *)((const uint8_t *)handler+8u);
-    int title_y=pressed?y:*(const int *)((const uint8_t *)handler+0xcu);
-    if (rx3_titles_touch(title_touch_hit(title_x,title_y,performance_overlay_is_visible()),
+    /* On release, the last pressed position stands for the gesture. */
+    if (rx3_screen_touch(pressed ? x : *(const int *)((const uint8_t *)handler+8u),
+                         pressed ? y : *(const int *)((const uint8_t *)handler+0xcu),
                          pressed, !*(const uint8_t *)((const uint8_t *)handler+4u))) {
         *(uint8_t *)((uint8_t *)handler+4u)=(uint8_t)pressed;
         *(int *)((uint8_t *)handler+8u)=x;
         *(int *)((uint8_t *)handler+0xcu)=y;
-        if (!pressed) {
-            log_number("title hidden deck 1 = ", rx3_title_hidden(0));
-            log_number("title hidden deck 2 = ", rx3_title_hidden(1));
-        }
         return;
     }
 
@@ -1775,6 +1779,7 @@ __attribute__((constructor)) static void initialize(void)
     }
     rx3_input_bind_mode_keys(leave_performance_panel);
     rx3_panels_bind_refresh(refresh_performance_ui);
+    rx3_screen_bind(screen_draw_image, performance_overlay_is_visible);
     rx3_message_refresh=refresh_message_header;
     rx3_modules_bind_writer(rx3_write_guarded);
     rx3_utility_install();
@@ -1787,7 +1792,7 @@ __attribute__((constructor)) static void initialize(void)
     unsigned int started = rx3_modules_start();
     if (rx3_modules_failures()) { rx3_modules_stop(); rx3_utility_remove(); return; }
     if (!rx3_panel_count() && !rx3_image_contributions() && !rx3_browse_count() &&
-        !rx3_titles_enabled()) {
+        !rx3_screen_clients()) {
         if (started) {
             watch_utility_only = 1u;
             state_thread_running = 1;

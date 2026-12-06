@@ -17,8 +17,8 @@ class FrameworkTests(unittest.TestCase):
     def run_units(self, body, units, flags=()):
         if 'core/runtime/rx3_modules.c' in units and 'core/services/rx3_images.c' not in units:
             units = [*units, 'core/services/rx3_images.c']
-        if 'core/runtime/rx3_modules.c' in units and 'core/services/rx3_titles.c' not in units:
-            units = [*units, 'core/services/rx3_titles.c']
+        if 'core/runtime/rx3_modules.c' in units and 'core/services/rx3_screen.c' not in units:
+            units = [*units, 'core/services/rx3_screen.c']
         if 'core/runtime/rx3_modules.c' in units:
             # The service table names every shared service.
             for unit in ('core/services/rx3_input.c', 'core/services/rx3_audio.c',

@@ -75,33 +75,33 @@ class ModuleBoundaryTests(unittest.TestCase):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_asshole_module;
-static const struct rx3_title_provider *policy;
-static const void *owner;
+static const struct rx3_screen_client *claimed;
 static unsigned registrations, removals, releases, fail_at, reject;
 static unsigned bitmap(const void *who,unsigned source,const uint16_t *pixels,unsigned w,unsigned h) {
  assert(who && source==0xbf3 && pixels && w==26 && h==24);
  registrations++;return registrations==fail_at?0:0x1700+registrations;
 }
 static void remove_images(const void *who){assert(who);removals++;}
-static int acquire(const void *who,const struct rx3_title_provider *p) {
- assert(who && p && p->image(0,0) && p->image(0,1));
- if(reject)return 0;owner=who;policy=p;return 1;
+static int light(void){return 0;}
+static int claim(const struct rx3_screen_client *c) {
+ assert(c && c->pending && c->draw_image && c->hide_text && c->touch);
+ if(reject)return 0;claimed=c;return 1;
 }
-static void release(const void *who){releases++;if(who==owner){owner=0;policy=0;}}
-static const struct rx3_image_service images={.register_bitmap=bitmap,.unregister_owner=remove_images};
-static const struct rx3_title_service titles={acquire,release};
+static void release(const struct rx3_screen_client *c){releases++;if(c==claimed)claimed=0;}
+static void quiet(const char *s){(void)s;}
+static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
+static const struct rx3_image_service images={.register_bitmap=bitmap,
+ .unregister_owner=remove_images,.light_active=light};
+static const struct rx3_screen_service screen={.claim=claim,.release=release};
 int main(void) {
- struct rx3_services s={.images=&images,.titles=&titles};
- assert(rx3_asshole_module.start(&s));assert(registrations==4 && policy);
- assert(!policy->hidden(0) && !policy->hidden(1));unsigned image=policy->image(0,0);
- policy->activate(0);assert(policy->hidden(0) && !policy->hidden(1));
- assert(policy->image(0,0)!=image && policy->image(0,1)!=policy->image(0,0));
- rx3_asshole_module.stop();assert(!policy && removals==1 && releases==1);
+ struct rx3_services s={.images=&images,.screen=&screen,.log_line=quiet,.log_number=quiet_number};
+ assert(rx3_asshole_module.start(&s));assert(registrations==4 && claimed);
+ rx3_asshole_module.stop();assert(!claimed && removals==1 && releases==1);
  fail_at=registrations+2;assert(!rx3_asshole_module.start(&s));
- rx3_asshole_module.stop();assert(!policy && removals==2 && releases==2);
+ rx3_asshole_module.stop();assert(!claimed && removals==2 && releases==2);
  fail_at=0;reject=1;assert(!rx3_asshole_module.start(&s));
- rx3_asshole_module.stop();assert(!policy && removals==3);
- reject=0;assert(rx3_asshole_module.start(&s));assert(!policy->hidden(0));
+ rx3_asshole_module.stop();assert(!claimed && removals==3);
+ reject=0;assert(rx3_asshole_module.start(&s));assert(claimed);
  rx3_asshole_module.stop();return 0;
 }
 ''', ['asshole-mode/rx3_asshole_module.c'])
