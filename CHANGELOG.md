@@ -11,6 +11,7 @@
 - Stems screen tutorial: the preparation step no longer asks you to choose stems and a quality, which the app no longer offers.
 - Heard key: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did. Not yet run on hardware.
 - Contributors: `make lint` runs ruff in CI (pyflakes and a complexity ceiling); unused code removed.
+- Contributors: `make lint` also runs shellcheck on the shell the deck runs (`mod/`). Findings listed in `scripts/shellcheck-baseline.txt` pass; any new one fails. No shell under `mod/` changed.
 
 ## 1.1.1
 

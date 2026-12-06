@@ -56,7 +56,7 @@ help:
 	  'make new-module ID=browse-lock CATEGORY=screen    write the files a new module is made of' \
 	  'make new-module ID=x CATEGORY=screen CORE=1       ... one that reacts while a track plays' \
 	  'make test                         run source tests' \
-	  'make lint                         check Python sources with ruff' \
+	  'make lint                         check Python with ruff, deck shell with shellcheck' \
 	  'make preflight                    inspect publishable files' \
 	  'make clean                        remove build/ only'
 
@@ -94,6 +94,7 @@ test:
 
 lint:
 	$(PYTHON) -m ruff check .
+	./scripts/shellcheck.sh
 
 preflight:
 	./scripts/preflight.sh
