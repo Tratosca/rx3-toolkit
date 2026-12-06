@@ -1,0 +1,29 @@
+{
+  "id": "cpu-snapshot",
+  "name": {
+    "en": "Processor load report",
+    "fr": "Relevé de charge du processeur"
+  },
+  "description": {
+    "en": "For troubleshooting only. Changes nothing on the deck: for five minutes it notes how busy the processor and the screen are, in RX3_RUNTIME/cpu-snapshot.txt on the USB drive.",
+    "fr": "Réservé au dépannage. Ne change rien au fonctionnement de la platine : pendant cinq minutes, note l’activité du processeur et de l’écran dans RX3_RUNTIME/cpu-snapshot.txt sur la clé USB."
+  },
+  "firmwares": [
+    "1.19",
+    "1.20"
+  ],
+  "default": false,
+  "order": 97,
+  "category": "diagnostics",
+  "runtime_directory": "cpu-snapshot",
+  "namespace": "cpu_snapshot",
+  "requires": [],
+  "conflicts": [],
+  "files": [
+    {
+      "source": "module.sh",
+      "target": "module.sh",
+      "executable": false
+    }
+  ]
+}
