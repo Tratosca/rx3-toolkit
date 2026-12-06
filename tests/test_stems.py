@@ -276,6 +276,27 @@ class StemAlignmentTests(unittest.TestCase):
             # codec's own round-trip noise.
             self.assertLess(worst, 100, "the stem does not sit on the deck's grid")
 
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is required")
+    def test_a_separation_of_the_deck_decode_gets_no_second_delay(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, _ = self.fixture(root)
+            decoded = root / "decoded.wav"
+            self.assertTrue(stem.decode_for_separation(source, decoded))
+            result = stem.write_stem(decoded, root / "kept.rx3stem", match_full=source, untrimmed_input=True)
+            self.assertEqual((result.aligned, result.delay, result.frames),
+                             (True, 0, len(self.decode(source, untrimmed=True)) // 4))
+
+    @unittest.skipUnless(shutil.which("ffmpeg"), "ffmpeg is required")
+    def test_an_unmeasurable_padding_leaves_the_stem_on_the_separator_grid(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = pathlib.Path(directory)
+            source, vocal = self.fixture(root)
+            with unittest.mock.patch.object(stem, "_encoder_delay", return_value=None):
+                result = stem.write_stem(vocal, root / "early.rx3stem", match_full=source)
+            self.assertEqual((result.aligned, result.delay, result.frames),
+                             (False, 0, len(self.decode(source, untrimmed=False)) // 4))
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -25,7 +25,7 @@ class Template:
     files: tuple = ()
 
 
-def tags(data):  # noqa: C901
+def tags(data):
     if len(data) < 12 or data[:4] != b"PMAI" or len(data) > MAX_BYTES:
         raise ValueError("analysis header")
     offset, total = struct.unpack_from(">II", data, 4)
@@ -45,41 +45,53 @@ def tags(data):  # noqa: C901
         seen.add(tag)
         block = data[offset:offset + size]
         if tag in STRIDES:
-            if header != 24:
-                raise ValueError("wave header")
-            stride, count, frequency = struct.unpack_from(">III", block, 12)
-            # The RGB header uses 0x00960305 in observed library analyses.
-            if (stride != STRIDES[tag] or frequency not in
-                    ((150 << 16, 0x00960305) if tag == b"PWV5" else (150 << 16,)) or
-                    not 0 < count <= MAX_COLUMNS or size != header + count * stride):
-                raise ValueError("wave axis")
-            result[tag] = block[header:]
+            result[tag] = _wave(tag, block, header, size)
         elif tag == b"PQTZ":
-            if header != 24:
-                raise ValueError("beat header")
-            count = struct.unpack_from(">I", block, 20)[0]
-            if count > MAX_COLUMNS or size != header + count * 8:
-                raise ValueError("beat length")
-            beats = tuple(struct.iter_unpack(">HHI", block[header:]))
-            if any(not 1 <= beat <= 4 or not tempo for beat, tempo, _ in beats):
-                raise ValueError("beat values")
-            if any(a[2] >= b[2] for a, b in zip(beats, beats[1:])):
-                raise ValueError("beat order")
-            result[tag] = beats
+            result[tag] = _beats(block, header, size)
         elif tag in (b"PWAV", b"PWV2", b"PWV4"):
-            minimum = 24 if tag == b"PWV4" else 20
-            if header != minimum:
-                raise ValueError("preview header")
-            if tag == b"PWV4":
-                stride, count = struct.unpack_from(">II", block, 12)
-                if stride != 6:
-                    raise ValueError("preview stride")
-            else:
-                stride, count = 1, struct.unpack_from(">I", block, 12)[0]
-            if count > MAX_COLUMNS or size != header + stride * count:
-                raise ValueError("preview length")
+            _check_preview(tag, block, header, size)
         offset += size
     return result
+
+
+def _wave(tag, block, header, size):
+    if header != 24:
+        raise ValueError("wave header")
+    stride, count, frequency = struct.unpack_from(">III", block, 12)
+    # The RGB header uses 0x00960305 in observed library analyses.
+    if (stride != STRIDES[tag] or frequency not in
+            ((150 << 16, 0x00960305) if tag == b"PWV5" else (150 << 16,)) or
+            not 0 < count <= MAX_COLUMNS or size != header + count * stride):
+        raise ValueError("wave axis")
+    return block[header:]
+
+
+def _beats(block, header, size):
+    if header != 24:
+        raise ValueError("beat header")
+    count = struct.unpack_from(">I", block, 20)[0]
+    if count > MAX_COLUMNS or size != header + count * 8:
+        raise ValueError("beat length")
+    beats = tuple(struct.iter_unpack(">HHI", block[header:]))
+    if any(not 1 <= beat <= 4 or not tempo for beat, tempo, _ in beats):
+        raise ValueError("beat values")
+    if any(a[2] >= b[2] for a, b in zip(beats, beats[1:])):
+        raise ValueError("beat order")
+    return beats
+
+
+def _check_preview(tag, block, header, size):
+    minimum = 24 if tag == b"PWV4" else 20
+    if header != minimum:
+        raise ValueError("preview header")
+    if tag == b"PWV4":
+        stride, count = struct.unpack_from(">II", block, 12)
+        if stride != 6:
+            raise ValueError("preview stride")
+    else:
+        stride, count = 1, struct.unpack_from(">I", block, 12)[0]
+    if count > MAX_COLUMNS or size != header + stride * count:
+        raise ValueError("preview length")
 
 
 def parse(dat, ext):
