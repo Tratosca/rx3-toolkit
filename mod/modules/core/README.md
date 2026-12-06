@@ -25,7 +25,7 @@ rbp already renders notices such as EMERGENCY LOOP through `ui::Caution`. The ad
 
 `services/rx3_notice.c` only arbitrates toolkit requests: copied text, ownership, queue order, priority, duration and cancellation. Native placement and rendering stay with rbp, and calls run on its render thread. Toolkit queue priority does not override the player's own caution priority. The adapter's hardware behaviour is still awaiting acceptance on the RX3.
 
-New modules call `services->notices->post(...)`. The translated startup notice uses the same queue through a local adapter. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit notifications. This switch does not disable rbp's own warnings.
+New modules call `services->notices->post(...)`, handle the returned queue status and check service availability first. An accepted request does not prove the notice was displayed. The translated startup notice uses the same queue through a local adapter. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit notifications. This switch does not disable rbp's own warnings.
 
 ## Building and extending
 
