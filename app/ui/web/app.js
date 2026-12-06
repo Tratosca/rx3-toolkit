@@ -26,6 +26,8 @@ var state = {
   stemPads: savedStemPads(),
 };
 
+function stemPadsLabel() { return state.stemPads==="echo" ? "stemAccess.echoLabel" : "stemAccess.label"; }
+
 function savedStemPads() {
   try {
     var value=window.localStorage.getItem("rx3.stemPads");
@@ -335,7 +337,7 @@ function addGuideSteps(details, canvas, prefix) {
   canvas.replaceWith(player);player.append(canvas,indicator);
   var feedbackTimer;
   canvas.updateGuideCaption = function (step) {
-    var view = canvas.dataset.view === "touch" ? "touchStep" : "padStep";
+    var view = canvas.dataset.view === "touch" ? "touchStep" : canvas.dataset.layout === "echo" ? "echoStep" : "padStep";
     caption.textContent = t(prefix + "." + view + step);
   };
   function draw() {
@@ -419,9 +421,15 @@ function moduleTile(item) {
     select.addEventListener("change",function() {
       state.stemPads=select.value;
       try {window.localStorage.setItem("rx3.stemPads",state.stemPads);} catch (_) {}
+      var guide=moduleGuides.stems;
+      if(guide && guide.canvas) {
+        guide.canvas.dataset.layout=state.stemPads;
+        if(guide.canvas.dataset.view!=="touch")guide.canvas.setAttribute("aria-label",t(stemPadsLabel()));
+        if(guide.open && window.rx3mock)window.rx3mock.renderPadAccess(guide.canvas,"stems");
+      }
     });
     var help=el("p","module-meta",t("stemPads.help"));help.id="stem-pads-help";
-    settings.hidden=!on;settings.append(label,select,help);group.append(tile,settings);return group;
+    settings.hidden=!on;settings.append(label,select,help);group.append(tile,settings,moduleTutorial(item));return group;
   }
   if (item.id === "browse-columns") {
     var group=el("div","module-config"), settings=el("div","module-settings");
@@ -585,6 +593,10 @@ function moduleTutorial(item) {
       canvas.dataset.access=item.id;
       setModulePreviewTabs(canvas);
       canvas.setAttribute("aria-label",t(prefix+".label"));
+      if (item.id === "stems") {
+        canvas.dataset.layout=state.stemPads;details.canvas=canvas;
+        canvas.setAttribute("aria-label",t(stemPadsLabel()));
+      }
       if (item.id === "samples") {
         canvas.dataset.view="touch";
         canvas.setAttribute("aria-label",t(prefix+".touchLabel"));
@@ -598,7 +610,7 @@ function moduleTutorial(item) {
         choice.setAttribute("aria-pressed",String(view==="pads"));
         choice.addEventListener("click",function () {
           canvas.dataset.view=view;
-          canvas.setAttribute("aria-label",t(prefix+(view==="touch"?".touchLabel":".label")));
+          canvas.setAttribute("aria-label",t(view==="touch"?prefix+".touchLabel":stemPadsLabel()));
           Array.prototype.forEach.call(views.children,function (button) {
             button.setAttribute("aria-pressed",String(button===choice));
           });

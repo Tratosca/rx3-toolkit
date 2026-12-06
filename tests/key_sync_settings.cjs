@@ -124,6 +124,17 @@ assert.deepEqual(padsSelect.children.map(option=>option.value),['bottom','echo']
 assert.equal(padsSelect.disabled,false);
 padsSelect.value='echo';padsSelect.events.change();
 assert.equal(ui.state.stemPads,'echo');assert.equal(load().state.stemPads,'echo');
+// The pads tutorial sits under the list and follows the chosen layout.
+assert.equal(ui.moduleTile(stemsItem).children.length,3);
+const stemsGuide=ui.moduleGuides.stems;
+assert.equal(stemsGuide.canvas.dataset.layout,'echo');
+assert.equal(stemsGuide.canvas.attributes['aria-label'],'stemAccess.echoLabel');
+stemsGuide.canvas.updateGuideCaption(2);
+assert.ok(stemsGuide.children.some(child=>child.textContent==='stemAccess.echoStep2'));
+padsSelect.value='bottom';padsSelect.events.change();
+assert.equal(stemsGuide.canvas.dataset.layout,'bottom');
+stemsGuide.canvas.updateGuideCaption(2);
+assert.ok(stemsGuide.children.some(child=>child.textContent==='stemAccess.padStep2'));
 ui.state.selected=[];assert.equal(ui.moduleTile(stemsItem).children[1].children[1].disabled,true);
 for(const invalid of ['top','','ECHO']) {storage.set('rx3.stemPads',invalid);assert.equal(load().state.stemPads,'bottom');}
 

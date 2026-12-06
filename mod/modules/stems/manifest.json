@@ -131,7 +131,13 @@
       "stemPads.field": "Stem pads",
       "stemPads.bottom": "Cut on 5 to 7",
       "stemPads.echo": "Cut on 1 to 3, echo out on 5 to 7",
-      "stemPads.help": "Echo: the stem cuts and its last beat repeats four times, fading out. Same setting as STEM PADS in UTILITY on the deck."
+      "stemPads.help": "Echo: the stem cuts and its last beat repeats four times, fading out. Same setting as STEM PADS in UTILITY on the deck.",
+      "stemAccess.echoLabel": "SLIP LOOP pads 1 to 3 cut prepared stems; pads 5 to 7 cut them with an echo out. The pad above brings a stem back.",
+      "stemAccess.echoStep0": "Start in HOT CUE.",
+      "stemAccess.echoStep1": "Press SLIP LOOP: pads 1–3 cut the stems, pads 5–7 echo them out.",
+      "stemAccess.echoStep2": "Press pad 6: the vocal cuts and its last beat repeats four times, fading out.",
+      "stemAccess.echoStep3": "Press pad 2 to bring the vocal back.",
+      "stemAccess.echoStep4": "Press HOT CUE to return to your hot cues. The displayed panel stays unchanged."
     },
     "fr": {
       "stemAccess.title": "Utiliser les stems",
@@ -167,7 +173,13 @@
       "stemPads.field": "Pads des stems",
       "stemPads.bottom": "Couper sur 5 à 7",
       "stemPads.echo": "Couper sur 1 à 3, écho sur 5 à 7",
-      "stemPads.help": "Écho : le stem se coupe et son dernier temps se répète quatre fois en s’éteignant. Même réglage que STEM PADS dans UTILITY sur la platine."
+      "stemPads.help": "Écho : le stem se coupe et son dernier temps se répète quatre fois en s’éteignant. Même réglage que STEM PADS dans UTILITY sur la platine.",
+      "stemAccess.echoLabel": "Les pads 1 à 3 de SLIP LOOP coupent les stems préparés ; les pads 5 à 7 les coupent avec un écho. Le pad du dessus rétablit le stem.",
+      "stemAccess.echoStep0": "HOT CUE est le mode de départ.",
+      "stemAccess.echoStep1": "Appuyez sur SLIP LOOP : les pads 1 à 3 coupent les stems, les pads 5 à 7 les sortent en écho.",
+      "stemAccess.echoStep2": "Appuyez sur le pad 6 : la voix se coupe et son dernier temps se répète quatre fois en s’éteignant.",
+      "stemAccess.echoStep3": "Appuyez sur le pad 2 pour rétablir la voix.",
+      "stemAccess.echoStep4": "Appuyez sur HOT CUE pour retrouver vos hot cues. Le panneau affiché reste inchangé."
     }
   }
 }
