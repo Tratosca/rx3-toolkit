@@ -7,7 +7,7 @@
 
 - **TOUCH CUE** (off by default): hear what comes later in the playing track (the next drop, the break, the outro) without touching what the room hears. TOUCH CUE turns the overall waveform of a playing deck into a preview. Touch a point: the deck keeps playing for the room, and that point plays in your headphones. Slide your finger to move through the track, lift it to stop. It answers only while NEEDLE LOCK is on in MENU (UTILITY), so a touch never moves the track by mistake ([guide](docs/guides/en/touch-cue.md)).
 - **Stems**: you can now echo a stem out from the pads (thanks to LycheeAPPF, #52). A new STEM PADS option, in the Toolkit and in UTILITY, offers CUT 1-3 + ECHO 5-7. It moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads. The pads tutorial in the Toolkit follows the mode you choose.
-- **User guides** explain Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the Toolkit and the deck. The README is in French too.
+- User guides explain Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the Toolkit and the deck. The README is in French too.
 
 ### ✨ Improved
 
@@ -31,15 +31,15 @@ This third release of the 1.x line mostly fixes the deck's start-up, the sample 
 
 ### ✨ Improved
 
-- **RX3 TOOLKIT menu**: each mod reads just ON or OFF. The Toolkit version stays on the VERSION line.
+- RX3 TOOLKIT menu: each mod reads just ON or OFF. The Toolkit version stays on the VERSION line.
 
 ### 🐛 Fixed
 
-- **Start-up**: when the mod cannot start and the deck goes back to stock, your USB drive shows up in BROWSE again without unplugging it. A player that stops just after starting with the mod is caught and restarted stock, and a deck too short of memory to check the mod starts stock instead.
 - **Samples**: a damaged sample file turns off only the pads, pulling the drive out while a bank loads no longer crashes the player, and a damaged pad label file is refused instead. In the Toolkit, two drives with the same name (such as NO NAME) no longer share their banks, and a bank is fully written before it replaces the old one.
 - **Stems**: the Toolkit no longer forgets the stems it prepared on drives with more than about 1,700 tracks, and preparing a playlist again checks the tracks already done faster. An OverCue export (experimental) stopped part way no longer blocks every later one.
 - **Third BROWSE column**: set to KEY, each row shows the key alone, without the Key Match icon.
-- **Toolkit**: a write error on the USB drive now fails the build instead of reporting the drive as ready.
+- Start-up: when the mod cannot start and the deck goes back to stock, your USB drive shows up in BROWSE again without unplugging it. A player that stops just after starting with the mod is caught and restarted stock, and a deck too short of memory to check the mod starts stock instead.
+- Toolkit: a write error on the USB drive now fails the build instead of reporting the drive as ready.
 
 ### ⚠️ Known limits
 
@@ -57,21 +57,21 @@ This is the second release of the 1.x line.
 ### 🆕 New
 
 - **FX FREQUENCY** (off by default): choose which bands go through BEAT FX, as on Pioneer DJM mixers. SPACE is LOW, DUB ECHO is MID, SWEEP is HIGH. A lit button sends its band to the effect, a dark one keeps it dry. These three COLOR FX lose their own effect.
-- **RX3 TOOLKIT menu**: you change your mods from the deck. In UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once. The rest reads AFTER REPLUG until you plug the drive in again.
-- **Crash recovery**: the deck comes back on its own after a crash. The player restarts within a few seconds and shows your drive again. Load your tracks again. A second stop within ten minutes restarts it without the mods.
 - **Third BROWSE column**: Rating joins BPM, key, artist and duration, with the deck's own five stars (thanks to Sticky80, #71, #73).
+- RX3 TOOLKIT menu: you change your mods from the deck. In UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once. The rest reads AFTER REPLUG until you plug the drive in again.
+- Crash recovery: the deck comes back on its own after a crash. The player restarts within a few seconds and shows your drive again. Load your tracks again. A second stop within ten minutes restarts it without the mods.
 
 ### ✨ Improved
 
-- **Settings**: your settings live on the USB drive, in `RX3_RUNTIME/settings.cfg`. If you copy only `autoexec.bin` to another drive, copy that file with it.
+- Settings: your settings live on the USB drive, in `RX3_RUNTIME/settings.cfg`. If you copy only `autoexec.bin` to another drive, copy that file with it.
 
 ### 🐛 Fixed
 
 - **Samples**: the pad buttons in the Toolkit answer again on Windows and Linux (#67, #68), and a bank saved from Windows loads on the deck instead of showing SAMPLES OFF (#68).
 - **Stems**: preparation starts again on Windows (#64, diagnosed by alexnofx) and skips the system disks you cannot read on Linux (#66). Installing the preparation tools shows what is being downloaded (#75).
-- **Toolkit**: the window opens from the release download on Linux (#65). The libwebkit2gtk system package is still needed.
 - **Enhanced Key Match**: in BROWSE, the second column keeps its own heading instead of reading KEY.
 - **Light theme**: the main screen keeps one background shade after SHIFT + SHORTCUT, the margins follow the mode, and the KEY, STEMS and SAMPLES tabs look like STATUS and BEAT FX. The first switch no longer flashes dark, and the UTILITY row stays readable while you change its value.
+- Toolkit: the window opens from the release download on Linux (#65). The libwebkit2gtk system package is still needed.
 
 ### ⚠️ Known limits
 
@@ -106,8 +106,6 @@ This is the first release of the 1.x line. It was published under the tag v1.0.0
 
 ### 🆕 New
 
-- **Firmware 1.19 and 1.20**: the mod runs on both.
-- **Encryption key**: the Toolkit gets the deck's key for you. After you accept the terms, it downloads the key from Pioneer's own servers and checks every file against fixed fingerprints. You no longer hunt for it by hand. **Delete the key** removes it again.
 - **Stems**: mute or enable each stem on screen or with the SLIP LOOP pads. The STEMS tab offers INST and VOCAL, or INST, VOCAL and DRUMS, with ON/OFF and LEVEL per deck. The waveform follows the active stems, MP3 and M4A tracks included. Thanks to LycheeAPPF's #51, preparation now handles tracks whose name Rekordbox cut after a space or a dot, tracks with an accent on Windows, and about one track in forty that failed while its waveforms were calculated.
 - **Samples**: play samples from the pads. Tap SAMPLES on the touchscreen, tap it again to go back to STATUS. Each pad plays once, while held, in a loop, or as a latch (press again to stop). Each pad has its own level, SHIFT alone can silence them all, and up to four play at once.
 - **Light theme**: a light interface for bright rooms, and the waveform stays dark so it remains readable. The deck starts in LIGHT. SHIFT + SHORTCUT, or DISPLAY MODE in UTILITY, switches between DARK and LIGHT at any time.
@@ -120,12 +118,14 @@ This is the first release of the 1.x line. It was published under the tag v1.0.0
 - **Logo**: your logo shows in the centre of the main screen, with an optional second image for LIGHT. You prepare it on the Toolkit's Logo screen.
 - **Asshole mode**: hide the song currently playing by tapping the eye next to each deck title. Each deck has its own, and both titles come back at startup. Please don't be a gatekeeper.
 - **Detailed troubleshooting report**: it saves detailed player logs continuously to the USB drive for troubleshooting. Stop the player before you remove the USB drive.
-- **OverCue export (experimental)**: an option also prepares stems for CDJ-3000 decks running OverCue, on the same USB drive.
-- **Toolkit window**: the Toolkit has a sidebar of screens, French and English switchable while it runs, and a light, dark or system appearance. It ticks the modules already on your USB drive when you choose it.
-- **Prepare before the set**: in the Toolkit, a pad editor plays each pad in its mode and at its level, a logo framer lets you drag, zoom and preview your artwork in DARK and LIGHT, and a stems screen estimates the time and space before you start and lets you listen to each part. Stems already prepared are reused rather than separated again.
-- **RX3 TOOLKIT menu**: UTILITY ends with an RX3 TOOLKIT section. It shows the Toolkit version, then each mod on the drive, ON or OFF (layout after Evan Purkhiser's #48).
-- **Startup notice**: the deck shows the Toolkit version and how many mods are on, for four seconds, in its own language.
-- **Stock for one session**: hold SHIFT on either deck while you plug in the USB drive, and the deck plays stock for that session.
+- Firmware 1.19 and 1.20: the mod runs on both.
+- Encryption key: the Toolkit gets the deck's key for you. After you accept the terms, it downloads the key from Pioneer's own servers and checks every file against fixed fingerprints. You no longer hunt for it by hand. **Delete the key** removes it again.
+- OverCue export (experimental): an option also prepares stems for CDJ-3000 decks running OverCue, on the same USB drive.
+- Toolkit window: the Toolkit has a sidebar of screens, French and English switchable while it runs, and a light, dark or system appearance. It ticks the modules already on your USB drive when you choose it.
+- Prepare before the set: in the Toolkit, a pad editor plays each pad in its mode and at its level, a logo framer lets you drag, zoom and preview your artwork in DARK and LIGHT, and a stems screen estimates the time and space before you start and lets you listen to each part. Stems already prepared are reused rather than separated again.
+- RX3 TOOLKIT menu: UTILITY ends with an RX3 TOOLKIT section. It shows the Toolkit version, then each mod on the drive, ON or OFF (layout after Evan Purkhiser's #48).
+- Startup notice: the deck shows the Toolkit version and how many mods are on, for four seconds, in its own language.
+- Stock for one session: hold SHIFT on either deck while you plug in the USB drive, and the deck plays stock for that session.
 
 ### ✨ Improved
 
@@ -133,7 +133,6 @@ This is the first release of the 1.x line. It was published under the tag v1.0.0
 
 ### 🐛 Fixed
 
-- **Firmware 1.20**: some decks that the Toolkit turned away as an unsupported player (#47) are accepted.
 - **Samples**: the pads play. Their levels, loop mode and SHIFT silence reach the deck. Before, every pad played at zero level and a loop stopped after one pass. A bank is saved in one go, so a failed save no longer leaves a half-replaced bank. UTILITY shows SAMPLES as OFF when the drive carries no bank.
 - **Stems**: removing the vocals no longer leaves a doubled voice on some MP3 files (#25), and stems already prepared for those files are made again on the next run. Preparation installs again on Intel Macs (#21), checks free space and verifies every file before it replaces anything.
 - **Light theme**: LIGHT is readable. BROWSE lists, both UTILITY pages and SOURCE show dark text on the light background, the selected blue row keeps white text (#44), and track titles, keys and the MASTER BPM no longer sit on black plates. Chosen with the third BROWSE column, it no longer stops the mod from starting.
@@ -142,7 +141,8 @@ This is the first release of the 1.x line. It was published under the tag v1.0.0
 - **Logo**: chosen without artwork, it keeps the stock logo and lets every other mod start.
 - **Now playing**: it sends the title the deck shows, and only when something changes plus once every two seconds.
 - **32-beat Beat Jump**: the Toolkit now says beats, not bars.
-- **Start-up**: the mod can no longer catch the player half way through starting (from Evan Purkhiser's #35). After the mod restarts the player, the USB drive appears in SOURCE again without unplugging it.
+- Firmware 1.20: some decks that the Toolkit turned away as an unsupported player (#47) are accepted.
+- Start-up: the mod can no longer catch the player half way through starting (from Evan Purkhiser's #35). After the mod restarts the player, the USB drive appears in SOURCE again without unplugging it.
 
 ### ⚠️ Known limits
 
