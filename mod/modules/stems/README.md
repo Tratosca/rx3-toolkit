@@ -37,7 +37,7 @@ The echo is addressed by track position, like the stems themselves, because the 
 The Toolkit no longer separates bass. Legacy `.rx3stem`, `.rx3drums` and `.rx3bass` files, and packages holding bass, remain readable: their bass plays, and its waveform is drawn, at the INST level. It has no pad or control of its own.
 Legacy optional files can reduce the available set when invalid.
 
-The source port uses the time-stretch playback stream and fades between selections over 256 valid audio frames. It has not been tested on an RX3. Native tests cover the mix, concurrent selection changes and file rejection. They do not establish audio continuity under device load.
+The source port uses the time-stretch playback stream and fades between selections over 256 valid audio frames.
 
 Waveform adaptation is included with Stems. The Toolkit can skip waveform calculation, or calculate/recalculate it later per track without repeating separation. Audio-only packages use container version 3 and require the updated loader; they keep the original player display, including the overview. Available prepared waveforms follow the active stems. This still needs device validation.
 

@@ -22,7 +22,6 @@ One JSON datagram to UDP port 50123, on the directed broadcast of the link-local
 
 ## What is not established yet
 
-- Nothing here has run on hardware. The event hooks and accessors are checked against the 1.19 player binary, not yet observed on a deck.
 - `tempoRaw` and `playModeRaw` are sent as the player stores them. Which values mean playing, paused or cued, and the unit of the tempo, wait for a capture on a deck.
 - The artist, the album and the key are not sent: where the standalone player keeps them has not been found.
 - `trackId` is the id the player loaded the track with, not yet shown to be stable across exports.

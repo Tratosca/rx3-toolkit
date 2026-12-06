@@ -7,8 +7,6 @@ When the player displays a recognised track key, the panel shows the current Cam
 
 The source port now attaches to the common time-stretch manager. Transport jumps, direction changes and a return from silence reset the pitch history. Raising pitch uses the runtime shifter; lowering uses the player's Pitch effect.
 
-The new attachment, track-key recognition and transport resets have not been tested on an RX3. Native tests cover the control state and labels, not sound quality or audio continuity on the player.
-
 Enabled by default. Key Shift requires only the core and exposes manual -1/reset/+1 controls. Key Match is independent. Selecting Key Sync adds both modules and enables the sync action through `RX3_KEY_SYNC`. The Key Shift adapter derives that flag from the orchestrator's loaded module registry and honors the Key Sync and Key Match off switches. All three cards live in Harmonic mixing; the core appears under Advanced.
 
 The central key has a full Camelot face. The −1/+1 actions have neutral faces

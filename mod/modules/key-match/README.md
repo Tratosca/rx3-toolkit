@@ -30,30 +30,10 @@ Les tonalités inconnues ne produisent pas de suggestion.
 
 Les points d’entrée sont protégés par les signatures de `rbp` 1.19,
 SHA-256 `60bcbd8876116bf09f0d8f747f95d7c7d3081ebd39d6fe14d56005a22f7f3b09`.
-Le chargement sur une autre version dépend de ces signatures ; une déclaration
-dans le manifeste ne constitue pas une validation matérielle.
+Le chargement sur une autre version dépend de ces signatures.
 
 ## Suite prévue
 
 - Suggestions avec transposition dans la plage autorisée par KEY SYNC, via un
   contrat de framework, sans dépendance directe entre les modules.
 - Case de filtrage supplémentaire dans la vue filtre native.
-- Validation sur RX3 physique et sur les autres chemins de navigation.
-
-## Validation du 26 septembre 2026 (ancienne variante orange)
-
-Les captures ci-dessous précèdent les trois couleurs et le retrait des diagonales. Elles ne valident pas ces changements.
-
-- Compilation ARM du core et du module, avec `-Wall -Wextra -Werror`.
-- 75 tests hôte : règles dirigées sur 24 × 24 tonalités et 16 configurations,
-  export des réglages, cases et lien du Toolkit, préservation des catégories
-  natives, bornes des messages, chargement/nettoyage partiel des hooks,
-  variantes RGB565 et antialiasing ; suites framework et runtime existantes.
-- Émulateur natif `rbp` 1.19, copie de la clé USB, référence 1A, masque 15 :
-  3A et 5A orange ; 1A, 2A et 12A verts ; 4A et 9A sans voyant ajouté.
-  Orange inspecté sur fonds de lignes alternés et sur la sélection bleue.
-- Captures et reproduction : dépôt voisin `rx3-emulator`, répertoire
-  `outputs/browse-key-match-pass/` (`launch.py`, `input.txt`, captures,
-  `unit-tests.log`). Ces résultats ne constituent pas une validation RX3 physique.
-- Changement de référence de 1A vers 3A vérifié dans Browse : 3A, 2A et
-  4A verts, 5A orange, 1A et 12A sans voyant ajouté (`master-changed.png`).

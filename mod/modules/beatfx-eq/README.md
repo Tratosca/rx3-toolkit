@@ -35,9 +35,3 @@ BEAT FX is off: flat in level, with the crossover's phase.
 
 The module is optional and disabled by default. Its runtime switch is
 `RX3_BEATFX_EQ=1`; the shared core owns the key, LED and BEAT FX hooks.
-
-Checked in the emulator (firmware 1.19, ECHO on MASTER, LEVEL/DEPTH at
-maximum, a 60 Hz + 1 kHz + 10 kHz test track): each dark band comes back to its
-dry level while the other two keep the echo, and all three lit match the stock
-effect. **Real RX3 validation is pending**: effect tails, Roll, other effects,
-CPU load.

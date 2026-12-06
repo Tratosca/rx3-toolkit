@@ -18,6 +18,3 @@ There is no added hardware-button shortcut.
 
 The module is optional and disabled by default. Its runtime switch is
 `RX3_ASSHOLE_MODE=1`; the shared core owns native rendering and touch handling.
-
-Implementation and host tests are available. **Real RX3 validation is pending**,
-including title updates, screen transitions and both display themes.
