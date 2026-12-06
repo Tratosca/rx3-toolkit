@@ -3,7 +3,7 @@
 
 [English](../en/fx-frequency.md) | [Tous les guides](../README.md)
 
-**Ce guide est pour vous si** vous avez appris sur des tables de mixage Pioneer DJM (900NXS2, A9, V10) et qu'il vous manque de n'envoyer que les aigus dans un écho, ou de garder le kick sec sous une réverbe.
+**Ce guide est pour vous si** vous avez appris sur des tables de mixage Pioneer DJM (900NXS2, A9, V10). Vous voulez retrouver l'écho sur les seuls aigus, ou le kick qui reste sec sous une réverbe.
 
 FX FREQUENCY choisit les bandes de fréquences qui passent dans le BEAT FX. Trois boutons COLOR FX deviennent les interrupteurs de bande :
 
