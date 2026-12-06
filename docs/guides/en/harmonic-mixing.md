@@ -3,7 +3,7 @@
 
 [Français](../fr/harmonic-mixing.md) | [All guides](../README.md)
 
-**For you if** you mix with the Camelot wheel, or want your next track to sit in key with the one playing without guessing. You should know what 8A or 3B means; no music theory beyond that.
+**For you if** you mix with the Camelot wheel, or want your next track to sit in key with the one playing without guessing. You should know what 8A or 3B means. No music theory beyond that.
 
 Four modules work together. Turn on the ones you want in **Modules > Harmonic mixing**:
 
@@ -56,7 +56,7 @@ These are suggestions for short transitions, not a promise that two melodies wil
 
 With MASTER TEMPO off, the TEMPO fader changes the pitch as well as the speed. Push a 1A track up 6% and you hear 8A. With **Heard key** on, the deck shows the key you actually hear, and Key Sync and the BROWSE colours follow it.
 
-<p align="center"><img src="../../images/guides/deck-heard-key.png" width="720" alt="Deck 1 twice: on the left 1A at 0.00% tempo; on the right 8A~ at +2.95% tempo."></p>
+<p align="center"><img src="../../images/guides/deck-heard-key.png" width="720" alt="Deck 1 twice: on the left 1A at 0.00% tempo, on the right 8A~ at +2.95% tempo."></p>
 
 A **~** after the key, as in `8A~`, means the tempo puts you between two keys: the deck shows the nearest one. With MASTER TEMPO on, nothing changes.
 

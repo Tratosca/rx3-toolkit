@@ -3,7 +3,7 @@
 
 [English](../en/browse.md) | [Tous les guides](../README.md)
 
-**Ce guide est pour vous si** vous fouillez votre bibliothèque directement sur le RX3 et voulez une information de plus par morceau d'un coup d'œil, ou trier la liste sans repasser par rekordbox.
+**Ce guide est pour vous si** vous fouillez votre bibliothèque directement sur le RX3 et voulez une information de plus par morceau d'un coup d'œil. Vous pouvez aussi trier la liste sans repasser par rekordbox.
 
 Deux modules optionnels, dans **Modules > Affichage** :
 
@@ -22,7 +22,7 @@ Choisissez son contenu dans l'application :
 
 Sur la platine :
 
-- **Touchez un en-tête de colonne** pour trier toute la liste selon ce champ ; touchez-le de nouveau pour inverser l'ordre. Une petite flèche indique l'en-tête actif. Le morceau sélectionné reste sélectionné.
+- **Touchez un en-tête de colonne** pour trier toute la liste selon ce champ. Touchez-le de nouveau pour inverser l'ordre. Une petite flèche indique l'en-tête actif. Le morceau sélectionné reste sélectionné.
 - **Chargez avec les boutons LOAD** : les boutons tactiles LOAD 1 / LOAD 2 qui flottaient sur la liste disparaissent, pour que la troisième colonne reste lisible.
 - **Changez la colonne sur la platine** : maintenez **MENU (UTILITY)**, descendez jusqu'en bas et changez **THIRD COLUMN**. La ligne affiche **AFTER REPLUG** jusqu'à ce que vous rebranchiez la clé, et [brancher la clé coupe la musique](../../../README.md#on-the-rx3) : faites-le avant votre set.
 

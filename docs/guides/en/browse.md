@@ -3,7 +3,7 @@
 
 [Français](../fr/browse.md) | [All guides](../README.md)
 
-**For you if** you dig through your library on the RX3 itself and want one more piece of information per track at a glance, or sort the list without going back to rekordbox.
+**For you if** you dig through your library on the RX3 itself and want one more piece of information per track at a glance. You can also sort the list without going back to rekordbox.
 
 Two optional modules, in **Modules > Display**:
 
@@ -22,7 +22,7 @@ Choose what the column shows in the app:
 
 On the deck:
 
-- **Tap a column heading** to sort the whole list by it; tap it again to reverse. A small arrow shows the active heading. The selected track stays selected.
+- **Tap a column heading** to sort the whole list by it. Tap it again to reverse. A small arrow shows the active heading. The selected track stays selected.
 - **Load with the LOAD buttons**: the touch LOAD 1 / LOAD 2 buttons that float over the list are gone, so the third column stays readable.
 - **Change the column on the deck**: hold **MENU (UTILITY)**, scroll to the end, and change **THIRD COLUMN**. It reads **AFTER REPLUG** until you plug the drive in again, and [plugging the drive in stops the music](../../../README.md#on-the-rx3): do it before your set.
 
