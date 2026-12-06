@@ -59,6 +59,27 @@ class AnalysisTests(unittest.TestCase):
         self.assertIsNone(analysis.parse(dat[:-1], ext))
         self.assertIsNone(analysis.parse(file_of(), ext))
 
+    def test_preview_sections_and_beats_are_checked_like_the_wave(self):
+        dat, ext = fixture()
+        def preview(name, count=4, header=b""):
+            return tag(name, header or struct.pack(">II", count, 0x10000), b"\x01" * 4)
+        def beats(header, *values):
+            return file_of(tag(b"PQTZ", header, b"".join(struct.pack(">HHI", *value) for value in values)))
+        grid = struct.pack(">III", 0, 0x80000, 2)
+        # Every real export carries these, though nothing here reads them.
+        self.assertEqual(analysis.parse(file_of(dat[12:], preview(b"PWAV"), preview(b"PWV2")),
+                                        file_of(ext[12:], tag(b"PWV4", struct.pack(">III", 6, 2, 0), b"\x01" * 12))).count, 15)
+        for broken in (file_of(dat[12:], preview(b"PWAV"), preview(b"PWAV")),
+                       file_of(dat[12:], preview(b"PWV2", count=5)),
+                       file_of(dat[12:], preview(b"PWAV", header=struct.pack(">III", 4, 0x10000, 0))),
+                       beats(grid, (1, 12000, 0), (5, 12000, 9)),
+                       beats(grid, (1, 12000, 9), (2, 12000, 9)),
+                       beats(grid, (1, 12000, 0)),
+                       beats(struct.pack(">II", 0, 1), (1, 12000, 0))):
+            with self.subTest(dat=broken.hex()):
+                self.assertIsNone(analysis.parse(broken, ext))
+        self.assertIsNone(analysis.parse(dat, file_of(ext[12:], tag(b"PWV4", struct.pack(">III", 5, 2, 0), b"\x01" * 10))))
+
     def test_analysis_string_uses_the_pdb_reference(self):
         row = bytearray(512)
         struct.pack_into("<I", row, pdb.TRACK_ID, 7)
