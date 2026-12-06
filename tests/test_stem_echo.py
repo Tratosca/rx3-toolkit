@@ -35,7 +35,9 @@ static Float2 played[FRAMES];
 static struct stems_deck_context *c = &stems_decks[0];
 static void *const reader = &stems_decks;
 
+/* The echo layout unless a test asks for the default one. */
 static void fill(unsigned int count) {
+    stems_echo_pads = 1u;
     c->payload_count = count; c->selection = count > 1 ? 0xffu : 0x33u;
     c->status = 2; c->armed = 1; c->reader = reader;
     c->payloads[0].data = vocal; c->payloads[1].data = count > 1 ? drums : 0;
@@ -112,6 +114,44 @@ int main(void) {
     assert(c->echo_request == 1u && c->echo_frames == BEAT && bpm_reads == 1);
     /* Nothing is left to echo: the gesture is still taken. */
     assert(tap(0x411bu) && c->echo_request == 1u && bpm_reads == 2);
+    return 0;
+}
+''')
+
+    def test_default_layout_keeps_the_roles_on_pads_5_to_7_without_echo(self):
+        self.run_c(HARNESS + r'''
+static struct rx3_light look(unsigned int control) {
+    struct rx3_light light = {RX3_LIGHT_NATIVE, 0u};
+    stems_light(0, control, &light);
+    return light;
+}
+int main(void) {
+    sources(); fill(2); stems_echo_pads = 0u;
+    /* The top row is the deck's own loops, pressed and lit. */
+    for (unsigned int code = 0x4117u; code <= 0x411au; code++) assert(!tap(code));
+    for (unsigned int control = 0; control < 4u; control++)
+        assert(look(control).state == RX3_LIGHT_NATIVE);
+    /* Pads 5 to 7 toggle, never echo, and never ask the player for its BPM. */
+    bpm_reads = 0;
+    for (unsigned int bit = 1; bit <= 4; bit <<= 1) {
+        unsigned int pad = bit == 1 ? 0x411bu : bit == 2 ? 0x411cu : 0x411du;
+        assert(tap(pad) && !(stems_selected(c) & bit));
+        assert(tap(pad) && (stems_selected(c) & bit));
+    }
+    assert(!c->echo_request && !bpm_reads && !tap(0x411eu));
+    assert(look(4).state == RX3_LIGHT_ON && look(4).rgb == 0xff0000u);
+    assert(tap(0x411cu) && look(5).state == RX3_LIGHT_DIM && look(5).rgb == 0x00ff00u);
+    assert(look(7).state == RX3_LIGHT_NATIVE);
+    /* The stream is the plain stem mix. */
+    static Float2 mixed[8192];
+    run(0, 8192, 512);
+    memcpy(mixed, played, sizeof mixed);
+    fill(2); stems_echo_pads = 0u; stems_toggle(c, 2u);
+    for (unsigned int at = 0; at < 8192; at += 512) {
+        for (unsigned int i = 0; i < 512; i++) played[at + i] = (Float2){0.9f, -0.9f};
+        stems_mix(c, (int)at, played + at, 512);
+    }
+    assert(!memcmp(mixed, played, sizeof mixed));
     return 0;
 }
 ''')

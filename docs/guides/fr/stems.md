@@ -39,6 +39,7 @@ Vérifiez ensuite que le module **Stems** est activé dans **Modules** (il l'est
 | Couper ou rétablir une partie | Touchez **INST**, **VOCAL** ou **DRUMS**. Un bouton éteint est coupé. |
 | Doser une partie | Maintenez le bouton un instant, puis glissez vers la gauche ou la droite. |
 | Utiliser les pads | En mode **SLIP LOOP** : pad **5** INST (rouge), **6** VOCAL (vert), **7** DRUMS (bleu). Le pad 8 garde sa boucle. |
+| Sortir une partie en écho | Maintenez **MENU (UTILITY)**, réglez **STEM PADS** sur **1-3 + ECHO OUT**, puis rebranchez la clé. Les pads **1** à **3** coupent et rétablissent INST, VOCAL et DRUMS ; les pads **5** à **7** coupent la même partie en répétant son dernier temps quatre fois, de plus en plus bas. Les pads 4 et 8 gardent leur boucle. |
 | Fermer le panneau | Touchez de nouveau **STEMS**, ou appuyez sur un bouton de mode de pad. Vos coupures restent en place. |
 
 - La forme d'onde suit les parties actives : coupez la batterie et ses crêtes disparaissent de la forme d'onde.

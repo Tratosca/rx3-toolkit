@@ -458,7 +458,7 @@ The computer separates the selected parts before a set. The RX3 reads a prepared
 
 ### Playback and controls
 
-The runtime loads and verifies a package before publishing its roles to the deck. A malformed package is refused as a unit. Each deck keeps its own selection; both decks share a memory budget. On the current intended Slip Loop layout, pads 1, 2 and 3 address INST, VOCAL and DRUMS, pads 5, 6 and 7 echo the same roles out, and pads 4 and 8 remain native. The STEMS touch panel can toggle or adjust the available roles. The [module guide](mod/modules/stems/README.md) records user behavior; the [panel contract](#doc-runtime-framework--panels-buttons-and-sliders-api-version-3) records ownership and gesture rules. Integrated playback, transitions and the complete two-deck memory budget still need physical acceptance.
+The runtime loads and verifies a package before publishing its roles to the deck. A malformed package is refused as a unit. Each deck keeps its own selection; both decks share a memory budget. On the default Slip Loop layout, pads 5, 6 and 7 address INST, VOCAL and DRUMS, while pad 8 remains native. The STEM PADS option (1-3 + ECHO OUT) moves the roles to pads 1, 2 and 3 and lets pads 5, 6 and 7 echo the same roles out; pads 4 and 8 remain native. The STEMS touch panel can toggle or adjust the available roles. The [module guide](mod/modules/stems/README.md) records user behavior; the [panel contract](#doc-runtime-framework--panels-buttons-and-sliders-api-version-3) records ownership and gesture rules. Integrated playback, transitions and the complete two-deck memory budget still need physical acceptance.
 
 ### Package and waveforms
 

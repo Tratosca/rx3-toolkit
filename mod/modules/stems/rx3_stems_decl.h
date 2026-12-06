@@ -116,6 +116,9 @@ static struct stems_deck_context stems_decks[2] = {
 };
 static volatile unsigned int stems_callbacks_enabled;
 static volatile unsigned int captured_pad_mask[2];
+/* STEM PADS in Utility, read once at start: 0 keeps the roles on pads 5 to 7,
+   1 moves them to pads 1 to 3 and echoes them out from pads 5 to 7. */
+static unsigned int stems_echo_pads;
 static const char *stems_dir;
 
 /* Nonzero while one of these role bits is asked for or still ringing. */

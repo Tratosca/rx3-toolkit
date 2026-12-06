@@ -41,6 +41,7 @@ Le RX3 a enfin des stems. Chaque morceau préparé est séparé en **VOCAL**, **
 
 - Touchez **STEMS** sur l'écran. Touchez une partie pour la couper, touchez-la de nouveau pour la rétablir. Maintenez une partie et faites-la glisser pour doser son niveau.
 - En mode de pad **SLIP LOOP**, le pad **5** est INST (rouge), le **6** VOCAL (vert), le **7** DRUMS (bleu). Le pad 8 garde sa boucle.
+- Réglez **STEM PADS** sur **1-3 + ECHO OUT** dans **MENU (UTILITY)** pour placer les parties sur les pads **1** à **3** : les pads **5** à **7** coupent alors une partie avec un écho d'un temps qui s'éteint en rythme. La ligne affiche **AFTER REPLUG** jusqu'à ce que vous rebranchiez la clé.
 - Les waveforms Blue, RGB et 3Band suivent les parties actives.
 - Un morceau sans stems affiche **NO STEMS** et garde ses pads habituels. Morceaux préparés et morceaux ordinaires peuvent cohabiter sur la clé.
 - Si les stems d'un morceau ne peuvent pas être chargés, le panneau affiche **STEMS ERR** et le morceau joue normalement ([pourquoi](#faq)).

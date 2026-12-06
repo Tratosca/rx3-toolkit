@@ -39,6 +39,7 @@ Then make sure the **Stems** module is on in **Modules** (it is by default) and 
 | Cut or bring back a part | Tap **INST**, **VOCAL** or **DRUMS**. A dark button is cut. |
 | Ride a part's level | Hold the button for a moment, then slide left or right. |
 | Use the pads | In **SLIP LOOP** pad mode: pad **5** INST (red), **6** VOCAL (green), **7** DRUMS (blue). Pad 8 keeps its loop. |
+| Echo a part out | Hold **MENU (UTILITY)** and set **STEM PADS** to **1-3 + ECHO OUT**, then replug the drive. Pads **1** to **3** cut and bring back INST, VOCAL and DRUMS; pads **5** to **7** cut the same part with its last beat repeating four times, quieter each time. Pads 4 and 8 keep their loops. |
 | Close the panel | Tap **STEMS** again, or press a pad mode button. Your cuts stay as they are. |
 
 - The waveform follows the parts you have on: cut the drums and their peaks leave the waveform.

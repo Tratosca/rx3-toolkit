@@ -41,6 +41,7 @@ The RX3 finally gets stems. Every prepared track has **VOCAL**, **DRUMS** and **
 
 - Tap **STEMS** on the touchscreen. Tap a part to cut it, tap again to bring it back. Hold and drag a part to ride its level.
 - In **SLIP LOOP** pad mode, pad **5** is INST (red), **6** VOCAL (green), **7** DRUMS (blue). Pad 8 keeps its loop.
+- Set **STEM PADS** to **1-3 + ECHO OUT** in **MENU (UTILITY)** to put the parts on pads **1** to **3**: pads **5** to **7** then cut a part with a one-beat echo that fades out in time. It reads **AFTER REPLUG** until you plug the drive in again.
 - The Blue, RGB or 3Band waveform follows the parts you have on.
 - A track without stems shows **NO STEMS** and keeps its normal pads. Prepared and ordinary tracks can share the drive.
 - If a track's stems cannot be loaded, the panel shows **STEMS ERR** and the track plays normally ([why](#faq)).

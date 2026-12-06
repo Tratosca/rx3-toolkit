@@ -23,6 +23,11 @@ static void stems_stream(unsigned int deck, const void *reader, int position,
     __sync_add_and_fetch(&context->readers_active, 1u);
     if (__atomic_load_n(&context->reader, __ATOMIC_SEQ_CST) == reader) {
         int silent = block_is_silent(output, frames);
+        if (!stems_echo_pads) {
+            if (!silent) stems_mix(context, position, output, frames);
+            __sync_sub_and_fetch(&context->readers_active, 1u);
+            return;
+        }
         int advanced = stems_echo_begin(context, position, frames);
         /* Silence that does not move is a stopped deck: the echo holds. */
         if (!silent || advanced) {
@@ -34,8 +39,9 @@ static void stems_stream(unsigned int deck, const void *reader, int position,
     __sync_sub_and_fetch(&context->readers_active, 1u);
 }
 
-/* SLIP LOOP pads 1 to 3 toggle the prepared roles once the set is resident and
-   pads 5 to 7 echo them out; pads 4 and 8 have no role and stay native. A
+/* SLIP LOOP pads toggle the prepared roles once the set is resident: pads 5
+   to 7 by default, or pads 1 to 3 with pads 5 to 7 echoing them out when STEM
+   PADS is ECHO OUT. Pads without a role stay native. A
    captured press also takes its release, so the native loop never sees half of
    a gesture. */
 static int stems_pad(const struct rx3_pad_event *event)
@@ -45,12 +51,13 @@ static int stems_pad(const struct rx3_pad_event *event)
         code < 0x4117u || code > 0x411eu || event->deck >= 2u) return 0;
     unsigned int operation = event->operation;
     unsigned int deck = event->deck, pad = code - 0x4117u, captured = 1u << pad;
+    if (!stems_echo_pads && pad < 4u) return 0;
     struct stems_deck_context *context = &stems_decks[deck];
     unsigned int bit = stems_display_order[pad & 3u];
     if (!operation && event->pad_mode == 2u &&
         context->status == 2u && context->reader && context->armed && (stems_available(context) & bit)) {
         __atomic_fetch_or(&captured_pad_mask[deck], captured, __ATOMIC_SEQ_CST);
-        if (pad < 4u) {
+        if (pad < 4u || !stems_echo_pads) {
             stems_toggle(context, bit);
         } else {
             int bpm = framework->audio->deck_bpm(deck);
@@ -67,13 +74,13 @@ static int stems_pad(const struct rx3_pad_event *event)
     return 0;
 }
 
-/* SLIP LOOP pads blink while the set loads. Then pads 1 to 3 hold their role
-   colour, dimmed when the role is off, and pads 5 to 7 sit dimmed while they
-   have a role to echo, blink while it rings and go dark while it is off. Pads
-   without a role stay native. */
+/* SLIP LOOP pads blink while the set loads. Then the toggle pads hold their
+   role colour, dimmed when the role is off. With ECHO OUT, pads 5 to 7 sit
+   dimmed while they have a role to echo, blink while it rings and go dark
+   while it is off. Pads without a role stay native. */
 static void stems_light(unsigned int deck, unsigned int control, struct rx3_light *light)
 {
-    if (deck >= 2u || control > 7u) return;
+    if (deck >= 2u || control > 7u || (!stems_echo_pads && control < 4u)) return;
     struct stems_deck_context *context = &stems_decks[deck];
     if (!__atomic_load_n(&stems_callbacks_enabled, __ATOMIC_SEQ_CST) ||
         !context->reader || !context->armed) return;
@@ -83,7 +90,7 @@ static void stems_light(unsigned int deck, unsigned int control, struct rx3_ligh
     light->rgb = ((uint32_t)c->red << 16u) | ((uint32_t)c->green << 8u) | c->blue;
     if (!context->payloads[0].data) {
         light->state = RX3_LIGHT_BLINK;
-    } else if (control < 4u) {
+    } else if (control < 4u || !stems_echo_pads) {
         light->state = stems_selected(context) & bit ? RX3_LIGHT_ON : RX3_LIGHT_DIM;
     } else if (stems_echo_running(context, bit)) {
         light->state = RX3_LIGHT_BLINK;
@@ -168,8 +175,16 @@ done:
     return copied;
 }
 
+static int stems_setting_is(const char *value, const char *word)
+{
+    if (!value) return 0;
+    while (*value && *value == *word) { value++; word++; }
+    return *value == *word;
+}
+
 static int stems_feature_install(void)
 {
+    stems_echo_pads = (unsigned int)stems_setting_is(getenv("RX3_STEMS_PADS"), "echo");
 #ifdef RX3_OVERCUE_PROTOTYPE
     if(getenv("RX3_OVERCUE_ROOT")&&!rx3_overcue_start())return 0;
 #endif

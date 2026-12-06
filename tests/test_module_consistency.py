@@ -50,6 +50,8 @@ class UtilitySettingsTests(unittest.TestCase):
                         result = run_shell(
                             f"USB='{usb}'\nCORE_OBJECT='{core}'\n"
                             "module_export() { export \"$1=$2\"; }\n"
+                            # Panel images ship on the ISO, not in this checkout.
+                            "stage_panel_asset() { :; }\n"
                             f". '{patch.directory / 'module.sh'}'\n"
                             f"{patch.namespace}_prepare || exit 9\n"
                             f'printf "%s" "${setting.environment}"\n')
