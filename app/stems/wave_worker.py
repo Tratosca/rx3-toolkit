@@ -2,7 +2,6 @@
 """Private bounded NumPy operations, run by the installed separation Python."""
 import contextlib
 import json
-import pathlib
 import sys
 
 

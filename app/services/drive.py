@@ -13,7 +13,7 @@ not a failure.
 
 from __future__ import annotations
 
-from app.localization import Message, LocalizedError
+from app.localization import LocalizedError
 
 import dataclasses
 import pathlib

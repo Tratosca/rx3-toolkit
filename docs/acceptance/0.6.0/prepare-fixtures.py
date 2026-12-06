@@ -49,7 +49,7 @@ def pcm(seconds, signal):
         output.byteswap()
     return output.tobytes()
 
-def main():
+def main():  # noqa: C901
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()

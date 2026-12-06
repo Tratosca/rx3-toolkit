@@ -211,7 +211,7 @@ def install_durably(temporary: pathlib.Path, final: pathlib.Path) -> str:
     return written
 
 
-def discover_patches(root: pathlib.Path | None = None, firmware: str | None = None) -> list[PatchDefinition]:
+def discover_patches(root: pathlib.Path | None = None, firmware: str | None = None) -> list[PatchDefinition]:  # noqa: C901
     """Discover and validate the modules built for one firmware version.
 
     A module says which versions it is built against, because that is a fact
@@ -361,7 +361,7 @@ def _module_ids(manifest_path: pathlib.Path, value: object, field: str) -> tuple
     return identifiers
 
 
-def _validate_patch_files(patch: PatchDefinition) -> None:
+def _validate_patch_files(patch: PatchDefinition) -> None:  # noqa: C901
     for build_file in patch.build_files:
         build_path = pathlib.PurePosixPath(build_file)
         if build_path.is_absolute() or ".." in build_path.parts:
@@ -462,7 +462,7 @@ def _validate_module_graph(patches: list[PatchDefinition]) -> None:
         visit(identifier)
 
 
-def resolve_patches(
+def resolve_patches(  # noqa: C901
     definitions: Iterable[PatchDefinition], patch_ids: Iterable[str]
 ) -> list[PatchDefinition]:
     """Resolve a selection to a stable, dependency-first module load order."""

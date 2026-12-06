@@ -6,7 +6,6 @@ exits non-zero on a failure instead of leaving it open. Uses the installed pyweb
 production HTML/JS/CSS, read-only metadata and synthetic bridge replies. No real
 key, media, network, drive probing, installations or destructive service calls.
 """
-import ast
 import copy
 import base64
 import json
@@ -41,7 +40,7 @@ class Fixture:
         self._runtime_ready = False
         self._bank = 'Demo'
         self._bank_pads = [dict(present=True, path=f'/UI-fixture/pad{i}.wav', seconds=2.5, colour=c, name=f'Sample {i + 1}', mode=i % 4, gain=100) for i,c in enumerate(['#87A5FF','#E4A767','#9BD8C1','#C3ACE7']*2)]
-    def _reply(self, name, args):
+    def _reply(self, name, args):  # noqa: C901
         self._calls.append({'operation':name,'args':args})
         if self._fail == name:
             self._fail = None
@@ -135,7 +134,7 @@ METRICS = r'''(()=>{
  return {width:innerWidth,height:innerHeight,screen:screen.id,language:i18n.current(),theme:document.documentElement.dataset.theme,overflow,smallTargets:targets,unlabeled:names,unresolved:text,horizontal:body.scrollWidth>body.clientWidth+1};
 })()'''
 
-def verify():
+def verify():  # noqa: C901
     try:
         wait('typeof ready!=="undefined" && ready')
         js('window.__errors=[]; window.addEventListener("error",e=>__errors.push(e.message)); window.addEventListener("unhandledrejection",e=>__errors.push(String(e.reason))); ')

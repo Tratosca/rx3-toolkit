@@ -9,9 +9,8 @@ from __future__ import annotations
 import argparse
 from pathlib import Path
 
-from app.preview import layout
 from app.preview.atlas import INACTIVE, PRESSED, SELECTED
-from app.preview.row import (BUTTON, SLIDER, STEPPER, TOGGLE, Widget,
+from app.preview.row import (SLIDER, STEPPER, TOGGLE, Widget,
                                  atlas_for, render)
 
 STEM_NAMES = {2: ["DRUMS", "INSTRUMENTAL"],

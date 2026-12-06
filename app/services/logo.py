@@ -13,7 +13,7 @@ read against the deck's own background.
 
 from __future__ import annotations
 
-from app.localization import Message, LocalizedError
+from app.localization import LocalizedError
 
 import base64
 import dataclasses

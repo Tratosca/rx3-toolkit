@@ -48,10 +48,10 @@ Export `RX3_KEY` instead and `KEY=` becomes optional, on the command line and in
 ## Before submitting
 
 ```sh
-make hook test preflight
+make hook lint test preflight
 ```
 
-That is the line CI runs. A test whose tool is missing is skipped, not passed: compare the skip count in the summary with CI's. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
+That is the line CI runs. A test whose tool is missing is skipped, not passed: compare the skip count in the summary with CI's. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make lint` runs ruff: pyflakes errors and a complexity ceiling, where a `# noqa: C901` marks an existing function still to split. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
 
 Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything a DJ or a contributor would notice. A release tag only publishes if the changelog has its section.
 

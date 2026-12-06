@@ -165,7 +165,7 @@ def accelerated_combinations(raw, files, frames, available, template, format, ff
     return results
 
 
-def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *, files=None, progress=lambda value: None, format=None):
+def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *, files=None, progress=lambda value: None, format=None):  # noqa: C901
     if files is None:
         files, frames, rejected = audition.role_files(drive / "RX3_STEMS", export_stem(track.location.stem))
     else:

@@ -14,7 +14,7 @@ from dataclasses import dataclass, field, replace
 from typing import Callable, Sequence
 
 from app.localization import LocalizedError, Message, error_message
-from app.stems import audition, limits, safety, cache, waveform, package, wave_settings, migration
+from app.stems import audition, limits, safety, cache, package, wave_settings, migration
 from app.stems.processes import Control, Cancelled
 from app.stems.estimate import Estimator
 from app.stems.provisioning import Acceleration, Runtime, resolve_acceleration
@@ -392,7 +392,7 @@ class StemJob:
             if close_engine:
                 self._engine.close()
 
-    def _process_track(
+    def _process_track(  # noqa: C901
         self,
         track: Track,
         index: int,

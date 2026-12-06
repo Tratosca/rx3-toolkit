@@ -450,12 +450,6 @@ void rx3_input_trace_keys(unsigned int limit)
     key_trace_limit = limit;
 }
 
-unsigned int rx3_input_count(void)
-{
-    return pad_client_count + key_client_count + (slip_led_owner != 0) + (pad_led_owner != 0) +
-           (mixer_led_owner != 0);
-}
-
 const struct rx3_input_service rx3_input = {
     register_pad, register_key, register_lights, claim_mode_keys,
     unregister_owner, shift_is_held, blink_on, blink_restart
