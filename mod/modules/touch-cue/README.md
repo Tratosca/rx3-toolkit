@@ -12,4 +12,4 @@ platter, and a deck with NEEDLE LOCK off behave as without the mod.
 A deck that is slipping, scanning or in gate cue still shows NEEDLE LOCK.
 A preview running in BROWSE stops when a waveform touch starts one.
 
-Prototype. Not yet run on hardware.
+Run on an XDJ-RX3 with firmware 1.19, on DECK 1. Not yet run on DECK 2 or on 1.20.

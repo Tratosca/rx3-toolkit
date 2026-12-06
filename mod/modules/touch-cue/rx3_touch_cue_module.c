@@ -62,6 +62,16 @@ static uint8_t music_info[2][MUSIC_INFO_SIZE];
 static unsigned int music_info_ready[2];
 /* UI thread only: the deck whose touch is previewing, 0 for none. */
 static unsigned int previewing_deck;
+/* ui::PlayerPreview refuses calls made on the UI thread ("Err! [UI Thread]",
+   seen on the deck), where the touch arrives; BROWSE calls it from its own
+   task. The UI thread posts what it wants here and the loader worker applies
+   it, one job in flight at most, so a drag sends only its latest position.
+   shortcut: the worker is shared with stem and sample loads, so a preview can
+   wait behind one; give the preview its own thread if that shows on the deck. */
+static unsigned int wanted_deck, job_pending;
+static float wanted_position;
+static unsigned int preview_deck;    /* worker only: the deck loaded in the preview */
+static float preview_position;
 
 static int ask(unsigned long address, void *engine, unsigned int channel)
 {
@@ -82,6 +92,47 @@ static int would_show_needle_lock(const uint8_t *innards, unsigned int channel)
            !ask(JOG_SPINNING, engine, channel);
 }
 
+/* Loader worker: bring the preview to what the UI thread last asked for. */
+static void apply_wanted(void *unused)
+{
+    (void)unused;
+    __atomic_store_n(&job_pending, 0u, __ATOMIC_SEQ_CST);    /* later asks queue a new job */
+    unsigned int deck = __atomic_load_n(&wanted_deck, __ATOMIC_SEQ_CST);
+    float position;
+    __atomic_load(&wanted_position, &position, __ATOMIC_SEQ_CST);
+    if (preview_deck && preview_deck != deck) {
+        ((unload_preview_fn)UNLOAD_PREVIEW)();
+        preview_deck = 0;
+    }
+    if (!deck || framework->loader->stopping(&wanted_deck))
+        return;
+    if (!preview_deck) {
+        if (!__atomic_load_n(&music_info_ready[deck - 1u], __ATOMIC_ACQUIRE))
+            return;
+        if (!((load_preview_fn)LOAD_PREVIEW)(music_info[deck - 1u], position)) {
+            framework->log_number("touch cue: preview refused on deck ", deck);
+            return;
+        }
+        preview_deck = deck;
+        preview_position = position;
+        framework->log_number("touch cue: preview on deck ", deck);
+    } else if (position != preview_position) {
+        ((preview_position_fn)PREVIEW_POSITION)(position);
+        preview_position = position;
+    }
+}
+
+static void want(unsigned int deck, float position)
+{
+    __atomic_store(&wanted_position, &position, __ATOMIC_SEQ_CST);
+    __atomic_store_n(&wanted_deck, deck, __ATOMIC_SEQ_CST);
+    if (__atomic_exchange_n(&job_pending, 1u, __ATOMIC_SEQ_CST))
+        return;
+    static const struct rx3_load_job job = {apply_wanted, 0, 0};
+    if (!framework->loader->submit(&wanted_deck, &job))
+        __atomic_store_n(&job_pending, 0u, __ATOMIC_SEQ_CST);    /* the next touch event retries */
+}
+
 static int needle_key(void *innards_object, const void *key_object)
 {
     __atomic_add_fetch(&callbacks, 1u, __ATOMIC_SEQ_CST);
@@ -93,20 +144,17 @@ static int needle_key(void *innards_object, const void *key_object)
     int handled = 0;
     if (previewing_deck && previewing_deck == deck) {
         if (state == STATE_MOVE || state == STATE_PRESS) {
-            ((preview_position_fn)PREVIEW_POSITION)(position);
+            want(deck, position);
         } else if (state == 2u || state == 3u) {    /* release, as rbp reads it */
-            ((unload_preview_fn)UNLOAD_PREVIEW)();
+            want(0, position);
             previewing_deck = 0;
         }
         handled = 1;
     } else if (state == STATE_PRESS && (deck == 1u || deck == 2u) &&
                __atomic_load_n(&music_info_ready[deck - 1u], __ATOMIC_ACQUIRE) &&
                would_show_needle_lock(innards, deck == 2u)) {
-        if (previewing_deck)
-            ((unload_preview_fn)UNLOAD_PREVIEW)();
-        ((load_preview_fn)LOAD_PREVIEW)(music_info[deck - 1u], position);
+        want(deck, position);
         previewing_deck = deck;
-        framework->log_number("touch cue: preview on deck ", deck);
         handled = 1;
     }
     int result = handled ? 1 : original_needle_key(innards_object, key_object);
@@ -156,11 +204,18 @@ static int start(const struct rx3_services *services)
         framework->log_line("touch cue: player functions differ, staying off");
         return 0;
     }
+    if (!framework->loader->claim(&wanted_deck)) {
+        framework->log_line("touch cue: no background worker, staying off");
+        return 0;
+    }
     original_music_load = (music_load_fn)framework->install_hook(
         &load_hook, MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
     original_needle_key = (needle_key_fn)framework->install_hook(
         &needle_hook, NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
-    return original_music_load && original_needle_key;
+    if (original_music_load && original_needle_key)
+        return 1;
+    framework->loader->release(&wanted_deck);
+    return 0;
 }
 
 static void stop(void)
@@ -172,6 +227,10 @@ static void stop(void)
     if (!ok)
         return;
     rx3_wait_idle(&callbacks);
+    framework->loader->release(&wanted_deck);    /* returns once no preview job runs */
+    if (preview_deck)
+        ((unload_preview_fn)UNLOAD_PREVIEW)();
+    preview_deck = previewing_deck = 0;
     framework->release_hook(&needle_hook);
     framework->release_hook(&load_hook);
 }
