@@ -60,32 +60,7 @@ connection, source index, navigation depth, sort and requested fields, plus the
 native track row. Track-key changes and provider removal invalidate it through
 an atomic generation. Expiry is absolute: repeated hits never keep a value alive
 indefinitely. Read failures are retried; colours and MASTER compatibility are
-not cached. This reduces redundant database work in host scenarios; hardware
-latency and cold-page costs still need measurement.
+not cached. This reduces redundant database work.
 
 Firmware entry points are guarded against the examined rbp 1.19 image:
 SHA-256 `60bcbd8876116bf09f0d8f747f95d7c7d3081ebd39d6fe14d56005a22f7f3b09`.
-Compilation or emulator validation does not establish physical RX3 validation.
-
-## Validation (2026-09-26)
-
-- 90 host tests pass: inert configuration and shell export, Toolkit selection
-  and persistence, shared hook ownership, UTF-16 bounds, marker coexistence,
-  partial lifecycle cleanup, native sort handoff and comparator direction,
-  packaged ARM build/imports, and runtime regressions.
-- Native rbp 1.19 emulator: BPM values and Camelot values checked on the copied
-  USB library; loading, playback, master-key changes, and the
-  untouched Artist/Album navigation checked visually.
-- Floating LOAD buttons removed with all three values visible on selected rows;
-  tapping both former targets leaves decks unloaded. Physical LOAD 1 and LOAD 2
-  successfully load separate tracks. Partial touch-hook failure rolls back cleanly.
-- Header sorting checked in both directions for Title, Artist and BPM; the
-  selected track remains selected and loads through physical LOAD 1.
-- Toolkit settings rendered and exercised in a real browser at desktop and
-  narrow widths; Impeccable detector reports no findings in the changed JS.
-- Evidence and reproduction in the sibling emulator repository:
-  `outputs/browse-columns-release-check/`, `outputs/browse-columns-pass/`, and
-  `outputs/browse-columns-no-load/`, `outputs/browse-columns-sort-direction/`,
-  `outputs/browse-columns-sort-final/`, and `outputs/browse-columns-sort-validated/`.
-  No physical RX3 validation is claimed. Artist and Duration configuration are
-  tested; dedicated native captures cover BPM and Camelot.

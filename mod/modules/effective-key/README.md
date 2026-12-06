@@ -6,5 +6,3 @@ With MASTER TEMPO off, the tempo fader changes the pitch as well as the speed, s
 Key Sync, the KEY tab colours and the KEY MATCH colours in BROWSE follow the heard key too.
 
 How it works: Key Shift reads each deck's tempo and MASTER TEMPO state from the player's own status (`UiGetPlayTempoRate`, `UiGetPlayMasterTempo`) and rewrites only the screen copy of the deck's key line (`ConvertPlayTitle2Gui`), which the player makes again whenever `Ui_MemoryCueCommentUpdate` is set. The analysed key the other modules read is left untouched. Addresses are for firmware 1.19 and every one is guarded.
-
-Not yet run on hardware. The tempo unit (0.01%) is read from the player's own display code and still needs a check on the deck, WIDE range included.

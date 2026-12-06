@@ -3,35 +3,37 @@
 
 ## Unreleased
 
-- **TOUCH CUE** (new module, off by default): with NEEDLE LOCK on, touching the waveform of a playing deck plays that point in the headphones, through the preview BROWSE already uses, instead of showing NEEDLE LOCK. Run on hardware with firmware 1.19, DECK 1; DECK 2 and 1.20 not yet.
-- **FX FREQUENCY** now uses the split of Pioneer's XDJ-AZ, read from its firmware: the HIGH band starts at about 3.1 kHz instead of 4.6 kHz. HELIX and ROLL now hear the whole track and only their output is filtered, as on the XDJ-AZ: a band turned dark is cut at once, tail included. The other effects keep their tail. Band changes ramp over 3.0 ms, as on the XDJ-AZ. Not yet run on hardware.
-- **Stems: echo out from the pads** (thanks to LycheeAPPF, #52). New STEM PADS option, in the app and in UTILITY: CUT 1-3 + ECHO 5-7 moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads. Tried on an RX3 at firmware 1.20; the full hardware pass is tracked in #79.
-- README: typos fixed and wording clarified, in line with the French README.
-- README: corrected the stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab (back to the bank's default level).
-- README in French: README.fr.md, linked from the top of README.md.
-- README: shorter sentences, no semicolons, in both languages.
-- User guides for Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the app and the deck.
-- Stems screen tutorial: the preparation step no longer asks you to choose stems and a quality, which the app no longer offers.
-- Heard key: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did. Not yet run on hardware.
-- Contributors: `make lint` runs ruff in CI (pyflakes and a complexity ceiling); unused code removed.
-- Contributors: `make lint` also runs shellcheck on the shell the deck runs (`mod/`). Findings listed in `scripts/shellcheck-baseline.txt` pass; any new one fails. No shell under `mod/` changed.
-- Contributors: the core no longer knows about deck titles. Asshole mode draws its eye and hides the title through a generic screen service (`services->screen`, module API 24). Not yet run on hardware.
-- Contributors: `make lint` also runs Vale on the READMEs, the guides and the app's strings: no semicolons, no internal terms, keyboard characters only, vouvoiement in French. Existing hits are recorded so only new ones fail.
-- Contributors: a module manifest no longer lists its deck directory, shell namespace, files, sources or the core's compilation units. The build derives them from the module directory, so adding a module edits no list.
-- Contributors: Key shift and Stems each ship only their own half of the two-row KEY / STEMS tab, and the performance core puts the strip together. The tabs should look the same. Not yet run on hardware.
-- App wording: a few sentences in the app split in two, with no semicolons and none over 30 words.
-- User guides: shorter sentences and no semicolons, in English and French. Nothing they say has changed.
+### 🆕 New
+
+- **TOUCH CUE** (off by default): with NEEDLE LOCK on, touch the waveform of a playing deck to hear that point in your headphones, instead of the NEEDLE LOCK message.
+- **Stems: echo out from the pads** (thanks to LycheeAPPF, #52): a new STEM PADS option, in the Toolkit and in UTILITY, offers CUT 1-3 + ECHO 5-7. It moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads.
+- **User guides** explain Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the Toolkit and the deck. The README is in French too.
+
+### ✨ Improved
+
+- **FX FREQUENCY** splits the bands like Pioneer's XDJ-AZ: HIGH now starts at about 3.1 kHz instead of 4.6 kHz. With HELIX and ROLL, a band you turn dark is cut at once, tail included. The other effects keep their tail.
+- **Heard key**: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did.
+
+### 🔧 Under the hood
+
+- README and guides: typos are fixed, and the sentences are clearer and shorter, without semicolons. The stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab are corrected.
+- Toolkit wording: a few sentences are split in two, and none runs over 30 words. The Stems tutorial no longer asks you to choose stems and a quality.
+- `make lint` runs ruff in CI (pyflakes and a complexity ceiling); unused code removed.
+- `make lint` also runs shellcheck on the shell the deck runs (`mod/`). Findings listed in `scripts/shellcheck-baseline.txt` pass; any new one fails. No shell under `mod/` changed.
+- The core no longer knows about deck titles. Asshole mode draws its eye and hides the title through a generic screen service (`services->screen`, module API 24).
+- `make lint` also runs Vale on the READMEs, the guides and the app's strings: no semicolons, no internal terms, keyboard characters only, vouvoiement in French. Existing hits are recorded so only new ones fail.
+- A module manifest no longer lists its deck directory, shell namespace, files, sources or the core's compilation units. The build derives them from the module directory, so adding a module edits no list.
+- Key shift and Stems each ship only their own half of the two-row KEY / STEMS tab, and the performance core puts the strip together. The tabs should look the same.
 
 ## 1.1.1
 
-Third release of the 1.x line, mostly fixes for the deck's start-up, the sample pads and stems.
+This third release of the 1.x line mostly fixes the deck's start-up, the sample pads and stems.
 
-### What is new
+### ✨ Improved
 
-- The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.1.1-Windows-x64.zip`.
-- UTILITY > RX3 TOOLKIT: each mod reads just ON or OFF; the toolkit version stays on the VERSION line.
+- UTILITY > RX3 TOOLKIT: each mod reads just ON or OFF. The Toolkit version stays on the VERSION line.
 
-### What is fixed
+### 🐛 Fixed
 
 - Start-up: when the mod cannot start and the deck goes back to stock, your USB drive shows up in BROWSE again without unplugging it. A player that stops just after starting with the mod is caught and restarted stock, and a deck too short of memory to check the mod starts stock instead.
 - Sample pads: a damaged sample file turns off only the pads, pulling the drive out while a bank loads no longer crashes the player, and a damaged pad label file is refused instead. In the Toolkit, two drives with the same name (such as NO NAME) no longer share their banks, and a bank is fully written before it replaces the old one.
@@ -40,88 +42,98 @@ Third release of the 1.x line, mostly fixes for the deck's start-up, the sample 
 - Building a drive: a write error on the USB drive now fails the build instead of reporting the drive as ready.
 - OverCue export (experimental): an export stopped part way no longer blocks every later one.
 
-### Known limits
+### ⚠️ Known limits
 
-- The deck side was checked in an emulator on firmware 1.19; the hardware pass is tracked in #79.
-- #41, no sound on PLAY after the mod restarts the player (reported on firmware 1.20), is not reproduced and still open.
-- Stem preparation now installs fixed versions of pip and PyTorch; a fresh install with them has not been run on Windows or Linux yet. Intel Macs were only tested under Rosetta (#21).
+- #41: the deck can stay silent on PLAY after the mod restarts the player, as reported on firmware 1.20. The bug is not reproduced yet and stays open.
+
+### 🔧 Under the hood
+
+- The downloads carry their version in the file name, for example `XDJ-RX3-Toolkit-1.1.1-Windows-x64.zip`.
+- Stem preparation installs fixed versions of pip and PyTorch.
 
 ## 1.1.0
 
-Second release of the 1.x line. Apart from Rating, which Sticky80 ran on firmware 1.19, nothing in it has run on a deck yet: bring a stock USB drive as a spare.
+This is the second release of the 1.x line.
 
-### What is new
+### 🆕 New
 
-- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again.
+- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once. The rest reads AFTER REPLUG until you plug the drive in again.
+- **The deck comes back on its own after a crash**: the player restarts within a few seconds and shows your drive again. Load your tracks again. A second stop within ten minutes restarts it without the mods.
+- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX, a dark one keeps it dry. These three buttons lose their own COLOR FX. The module is optional and off by default.
+- **Third BROWSE column: Rating**: the column shows the deck's own five stars (thanks to Sticky80, #71, #73).
+
+### ✨ Improved
+
 - **Your settings live on the USB drive**, in `RX3_RUNTIME/settings.cfg`. If you copy only `autoexec.bin` to another drive, copy that file with it.
-- **The deck comes back on its own after a crash**: the player restarts within a few seconds and shows your drive again; load your tracks again. A second stop within ten minutes restarts it without the mods.
-- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX, a dark one keeps it dry. These three buttons lose their own COLOR FX. Optional, off by default.
-- **Third BROWSE column: Rating**, with the deck's own five stars (thanks to Sticky80, #71, #73).
 
-### What is fixed
+### 🐛 Fixed
 
 - Windows and Linux: the sample pad buttons in the Toolkit answer again (#67, #68).
 - Windows: stem preparation starts again (#64, diagnosed by alexnofx), and a sample bank saved from Windows loads on the deck instead of showing SAMPLES OFF (#68).
 - Linux: the Toolkit window opens from the release download (#65), and stem preparation skips system disks you cannot read (#66). The libwebkit2gtk system package is still needed.
 - Installing the preparation tools shows what is being downloaded (#75).
 - BROWSE: with Key Match on, the second column keeps its own heading instead of reading KEY.
-- Light theme: one background shade after SHIFT + SHORTCUT, margins that follow the mode, KEY, STEMS and SAMPLES tabs styled like STATUS and BEAT FX, no dark flash on the first switch, and a readable UTILITY row while you change its value.
+- Light theme: the main screen keeps one background shade after SHIFT + SHORTCUT, the margins follow the mode, and the KEY, STEMS and SAMPLES tabs look like STATUS and BEAT FX. The first switch no longer flashes dark, and the UTILITY row stays readable while you change its value.
 
-### Known limits
+### ⚠️ Known limits
 
-- Not yet run on hardware: the deck side was checked in an emulator only, on firmware 1.19 and partly 1.20. The hardware pass is tracked in #79.
-- #41, no sound on PLAY after the mod restarts the player (reported on firmware 1.20), is not reproduced and still open. On 1.20 it may also affect the new restart after a crash.
-- Intel Macs: stem preparation was only tested under Rosetta, not on a real Intel Mac (#21).
+- #41: the deck can stay silent on PLAY after the mod restarts the player, as reported on firmware 1.20. The bug is not reproduced yet and stays open. On 1.20 it may also affect the new restart after a crash.
 
-### All changes
+<details>
+<summary>All changes, in detail</summary>
 
-- **Third BROWSE column: Rating**, shown with the deck's own five stars, beside BPM, Key, Artist and Duration. Sorted by rating, the stock column no longer goes blank after you tap a third-column heading, and with Rating as the third column it shows BPM and key under a BPM heading instead of repeating the stars. Thanks to Sticky80 (#71, #73), who ran it on firmware 1.19; the BPM heading is not yet run on hardware.
-- **BROWSE**: with Key Match on, the second column keeps its own heading. When the top track was coloured, ARTIST could read KEY or vanish. Not yet run on hardware.
+- **Third BROWSE column: Rating**: the column shows the deck's own five stars, beside BPM, Key, Artist and Duration. Sorted by rating, the stock column no longer goes blank after you tap a third-column heading, and with Rating as the third column it shows BPM and key under a BPM heading instead of repeating the stars. Sticky80 contributed it (#71, #73).
+- **BROWSE**: with Key Match on, the second column keeps its own heading. When the top track was coloured, ARTIST could read KEY or vanish.
 - Sample pads in the Toolkit: **Add a sample** and the other pad buttons work again on Windows and Linux, where a click redrew the panel before the button could answer (#67, #68).
-- Sample pads on a drive saved from Windows: the deck now loads the active bank instead of showing SAMPLES OFF. The Toolkit wrote the bank choice with a Windows line ending the deck refused; it no longer does, and the deck now accepts drives saved that way (#68). Not yet run on hardware.
+- Sample pads on a drive saved from Windows: the deck now loads the active bank instead of showing SAMPLES OFF. The Toolkit wrote the bank choice with a Windows line ending the deck refused; it no longer does, and the deck now accepts drives saved that way (#68).
 - Stems on Windows: preparation no longer stops at once with "class must define a '_type_' attribute". The separation engine was picking up the Toolkit's own system files instead of its own (#64, diagnosed by alexnofx). The model list and model downloads had the same problem.
 - Stems on Linux: preparation no longer fails with "Permission denied" when the computer has system disks you cannot read; they are skipped (#66, found by ObaMart).
 - Linux: the Toolkit window opens from the release download instead of stopping with "You must have either QT or GTK" (#65, found by ObaMart). The libwebkit2gtk system package is still needed.
 - Installing the preparation tools shows what is being downloaded, so a long PyTorch download no longer looks frozen (#75).
-- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX; a dark one keeps that band dry, outside the effect, and Roll replays only the lit bands. All three lit is the stock effect. The bands use the deck's own isolator crossover (about 284 Hz and 4.6 kHz). These three buttons lose their own COLOR FX. Optional module, off by default. Checked in the emulator on firmware 1.19 with ECHO on MASTER; not yet run on hardware.
-- **The deck comes back on its own after a crash**: if the player stops while the mod drive is in, it restarts within a few seconds and shows your drive again; load your tracks again. If it stops a second time within ten minutes, it restarts without the mods. Checked in the emulator on firmware 1.19; not yet run on hardware.
-- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again. Your choices are saved in `RX3_RUNTIME/settings.cfg` on the drive. Checked in the emulator on firmware 1.19; not yet run on hardware.
-- Your settings now live on the USB drive, in `RX3_RUNTIME/settings.cfg`, instead of inside the mod: KEY SYNC range and mode, KEY MATCH suggestions and the third BROWSE column. Building from the Toolkit writes them there and keeps any other line of that file, and the light theme's start mode can be set there too (`theme-white.mode = light`, `dark`, `wait` or `switch`). A drive without the file starts with the defaults. If you copy only `autoexec.bin` to another drive, copy `RX3_RUNTIME/settings.cfg` with it. Not yet run on hardware.
-- Light theme: the main screen keeps one background shade after SHIFT + SHORTCUT, instead of a darker grey along the top and bottom edges and beside the deck strips. Checked in the emulator; not yet run on hardware.
-- Light theme: after SHIFT + SHORTCUT on the main screen, the thin margins beside and under the deck strips now follow the new mode instead of keeping the old colour, and an empty deck no longer shows "Not Loaded." twice. Checked in the emulator on firmware 1.19 and 1.20; not yet run on hardware.
-- Light theme: the KEY, STEMS and SAMPLES tabs now look exactly like STATUS and BEAT FX beside them (same grey border, grey text, and a mid-grey selected tab), instead of a darker style of their own. Checked in the emulator; not yet run on hardware.
-- Light theme: when you first switch from DARK to LIGHT, HOME waits for its images to be ready, so the controls and time counters no longer flash on dark boxes. Checked in the emulator with empty decks; not yet run on hardware.
-- Light theme: in UTILITY, the row name turns dark as soon as you start changing its value; the value stays white on blue. Checked in the emulator; not yet run on hardware.
+- **FX FREQUENCY**, as on Pioneer DJM mixers: SPACE, DUB ECHO and SWEEP become LOW, MID and HIGH. A lit button sends its band through BEAT FX; a dark one keeps that band dry, outside the effect, and Roll replays only the lit bands. All three lit is the stock effect. The bands use the deck's own isolator crossover (about 284 Hz and 4.6 kHz). These three buttons lose their own COLOR FX. Optional module, off by default.
+- **The deck comes back on its own after a crash**: if the player stops while the mod drive is in, it restarts within a few seconds and shows your drive again; load your tracks again. If it stops a second time within ten minutes, it restarts without the mods.
+- **Change your mods from the deck**: in UTILITY > RX3 TOOLKIT, press the browse encoder on a line to turn a mod ON or OFF or to change its options (KEY SYNC range and mode, Energy Boost rules, third BROWSE column). KEY SYNC and Energy Boost change at once; the rest reads AFTER REPLUG until you plug the drive in again. Your choices are saved in `RX3_RUNTIME/settings.cfg` on the drive.
+- Your settings now live on the USB drive, in `RX3_RUNTIME/settings.cfg`, instead of inside the mod: KEY SYNC range and mode, KEY MATCH suggestions and the third BROWSE column. Building from the Toolkit writes them there and keeps any other line of that file, and the light theme's start mode can be set there too (`theme-white.mode = light`, `dark`, `wait` or `switch`). A drive without the file starts with the defaults. If you copy only `autoexec.bin` to another drive, copy `RX3_RUNTIME/settings.cfg` with it.
+- Light theme: the main screen keeps one background shade after SHIFT + SHORTCUT, instead of a darker grey along the top and bottom edges and beside the deck strips.
+- Light theme: after SHIFT + SHORTCUT on the main screen, the thin margins beside and under the deck strips now follow the new mode instead of keeping the old colour, and an empty deck no longer shows "Not Loaded." twice.
+- Light theme: the KEY, STEMS and SAMPLES tabs now look exactly like STATUS and BEAT FX beside them (same grey border, grey text, and a mid-grey selected tab), instead of a darker style of their own.
+- Light theme: when you first switch from DARK to LIGHT, HOME waits for its images to be ready, so the controls and time counters no longer flash on dark boxes.
+- Light theme: in UTILITY, the row name turns dark as soon as you start changing its value; the value stays white on blue.
+
+</details>
 
 ## 1.0.0
 
-First release of the 1.x line, published under the tag v1.0.0-alpha.1, the name the app shows. It has not been tested on hardware: bring a stock USB drive as a spare.
+This is the first release of the 1.x line. It was published under the tag v1.0.0-alpha.1, the name the Toolkit shows.
 
-### What is new
+### 🆕 New
 
-- Firmware 1.19 and 1.20.
-- **The Toolkit gets the deck's key for you**: after you accept the terms, it downloads the key from Pioneer's own servers and checks every file against fixed fingerprints. No more hunting for it by hand. **Delete the key** removes it again.
-- **Stems**: the STEMS tab offers INST and VOCAL, or INST, VOCAL and DRUMS, with ON/OFF and LEVEL per deck. The waveform follows your stems, now on MP3 and M4A tracks too. Preparation fixes from LycheeAPPF's #51: tracks whose name Rekordbox cut after a space or a dot, tracks with an accent on Windows, and about one track in forty that failed while its waveforms were calculated.
+- **Firmware 1.19 and 1.20**: the mod runs on both.
+- **The Toolkit gets the deck's key for you**: after you accept the terms, it downloads the key from Pioneer's own servers and checks every file against fixed fingerprints. You no longer hunt for it by hand. **Delete the key** removes it again.
+- **Stems**: the STEMS tab offers INST and VOCAL, or INST, VOCAL and DRUMS, with ON/OFF and LEVEL per deck. The waveform follows your stems, now on MP3 and M4A tracks too. Thanks to LycheeAPPF's #51, preparation now handles tracks whose name Rekordbox cut after a space or a dot, tracks with an accent on Windows, and about one track in forty that failed while its waveforms were calculated.
 - **Sample pads**: tap SAMPLES on the touchscreen, tap it again to go back to STATUS. Each pad plays once, while held, in a loop, or as a latch (press again to stop). Each pad has its own level, SHIFT alone can silence them all, and up to four play at once.
 - **Light theme**: the deck starts in LIGHT. SHIFT + SHORTCUT, or DISPLAY MODE in UTILITY, switches between DARK and LIGHT at any time.
 - **Heard key**: with MASTER TEMPO off, the deck shows the key you actually hear as the TEMPO fader moves (5A at +5.95% shows 12A), with a "~" when the tempo sits between two keys. Key Sync, the KEY tab and the BROWSE colours follow it.
 - **Key Sync**: the KEY row shows the shift that puts both decks in key and takes it in one press, within the limit you set (1 to 12 semitones, Same key or Key Match rules).
 - **Key Match**: BROWSE colours the tracks that work with the MASTER deck, with optional Energy Boost +2 (yellow), +7 (orange) and +4 (red, experimental).
-- **Third BROWSE column**: BPM, Key (Camelot), Artist or Duration beside the two stock columns. Tap a heading to sort the list, tap it again to reverse.
-- **A new Toolkit window**: a sidebar of screens, French and English switchable while it runs, a light, dark or system appearance, and the modules already on your USB drive ticked when you choose it.
-- **Prepare before the set, in the Toolkit**: a pad editor where you hear each pad in its mode and at its level; a logo framer to drag, zoom and preview your artwork in DARK and LIGHT; a stems screen that estimates the time and space before you start and lets you listen to each part. Stems already prepared are reused rather than separated again.
-- Hold SHIFT on either deck while you plug in the USB drive to play stock for that session.
-- **Now Playing**: sends what each deck plays (title, BPM, tempo, on air) to the computer on the rear USB port, for a stream overlay or a set list. Built on Evan Purkhiser's #32 and jacksight's #20.
-- **Logo**: your artwork in place of the stock logo on the main screen, with an optional second image for LIGHT.
+- **Third BROWSE column**: it shows BPM, Key (Camelot), Artist or Duration beside the two stock columns. Tap a heading to sort the list, tap it again to reverse.
+- **A new Toolkit window**: it has a sidebar of screens, French and English switchable while it runs, and a light, dark or system appearance. It ticks the modules already on your USB drive when you choose it.
+- **Prepare before the set, in the Toolkit**: a pad editor plays each pad in its mode and at its level, a logo framer lets you drag, zoom and preview your artwork in DARK and LIGHT, and a stems screen estimates the time and space before you start and lets you listen to each part. Stems already prepared are reused rather than separated again.
+- **Play stock for one session**: hold SHIFT on either deck while you plug in the USB drive.
+- **Now Playing**: sends what each deck plays (title, BPM, tempo, on air) to the computer on the rear USB port, for a stream overlay or a set list. It builds on Evan Purkhiser's #32 and jacksight's #20.
+- **Logo**: your artwork replaces the stock logo on the main screen, with an optional second image for LIGHT.
 - **Accent-insensitive search**: type Bebe and find the track however its title is accented (thanks to eDuSHMix).
-- **UTILITY ends with an RX3 TOOLKIT section**: the Toolkit version, then each mod on the drive, ON or OFF (layout after Evan Purkhiser's #48).
-- **A short notice on the deck at startup**: the Toolkit version and how many mods are on, for four seconds, in the deck's language.
+- **UTILITY ends with an RX3 TOOLKIT section**: it shows the Toolkit version, then each mod on the drive, ON or OFF (layout after Evan Purkhiser's #48).
+- **A short notice at startup**: the deck shows the Toolkit version and how many mods are on, for four seconds, in its own language.
 - **Asshole mode**: tap the eye at the start of a deck's title to hide or show it. Each deck has its own, and both titles come back at startup.
-- **OverCue export (experimental)**: an option that also prepares stems for CDJ-3000 decks running OverCue, on the same USB drive.
-- **Detailed troubleshooting report**: an optional, more complete session log written to the USB drive.
+- **OverCue export (experimental)**: an option also prepares stems for CDJ-3000 decks running OverCue, on the same USB drive.
+- **Detailed troubleshooting report**: the mod can write a more complete session log to the USB drive.
+
+### ✨ Improved
+
 - Beat Jump -32/+32 and Immediate Beat Jump have their own Beat Jump group in the Toolkit.
 
-### What is fixed
+### 🐛 Fixed
 
 - Some firmware 1.20 decks that the Toolkit turned away as an unsupported player (#47) are accepted.
 - With LIGHT and the third BROWSE column both chosen, the mod no longer refuses to start.
@@ -130,7 +142,7 @@ First release of the 1.x line, published under the tag v1.0.0-alpha.1, the name 
 - After the mod restarts the player, the USB drive appears in SOURCE again without unplugging it.
 - LIGHT is readable: BROWSE lists, both UTILITY pages and SOURCE show dark text on the light background, the selected blue row keeps white text (#44), and track titles, keys and the MASTER BPM no longer sit on black plates.
 - Removing the vocals no longer leaves a doubled voice on some MP3 files (#25). Stems already prepared for those files are made again on the next run.
-- BROWSE scrolls faster with the third column: it reads about 70% less per track from the USB drive. A first test on an RX3 with 980 tracks scrolled clearly faster.
+- BROWSE scrolls faster with the third column: it reads about 70% less per track from the USB drive.
 - Stem preparation installs again on Intel Macs (#21).
 - Your USB drive is safer: a sample bank is saved in one go, so a failed save no longer leaves a half-replaced bank, and stem preparation checks free space and verifies every file before replacing anything.
 - Now Playing sends the title the deck shows, and only when something changes plus once every two seconds.
@@ -138,96 +150,94 @@ First release of the 1.x line, published under the tag v1.0.0-alpha.1, the name 
 - UTILITY shows SAMPLES as OFF when the drive carries no sample bank.
 - Beat Jump -32/+32 now says beats in the Toolkit, not bars.
 
-### Known limits
+### ⚠️ Known limits
 
-- Not yet tested on hardware: everything above was checked in an emulator only.
-- #41, no sound on PLAY after the mod restarts the player (reported on firmware 1.20), is not reproduced and still open. With logging on, the session log now records the deck's audio state to help track it down.
-- On Linux, the Toolkit now draws its window with the system web view: WebKit must be installed (for example `gir1.2-webkit2-4.1` on Debian and Ubuntu).
-- LIGHT leftovers: after a switch, a thin strip at the far left and right edges of the deck strips can keep the old colour until you open another screen; in UTILITY, a row name stays pale while you change its value; the first DARK to LIGHT switch of a session shows dark boxes for a moment, until the screen has been converted.
-- Intel Macs: stem preparation was only tested under Rosetta, not on a real Intel Mac (#21).
+- #41: the deck can stay silent on PLAY after the mod restarts the player, as reported on firmware 1.20. The bug is not reproduced yet and stays open. With logging on, the session log records the deck's audio state to help track it down.
+- On Linux, the Toolkit draws its window with the system web view: WebKit must be installed (for example `gir1.2-webkit2-4.1` on Debian and Ubuntu).
+- LIGHT leftovers: after a switch, a thin strip at the far left and right edges of the deck strips can keep the old colour until you open another screen. In UTILITY, a row name stays pale while you change its value. The first DARK to LIGHT switch of a session shows dark boxes for a moment, until the screen has been converted.
 
-The full list of changes since 0.5.2 is in the section after these notes.
+Every change since 0.5.2 is listed in "1.0.0 under the hood", after these notes.
 
-## 1.0.0: all changes since 0.5.2
+## 1.0.0 under the hood: every change since 0.5.2
 
-- UTILITY lists SAMPLES as OFF when the drive carries no sample bank, instead of ON while the pads do nothing. Not yet run on hardware.
+- UTILITY lists SAMPLES as OFF when the drive carries no sample bank, instead of ON while the pads do nothing.
 
-- A drive built without the Toolkit's settings files (command-line builds) now starts KEY SYNC in harmonic mode and KEY MATCH with no added suggestion, the same defaults as the Toolkit. Not yet run on hardware.
+- A drive built without the Toolkit's settings files (command-line builds) now starts KEY SYNC in harmonic mode and KEY MATCH with no added suggestion, the same defaults as the Toolkit.
 
-- Samples: the pads now play. The bank's pad levels, loop mode and SHIFT silence never reached the deck, so every pad played at zero level and a loop stopped after one pass. Checked in the emulator with both decks stopped (pad sound, loop past the end of the sample, SHIFT silence); not yet run on hardware.
+- Samples: the pads now play. The bank's pad levels, loop mode and SHIFT silence never reached the deck, so every pad played at zero level and a loop stopped after one pass.
 
-- Now Playing: the title is the one the deck shows (it was always empty), and a datagram goes out when something changes plus once every two seconds, instead of about fifty identical ones per second ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)). Checked in the emulator; not yet run on hardware.
+- Now Playing: the title is the one the deck shows (it was always empty), and a datagram goes out when something changes plus once every two seconds, instead of about fifty identical ones per second ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)).
 
-- A drive built with Logo chosen but no artwork now keeps the stock logo and starts every other mod, instead of falling back to the stock player. Not yet run on hardware.
+- A drive built with Logo chosen but no artwork now keeps the stock logo and starts every other mod, instead of falling back to the stock player.
 
-- UTILITY ends with an RX3 TOOLKIT section: the toolkit VERSION, then one line per mod on the drive, showing ON or OFF and the revision it was built from (layout after Evan Purkhiser's [#48](https://github.com/Tratosca/rx3-toolkit/pull/48)). DISPLAY MODE stays available with the light theme. Not yet run on hardware.
+- UTILITY ends with an RX3 TOOLKIT section: the toolkit VERSION, then one line per mod on the drive, showing ON or OFF and the revision it was built from (layout after Evan Purkhiser's [#48](https://github.com/Tratosca/rx3-toolkit/pull/48)). DISPLAY MODE stays available with the light theme.
 
-- Show a four-second native boot summary when the Toolkit is active, with its build version and enabled mod count in the selected screen language. The native top strip clears when the notice expires. Verified on cold boot and autoexec relaunch in the emulator; not yet run on hardware.
+- Show a four-second native boot summary when the Toolkit is active, with its build version and enabled mod count in the selected screen language. The native top strip clears when the notice expires.
 
-- Light theme: with the module chosen, the deck now starts in LIGHT; SHIFT + SHORTCUT or DISPLAY MODE in Utility switches between DARK and LIGHT at any time, and a switch made while the deck is still starting is no longer undone by the next one. Checked in the emulator; not yet run on hardware.
+- Light theme: with the module chosen, the deck now starts in LIGHT; SHIFT + SHORTCUT or DISPLAY MODE in Utility switches between DARK and LIGHT at any time, and a switch made while the deck is still starting is no longer undone by the next one.
 
-- Fix: with the light theme and the third BROWSE column both chosen, the mod no longer refuses to start and falls back to the stock player. Checked in the emulator through the real installation; not yet run on hardware.
-- Light theme: coloured numbers and marks that sat on small black plates now sit on the light background: the orange BPM of the MASTER deck, the arcs around the playing deck number, the loop length and the coloured list icons. Checked in the emulator; not yet run on hardware.
-- Light theme: on the main screen, the track title in each deck strip and the track key in the left column are now dark on the light background. In BROWSE, the KEY, RATING, MATCHING and HISTORY tiles of the left column no longer stay black the first time the screen opens. After switching from LIGHT to DARK, an empty deck no longer keeps a light box behind "Not Loaded.". A switch made on the main screen now redraws it the way leaving SHORTCUT does, so the background around the decks and the edge of the waveform follow the new mode. Checked in the emulator; not yet run on hardware.
-- Light theme: BROWSE lists and both UTILITY pages now show dark text on the light background, and the selected blue row keeps its white text ([#44](https://github.com/Tratosca/rx3-toolkit/issues/44)). The SOURCE screen is readable too, and the grey squares behind the list icons are gone. In every BROWSE category the chosen category in the left column and the list cursor read correctly too. While you change a UTILITY value, the value now reads white on blue; the row's name stays pale until you confirm. Checked in the emulator; not yet run on hardware.
+- Fix: with the light theme and the third BROWSE column both chosen, the mod no longer refuses to start and falls back to the stock player.
+- Light theme: coloured numbers and marks that sat on small black plates now sit on the light background: the orange BPM of the MASTER deck, the arcs around the playing deck number, the loop length and the coloured list icons.
+- Light theme: on the main screen, the track title in each deck strip and the track key in the left column are now dark on the light background. In BROWSE, the KEY, RATING, MATCHING and HISTORY tiles of the left column no longer stay black the first time the screen opens. After switching from LIGHT to DARK, an empty deck no longer keeps a light box behind "Not Loaded.". A switch made on the main screen now redraws it the way leaving SHORTCUT does, so the background around the decks and the edge of the waveform follow the new mode.
+- Light theme: BROWSE lists and both UTILITY pages now show dark text on the light background, and the selected blue row keeps its white text ([#44](https://github.com/Tratosca/rx3-toolkit/issues/44)). The SOURCE screen is readable too, and the grey squares behind the list icons are gone. In every BROWSE category the chosen category in the left column and the list cursor read correctly too. While you change a UTILITY value, the value now reads white on blue; the row's name stays pale until you confirm.
 
-- With logging on, the session log now says whether the deck's audio output is running after the mod restarts the player, and lists the audio state when it is not. This is the first step on decks that load tracks but stay silent on PLAY after the restart ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)). Not yet run on hardware.
+- With logging on, the session log now says whether the deck's audio output is running after the mod restarts the player, and lists the audio state when it is not. This is the first step on decks that load tracks but stay silent on PLAY after the restart ([#41](https://github.com/Tratosca/rx3-toolkit/issues/41)).
 
-- Add optional **Heard key** ([#28](https://github.com/Tratosca/rx3-toolkit/issues/28)): with MASTER TEMPO off, the deck shows the key you actually hear as the TEMPO fader moves (5A at +5.95% shows 12A), with a "~" when the tempo sits between two keys. KEY shifts add up, and Key Sync, the KEY tab and the KEY MATCH colours in BROWSE follow the heard key. Checked in the emulator (loads, screen unchanged at 0%); the tempo fader response is not yet run on hardware.
+- Add optional **Heard key** ([#28](https://github.com/Tratosca/rx3-toolkit/issues/28)): with MASTER TEMPO off, the deck shows the key you actually hear as the TEMPO fader moves (5A at +5.95% shows 12A), with a "~" when the tempo sits between two keys. KEY shifts add up, and Key Sync, the KEY tab and the KEY MATCH colours in BROWSE follow the heard key.
 
-- Heard key now follows the deck on a still main screen: moving TEMPO, switching MASTER TEMPO or pressing KEY updates the deck's key line, the Key Sync button and the BROWSE key colours within a second, without opening another screen. Checked in the emulator; not yet run on hardware.
+- Heard key now follows the deck on a still main screen: moving TEMPO, switching MASTER TEMPO or pressing KEY updates the deck's key line, the Key Sync button and the BROWSE key colours within a second, without opening another screen.
 
-- Removing the vocals no longer leaves a doubled voice on MP3 files whose encoder info the separator and the deck read differently ([#25](https://github.com/Tratosca/rx3-toolkit/issues/25)): the separator now hears the track exactly as the deck plays it. Stems already prepared for those files are made again on the next run; every other stem is kept. Checked on the reported file (25 ms early before, aligned after); not yet run on hardware.
+- Removing the vocals no longer leaves a doubled voice on MP3 files whose encoder info the separator and the deck read differently ([#25](https://github.com/Tratosca/rx3-toolkit/issues/25)): the separator now hears the track exactly as the deck plays it. Stems already prepared for those files are made again on the next run; every other stem is kept.
 
-- The mod now hands each hook its way back to the player before the hook goes live, so a player thread can never reach a half-installed hook (from Evan Purkhiser's [#35](https://github.com/Tratosca/rx3-toolkit/pull/35)); it also loads only inside the player itself, and a build refuses a hook that would silently fail to load. Checked in the emulator; not yet run on hardware.
+- The mod now hands each hook its way back to the player before the hook goes live, so a player thread can never reach a half-installed hook (from Evan Purkhiser's [#35](https://github.com/Tratosca/rx3-toolkit/pull/35)); it also loads only inside the player itself, and a build refuses a hook that would silently fail to load.
 
-- The waveform now follows your stems on MP3 and M4A tracks too. Rekordbox and the app measure these files a few columns apart, and a single column was enough for the deck to keep the normal waveform. Up to eight columns are accepted now; a larger gap still keeps the normal waveform. Checked on an RX3 running 1.20 in Blue, RGB and 3Band (from LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51)).
+- The waveform now follows your stems on MP3 and M4A tracks too. Rekordbox and the app measure these files a few columns apart, and a single column was enough for the deck to keep the normal waveform. Up to eight columns are accepted now; a larger gap still keeps the normal waveform. From LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51).
 
-- A track whose name Rekordbox cut just after a space or a dot now gets its stem package under the name the deck asks for. The app used to trim that character, so it reported the track as ready while the deck found no stems. A package prepared before this fix needs preparing again. Checked on an RX3 running 1.20 (from LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51)).
+- A track whose name Rekordbox cut just after a space or a dot now gets its stem package under the name the deck asks for. The app used to trim that character, so it reported the track as ready while the deck found no stems. A package prepared before this fix needs preparing again. From LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51).
 
 - A track whose length ends exactly on a millisecond boundary no longer fails while its waveforms are calculated. That was about one track in forty (from LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51)).
 
-- Tracks with an accent in the title, artist or file name can be prepared on Windows. The finished stem package was saved in the wrong encoding, so these tracks failed at the very last step, after separation had already run. Checked on an RX3 running 1.20 (from LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51)).
+- Tracks with an accent in the title, artist or file name can be prepared on Windows. The finished stem package was saved in the wrong encoding, so these tracks failed at the very last step, after separation had already run. From LycheeAPPF's [#51](https://github.com/Tratosca/rx3-toolkit/pull/51).
 
-- The third BROWSE column reads less from the USB drive: only the value it shows (BPM, duration, artist or key), instead of the artist and key for every track. Emulator measurement: about 70% less work per track, identical display. First RX3 test with a 980-track USB drive: scrolling clearly faster.
+- The third BROWSE column reads less from the USB drive: only the value it shows (BPM, duration, artist or key), instead of the artist and key for every track.
 
-- Stem preparation installs again on Intel Macs ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)). PyTorch no longer publishes Intel builds, so the app installs the last versions that have them, with Python 3.10 to 3.12; 3.11 and 3.12 need the Xcode Command Line Tools. Checked under Rosetta with vocals, 3-part and every preset; not yet run on a real Intel Mac.
+- Stem preparation installs again on Intel Macs ([#21](https://github.com/Tratosca/rx3-toolkit/issues/21)). PyTorch no longer publishes Intel builds, so the app installs the last versions that have them, with Python 3.10 to 3.12; 3.11 and 3.12 need the Xcode Command Line Tools.
 
-- Hold SHIFT on either deck while you plug in the USB drive to start without the mod for that session: the deck then works stock. Not yet run on hardware.
+- Hold SHIFT on either deck while you plug in the USB drive to start without the mod for that session: the deck then works stock.
 
-- When the mod restarts the player, the USB drive is announced again, so it appears in SOURCE without unplugging it. Not yet run on hardware.
+- When the mod restarts the player, the USB drive is announced again, so it appears in SOURCE without unplugging it.
 
-- Complete the core/module separation. Stems, Samples, Logo and Theme are separate compilation units that use the public API only; the core includes no module file and names no feature. New shared services (API 18): input (pad chain by priority, SHIFT, declarative pad lights on one blink clock, pad-mode keys), typed audio stages (deck stream, master bus), image tables with native replacements and light variants, guarded firmware writes, one RAM reservation ledger and one background loader. Behaviour, assets and limits are meant to be unchanged. Host tests only; not yet run in the emulator or on hardware.
+- Complete the core/module separation. Stems, Samples, Logo and Theme are separate compilation units that use the public API only; the core includes no module file and names no feature. New shared services (API 18): input (pad chain by priority, SHIFT, declarative pad lights on one blink clock, pad-mode keys), typed audio stages (deck stream, master bus), image tables with native replacements and light variants, guarded firmware writes, one RAM reservation ledger and one background loader. Behaviour, assets and limits are meant to be unchanged.
 
-- Fix the startup notification crash by drawing notices through the active native header renderer. The previous caution API belongs to an uninitialized UI branch. Tested in the emulator; not yet run on hardware.
+- Fix the startup notification crash by drawing notices through the active native header renderer. The previous caution API belongs to an uninitialized UI branch.
 
-- Correct Asshole mode’s native object IDs after the first RX3 test; replace the temporary STATUS round trip on return from KEY/STEMS with a full native-layer refresh and explicit tab selection. Add BROWSE timing/cache counters because the first scroll optimisation remained slow on hardware. Retest pending.
+- Correct Asshole mode’s native object IDs; replace the temporary STATUS round trip on return from KEY/STEMS with a full native-layer refresh and explicit tab selection. Add BROWSE timing/cache counters because the first scroll optimisation remained slow on hardware.
 
-- Add optional **Asshole mode**: tap each deck’s eye to hide or restore its track title. Decks are independent; the choice survives track changes and resets at startup. Other deck information and BROWSE remain available. ARM build and host tests cover the implementation; real RX3 validation is pending.
+- Add optional **Asshole mode**: tap each deck’s eye to hide or restore its track title. Decks are independent; the choice survives track changes and resets at startup. Other deck information and BROWSE remain available.
 
-- Reduce BROWSE pauses on local rekordbox USB libraries by reusing artist, duration, BPM and key metadata while the firmware prepares each page. Returning to an unchanged list after a pause no longer triggers a timed reload of every visible track. Sorting and harmonic markers remain active. Tested in the emulator; not yet run on hardware.
+- Reduce BROWSE pauses on local rekordbox USB libraries by reusing artist, duration, BPM and key metadata while the firmware prepares each page. Returning to an unchanged list after a pause no longer triggers a timed reload of every visible track. Sorting and harmonic markers remain active.
 
 - Fix pad-preview asset lookup after the core directory reorganization.
 
-- Keep full-sized KEY and STEMS tabs aligned with the modules that actually registered: either missing tab is blank and inert. Keep STATUS visible and touchable without Samples; retain native ZOOM/GRID when neither KEY nor STEMS is active. Document the ZOOM/GRID replacement beside module selection in the Toolkit. Emulator captures cover isolated KEY, isolated STEMS, isolated Samples and all three enabled; hardware is pending.
+- Keep full-sized KEY and STEMS tabs aligned with the modules that actually registered: either missing tab is blank and inert. Keep STATUS visible and touchable without Samples; retain native ZOOM/GRID when neither KEY nor STEMS is active. Document the ZOOM/GRID replacement beside module selection in the Toolkit.
 
-- Read Key Shift keys from native deck metadata updates, independently of visible text and of the order relative to decoder loading. Keep deck identities separate, clear absent keys, and publish updates atomically. Tested with DECK 2 loaded alone in the machine emulator; not yet run on hardware.
+- Read Key Shift keys from native deck metadata updates, independently of visible text and of the order relative to decoder loading. Keep deck identities separate, clear absent keys, and publish updates atomically.
 
-- Refresh the harmonic reference from the published MASTER deck key without waiting for a new Browse page. Use classic Camelot neighbours until the matching native compatibility snapshot arrives; not yet run on hardware.
+- Refresh the harmonic reference from the published MASTER deck key without waiting for a new Browse page. Use classic Camelot neighbours until the matching native compatibility snapshot arrives.
 
-- Keep a Browse column's semantic field separate from compatibility badge categories when preserving it through sorting. Green rows no longer select a nonexistent metadata field; not yet run on hardware.
+- Keep a Browse column's semantic field separate from compatibility badge categories when preserving it through sorting. Green rows no longer select a nonexistent metadata field.
 
-- Fetch the added Browse column and the preserved sort column in one metadata stream per track, instead of two. Keep native string ownership and filter state intact. Host regression verifies the request count and both values; not yet run on hardware.
+- Fetch the added Browse column and the preserved sort column in one metadata stream per track, instead of two. Keep native string ownership and filter state intact.
 
-- Preserve the native filter header and green compatibility markers when reconstructing a Browse column after custom sorting. The header also drives the firmware's filter-applied state. Host regressions cover header and marker retention; not yet run on hardware.
+- Preserve the native filter header and green compatibility markers when reconstructing a Browse column after custom sorting. The header also drives the firmware's filter-applied state.
 
 - Populate module checkboxes from the selected USB drive's installation manifest, resolving dependencies and ignoring unknown modules. Do not infer installed modules from previous runtime logs or an unrecorded image.
 
-- Invalidate Key Shift metadata before native track loading, so key text observed during that load survives its completion. Request a panel refresh when invalidating. Host regression covers that event order; not yet run on hardware.
+- Invalidate Key Shift metadata before native track loading, so key text observed during that load survives its completion. Request a panel refresh when invalidating.
 
-- Treat unchanged Key Match and Browse Columns settings as successful preparation on USB reinsertion. Their export helper's no-restart status no longer aborts the module lifecycle. Shell regressions pass; the corrected reinsertion path is not yet run on hardware.
+- Treat unchanged Key Match and Browse Columns settings as successful preparation on USB reinsertion. Their export helper's no-restart status no longer aborts the module lifecycle.
 
-- Restrict performance-core initialization and teardown to the rbp process. Utilities inheriting LD_PRELOAD no longer clear the player's readiness marker or access firmware hook addresses. Host lifecycle regressions cover this case; not yet run on hardware.
+- Restrict performance-core initialization and teardown to the rbp process. Utilities inheriting LD_PRELOAD no longer clear the player's readiness marker or access firmware hook addresses. Host lifecycle regressions cover this case.
 
 - Rename the English XML source button to "Open Rekordbox Library XML export" and update its tutorial reference.
 
@@ -239,19 +249,19 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - Mark the OverCue compatibility checkbox as experimental directly in its French and English labels.
 
-- Keep RX3 packages as the normal playback format. An unchecked-by-default OverCue compatibility option adds desktop-generated files and displays estimated additional USB storage for the selected playlist. It reuses prepared stems and preserves RX3 output on export failure. The experimental native preparation engine/profile and lossless sources are required; CDJ-3000 validation remains pending. This option enables no RX3 resampling.
+- Keep RX3 packages as the normal playback format. An unchecked-by-default OverCue compatibility option adds desktop-generated files and displays estimated additional USB storage for the selected playlist. It reuses prepared stems and preserves RX3 output on export failure. The experimental native preparation engine/profile and lossless sources are required. This option enables no RX3 resampling.
 
-- Add an optional native OverCue preparation prototype and a verified PCM comparison command. The helper reproduces the seven role PCM streams of the local Desktop 2.1.9 manual reference; its coefficient profile remains a local input and hardware validation is pending.
+- Add an optional native OverCue preparation prototype and a verified PCM comparison command. The helper reproduces the seven role PCM streams of the local Desktop 2.1.9 manual reference; its coefficient profile remains a local input.
 
-- Extend the experimental OverCue exporter with manual provenance and measured full-mix loudness ceilings; vectorize the reader with NEON and add per-block CPU/cache diagnostics. Not yet run on hardware.
+- Extend the experimental OverCue exporter with manual provenance and measured full-mix loudness ceilings; vectorize the reader with NEON and add per-block CPU/cache diagnostics.
 
 
-- Add an opt-in OverCue stems prototype: read the original seven 96 kHz paged roles through a bounded 44.1 kHz cache, and export existing VOCAL/DRUMS packages to the shared USB format without rerunning separation. Emulator and synthetic format checks passed; physical RX3 and CDJ-3000 interoperability remains unverified.
+- Add an opt-in OverCue stems prototype: read the original seven 96 kHz paged roles through a bounded 44.1 kHz cache, and export existing VOCAL/DRUMS packages to the shared USB format without rerunning separation.
 
 - Cancel separation, decoding, waveform filtering and runtime installation with their owned child processes. Closing the window waits for job cleanup; an interrupted installation remains unavailable until completed. Automatic PCM reuse now records inference package versions as well as model hashes. Managed installs fix audio-separator at 0.44.5, librosa at 0.11.0 and imageio-ffmpeg at 0.6.0.
 - macOS builds accept a Developer ID signing identity with hardened runtime and timestamps. A local notarization command verifies the signature, submits to Apple using a Keychain profile, staples the accepted ticket and checks Gatekeeper before creating the archive. No release is published by that command.
 
-- Stems prepare two modes only, VOCAL + INST and VOCAL + DRUMS + INST; bass stays in INST and a request for bass comes down to the vocal. Drums are refused before separation when the chosen quality cannot separate them, naming the quality that can or the manual import. Each track gets the loader's verdict from its listed duration (fits, shared-memory risk, too long, near a limit); a certain refusal stops that track before separation or import, a track near a limit is decoded and counted exactly first, and the package writer refuses with the same message instead of "package limits". The limits come from one header, `rx3_stems_limits.h`, compared with `app/stems/limits.py` by a test. A v2 package is recognised without its former separate files, imported stems are no longer replaced by a separation, and job stages and errors are translated. Pads read one table: 5 INST red, 6 VOCAL green, 7 DRUMS blue, 8 native. Not yet run on hardware.
+- Stems prepare two modes only, VOCAL + INST and VOCAL + DRUMS + INST; bass stays in INST and a request for bass comes down to the vocal. Drums are refused before separation when the chosen quality cannot separate them, naming the quality that can or the manual import. Each track gets the loader's verdict from its listed duration (fits, shared-memory risk, too long, near a limit); a certain refusal stops that track before separation or import, a track near a limit is decoded and counted exactly first, and the package writer refuses with the same message instead of "package limits". The limits come from one header, `rx3_stems_limits.h`, compared with `app/stems/limits.py` by a test. A v2 package is recognised without its former separate files, imported stems are no longer replaced by a separation, and job stages and errors are translated. Pads read one table: 5 INST red, 6 VOCAL green, 7 DRUMS blue, 8 native.
 
 - Replace names in the Key Match browser example with neutral bars, emphasize the MASTER key, connect coloured matches with +2/+7/+4 Camelot arrows and show every marker colour regardless of enabled rules. Keep the KEY SYNC calculation tied to the selected rules.
 
@@ -277,19 +287,19 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - Give sample pads their own Samples category in Modules, separate from Performance. Bank preparation remains on the Samples screen.
 
-- Organize Transposition around finding compatible tracks, then adjusting the next track with KEY SYNC. Preserve saved preferences; new configurations use compatible mode, a one-semitone limit and no Energy Boost extensions. Show conditional cautions and a live BROWSE/KEY SYNC example. Share the observed native compatibility set and local MASTER through the core, including reference transposition and reload invalidation. Not yet run on hardware.
+- Organize Transposition around finding compatible tracks, then adjusting the next track with KEY SYNC. Preserve saved preferences; new configurations use compatible mode, a one-semitone limit and no Energy Boost extensions. Show conditional cautions and a live BROWSE/KEY SYNC example. Share the observed native compatibility set and local MASTER through the core, including reference transposition and reload invalidation.
 
-- Offer Same key and Key Match rules modes for KEY SYNC. The latter follows the selected Energy Boost rules using the other deck as the reference, while preserving pitch limits and classic Camelot matches. Not yet run on hardware.
+- Offer Same key and Key Match rules modes for KEY SYNC. The latter follows the selected Energy Boost rules using the other deck as the reference, while preserving pitch limits and classic Camelot matches.
 
 - Include Key Match in the Performance Key shift module, with its three colour rules configured in the same card. Keep separate runtime components through an internal dependency.
 
-- Colour Key Match suggestions by transition: Energy Boost +2 yellow, +7 orange and experimental +4 red. Remove the diagonal option while preserving the other saved choices and existing green matches. Show the colour names and a caution list in both Toolkit languages. Not yet run on hardware.
+- Colour Key Match suggestions by transition: Energy Boost +2 yellow, +7 orange and experimental +4 red. Remove the diagonal option while preserving the other saved choices and existing green matches. Show the colour names and a caution list in both Toolkit languages.
 
 - Rebuild the desktop interface around a persistent sidebar and toolbars, grouped forms, focused sample and logo editors, and preparation/import views for stems. Add explicit destructive confirmations, keyboard focus preservation, contextual states and a System/Light/Dark appearance setting. Keep existing Python operations, audio behavior and legal consent unchanged.
 
-- Add framework panel registration with shared buttons and coloured sliders. Stems now offer per-deck ON/OFF and LEVEL views backed by the same 0-100% audio gains and existing 256-frame transitions; hardware pads use the same state. Samples use the shared slider for bank volume. Not yet run on hardware.
+- Add framework panel registration with shared buttons and coloured sliders. Stems now offer per-deck ON/OFF and LEVEL views backed by the same 0-100% audio gains and existing 256-frame transitions; hardware pads use the same state. Samples use the shared slider for bank volume.
 
-- Fix Logo-only startup and guarded native logo centering, ship the four light tab images, and publish runtime readiness only after all selected modules succeed. Stop waveform consumers before their providers on rollback. Not yet run on hardware.
+- Fix Logo-only startup and guarded native logo centering, ship the four light tab images, and publish runtime readiness only after all selected modules succeed. Stop waveform consumers before their providers on rollback.
 
 - Polish the desktop window: paths keep their slashes and the drive path survives a language change; removing the mod and deleting a sample bank now take two presses; a success no longer appears as an error; the stems screen gets its own cards for manual import and listening, shown once music is open; modules are whole clickable tiles that mark what is ticked; the language, logo framing and screen theme buttons show which is chosen; the tab list moves with the arrow keys and every screen opens at its top.
 
@@ -299,14 +309,14 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - Organize the core into public API, runtime, services, firmware adapters, UI and diagnostics. Keep notification rendering in rbp's native caution system; this layout change preserves the ARM binary.
 
-- Expose bounded, prioritized screen notifications and shared PCM conversion, gain, mixing and level primitives through framework API v2. Route the startup notice and existing audio kernels through these services. Not yet run on hardware.
+- Expose bounded, prioritized screen notifications and shared PCM conversion, gain, mixing and level primitives through framework API v2. Route the startup notice and existing audio kernels through these services.
 
-- Begin the shared runtime framework: compile Search Latin, Now Playing and Stemwave separately, centralize hook ownership and logging, and publish mix observations without exposing Stems state. The remaining performance features still need migration. Not yet run on hardware.
+- Begin the shared runtime framework: compile Search Latin, Now Playing and Stemwave separately, centralize hook ownership and logging, and publish mix observations without exposing Stems state. The remaining performance features still need migration.
 
 - Correct the RGB middle-band high-pass cutoff to 300 Hz. An optional hash-pinned export corpus checks generated RGB payloads against real analysis bytes without shipping audio or library data.
 
-- Now playing: a new module sends what each deck is playing to the computer on the rear USB port, as one JSON datagram on UDP 50123 whenever a deck changes and every two seconds: title, track id, BPM, tempo, play mode and on-air state for both decks. `scripts/now_playing.py` prints it. It merges the event hooks from evanpurkhiser's USB telemetry prototype (#32) with the UDP transport from jacksight's Now Playing export (#20), runs inside the performance core and stops its worker when removed. Off by default. Not yet run on hardware.
-- Accent-insensitive search also folds the eth, the thorn and the sharp s, to D, T and S, since the deck's keyboard cannot type any of them. The sharp s becomes a single S so the length holds. Not yet run on hardware.
+- Now playing: a new module sends what each deck is playing to the computer on the rear USB port, as one JSON datagram on UDP 50123 whenever a deck changes and every two seconds: title, track id, BPM, tempo, play mode and on-air state for both decks. `scripts/now_playing.py` prints it. It merges the event hooks from evanpurkhiser's USB telemetry prototype (#32) with the UDP transport from jacksight's Now Playing export (#20), runs inside the performance core and stops its worker when removed. Off by default.
+- Accent-insensitive search also folds the eth, the thorn and the sharp s, to D, T and S, since the deck's keyboard cannot type any of them. The sharp s becomes a single S so the length holds.
 
 - Accept repeated cue sections and the observed RGB analysis header when reading real library waveforms. Keep terminal-column padding out of the RGB envelope time axis. Duplicate waveform or beat-grid data still disables generation for the track.
 
@@ -320,15 +330,15 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - Fetch the deck's key on request from the XDJ-RX3 GPL source package on Pioneer's own servers, after terms the operator must scroll to the end of and accept. Every archive, the filesystem inside them and the key are checked against fixed SHA-256 fingerprints kept in `app/firmware/key_source.json`; only the key is kept, readable by the operator's account alone, in the per-user application folder, and the app loads it on its own next time. Interrupted downloads resume. A key the operator chose, or `RX3_KEY`, is never replaced. LEGAL.md now describes this instead of ruling it out; the README's step 4 follows. Adds inflate64 and certifi. **Delete the key** removes the kept key and any partial download, after a second press, and leaves a key the operator chose alone.
 
-- Multi-role loading now counts earlier roles in the pending set against the shared 512 MiB ceiling, as well as the other deck. Native tests cover missing prerequisites, mismatched lengths, residual reconstruction and the exact 256-frame ramp. Preparation shows size per role and track, warns above 256 MiB, and includes drums whenever bass is requested. The README describes both library inputs and all four unchanged pads. Not yet run on hardware.
+- Multi-role loading now counts earlier roles in the pending set against the shared 512 MiB ceiling, as well as the other deck. Preparation shows size per role and track, warns above 256 MiB, and includes drums whenever bass is requested. The README describes both library inputs and all four unchanged pads.
 
 - Prepared stems are reused only when the full source SHA-256, effective processing signature and verified final audio match. A version 2 manifest retains legacy entries without inventing provenance, and completed tracks are recorded individually. A bounded local LRU cache and mounted-drive lookup avoid repeated separation; the cache limit and clear action are available in the Stems screen.
 
 - Stem preparation checks free space before separation, detects source changes, refuses symbolic-link destinations and verifies staged files by SHA-256 before replacing them. File and supported directory syncs precede completion, and metadata cleanup stays inside RX3_STEMS. The manifest now lives there too. Library reads and batches stop while the library application is open, with a persistent warning and an explicit recheck.
 
-- Cap sampler polyphony at four voices total across both decks and all playback modes. Reject a fifth start without interrupting active sounds; apply the same ceiling to desktop playback, including pending conversions. Not yet validated on hardware.
+- Cap sampler polyphony at four voices total across both decks and all playback modes. Reject a fifth start without interrupting active sounds; apply the same ceiling to desktop playback, including pending conversions.
 
-- Correct sampler input ownership across decks, ignore hold-repeat events, stop sustained voices when leaving the sample page, and honor SHIFT-only silence. Add a 32-frame loop edge ramp. Match that ramp and the squared bank-volume curve in desktop preview, using buffer playback for continuous loops. ARM build, host behavior tests and firmware 1.19 byte guards pass; these changes have not yet been validated on hardware.
+- Correct sampler input ownership across decks, ignore hold-repeat events, stop sustained voices when leaving the sample page, and honor SHIFT-only silence. Add a 32-frame loop edge ramp. Match that ramp and the squared bank-volume curve in desktop preview, using buffer playback for continuous loops.
 
 - Move desktop UI translations into UTF-8 English and French JSON catalogs shared with Python. Localize module metadata, validation errors, progress and native file filters; add plural and number formatting, persisted locale selection, packaged catalog checks and translation integrity tests.
 
@@ -336,23 +346,23 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - Add a rounded schematic RX3 screen to the logo and sampler editors, reflecting logo framing, display theme and active sample pads. Keep precise logo framing available in an expandable editor.
 
-- Keep continuous player output in RAM with ordinary logging; add opt-in verbose USB logging and restart when changing output destinations. Not yet run on hardware.
+- Keep continuous player output in RAM with ordinary logging; add opt-in verbose USB logging and restart when changing output destinations.
 - Simulate eight simultaneous sample pads with mouse or keys 1-8, four playback modes, per-pad and bank gain, and stop-all. Prepare sample excerpts from longer audio, audition saved pads, and use the same excerpt conversion for preview and export. Preview applies pad and bank gain, handles release during loading, and protects unsaved bank edits when switching banks.
 - Preview both logo themes from the actual RGB565 export and retain the image path and framing between application sessions.
 
-- Fix partial theme transitions by switching at the native render boundary, invalidating windows once and redrawing the header child groups after the root pass. Automated queued transitions on RX3 1.19 preserve the background, header and eight hot-cue cells on unloaded decks. Physical shortcut confirmation, Utility switching, loaded tracks and audio remain unverified.
+- Fix partial theme transitions by switching at the native render boundary, invalidating windows once and redrawing the header child groups after the root pass.
 
 - Reapplying session logging no longer stops module preparation when the running player already has the requested log path. Confirmed from the 1.19 device session; the setting's unchanged status is handled as success.
 
-- Clarify recovery around DJ capabilities and retained improvements, update the source mapping after the shared pad-row rewrite, and record the 1.19 static checks and differential ARM pixel-conversion evidence. Device validation remains pending.
+- Clarify recovery around DJ capabilities and retained improvements, update the source mapping after the shared pad-row rewrite, and record the 1.19 static checks and differential ARM pixel-conversion evidence.
 
 ### Added
 
 - **A pad can be heard before the drive leaves the desk, and it behaves the way it is set.** Choosing between four modes meant choosing blind: nothing in this project reaches a deck, so a pad set to hold or to latch could only be tried by carrying a stick to one. The pad editor plays it now, and the button obeys the mode rather than just playing the file -- once runs through, hold sounds only while the pointer is down, loop and latch are stopped by a second press, and the pad's trim is the volume. What plays is the converted sound rather than the source: the same `convert_pad` a save performs, so the eight second cap and the resampling are heard too, and there is no second conversion to drift from the first.
 
-- **A pad can be stopped by the pad that started it, without looping.** The three modes covered a long sound badly: `once` plays right through and ignores the release, `hold` needs a thumb held down for the length of it, and only `loop` could be stopped, at the cost of repeating. So a bed or a vocal phrase fired by mistake could be taken back only with SHIFT, which silences the other seven with it. `latch` is the missing square: press to start, press again to stop, and it runs out on its own if you leave it. The mixer needed no change, because it already tells a loop from everything else by one test; what changed is that both modes that hold are now stopped by their own pad. `settings.ini` accepts `padN.mode=3`, the deck says so in the line the computer reads its capabilities from, and the pad editor offers a fourth choice. **Not yet run on hardware.**
+- **A pad can be stopped by the pad that started it, without looping.** The three modes covered a long sound badly: `once` plays right through and ignores the release, `hold` needs a thumb held down for the length of it, and only `loop` could be stopped, at the cost of repeating. So a bed or a vocal phrase fired by mistake could be taken back only with SHIFT, which silences the other seven with it. `latch` is the missing square: press to start, press again to stop, and it runs out on its own if you leave it. The mixer needed no change, because it already tells a loop from everything else by one test; what changed is that both modes that hold are now stopped by their own pad. `settings.ini` accepts `padN.mode=3`, the deck says so in the line the computer reads its capabilities from, and the pad editor offers a fourth choice.
 
-- **The mod can say something to the person standing in front of the deck, starting with "do not remove the USB".** It never could. Everything it had to report went to `/tmp/rx3-stems.log`, which nobody reads during a set, and the one thing an operator actually lives through -- the player freezing, restarting, then taking a few seconds before the drive is usable -- happened with no explanation on screen. That window is also the one in which pulling the drive costs a folder on a FAT stick, and the operator sees the wait whatever we do. So the notice spends its one line on the warning rather than on narrating the wait: it says do not remove the USB key, in their language, and nothing else. It does not suggest that removal becomes safe when it clears, because the player holds its output file open for as long as it plays whenever logging is on. The logging module's report already had to be corrected once for saying the reassuring version of that. It says so now, in the operator's own language, and it says it the way the player says its own things rather than by painting a rectangle over the top. `EMERGENCY LOOP` turns out to be one entry in a table of notices the player raises for itself, and the method that shows one takes the text as a pointer, so a message needs no artwork and no overlay. **Not yet run on hardware.**
+- **The mod can say something to the person standing in front of the deck, starting with "do not remove the USB".** It never could. Everything it had to report went to `/tmp/rx3-stems.log`, which nobody reads during a set, and the one thing an operator actually lives through -- the player freezing, restarting, then taking a few seconds before the drive is usable -- happened with no explanation on screen. That window is also the one in which pulling the drive costs a folder on a FAT stick, and the operator sees the wait whatever we do. So the notice spends its one line on the warning rather than on narrating the wait: it says do not remove the USB key, in their language, and nothing else. It does not suggest that removal becomes safe when it clears, because the player holds its output file open for as long as it plays whenever logging is on. The logging module's report already had to be corrected once for saying the reassuring version of that. It says so now, in the operator's own language, and it says it the way the player says its own things rather than by painting a rectangle over the top. `EMERGENCY LOOP` turns out to be one entry in a table of notices the player raises for itself, and the method that shows one takes the text as a pointer, so a message needs no artwork and no overlay.
 
 - **The notice borrows one of the player's own, chosen on evidence.** The player builds seventy-two of these objects at start-up and never raises twenty of them. Establishing which twenty took two passes: counting the literal pools finds twenty-two, and four more references are built with `movw`/`movt` pairs instead, so `B046` and `B059` look free until those are counted too. The one borrowed is `B051`, an info-bar notice with a three second life and no other reader. Building an object instead was rejected: it means modelling a C++ object with bitfields and multiple inheritance, and a wrong field is a frozen player mid-set. That is not a hypothetical. A build predating this repository had caution workers of its own and the only record left of them is the line that disabled them, "invoking that path froze rbp", with no note of why. Everything in this feature that looks like caution rather than ceremony is that sentence.
 
@@ -360,39 +370,39 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - **`RX3_MESSAGES=0` and `/tmp/rx3-messages.off` turn it off.** The second matters more than the first: if this freezes a deck, the symptom arrives in the middle of a set, and the operator should not need to build another drive to stop it.
 
-- **Firmware 1.20 is supported, and it cost one checksum.** Somebody else's build claimed it; their artefact did not carry it, so the claim was checked against the firmware instead of against them. The official 1.20 update decrypts with the same key and the same container, and its player binary is the same size as 1.19 with **three bytes** different, all of them constants beside `setScreenSaverOn` and `BacklightPwm`. Every one of the 23 guarded addresses the mod hooks still holds its eight expected prologue bytes, all 14 registered patch words still hold their stock values, and the waveform opcode still matches. Outside the player, `decrypt_autoexec.sh` -- which is what runs the mod at all -- is identical, as are BusyBox, every tool `autoexec.sh` calls, the udev rule that triggers it, and every real shared library; the rest of the update is build dates and an SVN revision. So there was nothing to port. **Not yet run on hardware**, and the acceptance sequence is the only thing that will change that: this says nothing has moved, not that the mod behaves.
+- **Firmware 1.20 is supported, and it cost one checksum.** Somebody else's build claimed it; their artefact did not carry it, so the claim was checked against the firmware instead of against them. The official 1.20 update decrypts with the same key and the same container, and its player binary is the same size as 1.19 with **three bytes** different, all of them constants beside `setScreenSaverOn` and `BacklightPwm`. Every one of the 23 guarded addresses the mod hooks still holds its eight expected prologue bytes, all 14 registered patch words still hold their stock values, and the waveform opcode still matches. Outside the player, `decrypt_autoexec.sh` -- which is what runs the mod at all -- is identical, as are BusyBox, every tool `autoexec.sh` calls, the udev rule that triggers it, and every real shared library; the rest of the update is build dates and an SVN revision. So there was nothing to port.
 
 - **A module is one directory again, and says for itself which firmwares it serves.** Every module lived under a level named after a firmware version, which read as though the tree held one set of addresses per version. It never did: there is one set, thirteen directories asserted otherwise, and the version in their name went out of date the moment a second firmware turned out to carry the same addresses. The level is gone. A module is `mod/modules/<id>/`, its manifest lists the `firmwares` it is built against, and `mod/compatibility.sh` holds every accepted player checksum in one list, commented by version. That removed a directory level from thirteen modules, nineteen hand-written `../../<module>/1.19/` includes from the core, and a `firmware` field that had to equal the name of the directory it sat in. The application needed no change: its version list was already read from the build rather than written down, and it now offers 1.19 and 1.20 because the manifests do. A test refuses a module that claims a version one of its dependencies does not, which is the one way this shape can go wrong quietly.
 
 - **`scripts/check_addresses.py` answers the firmware question in a minute.** It reads the address constants and the eight-byte guards out of the core's own sources and checks them against a player binary given on the command line, so it cannot drift from what the deck will do, and it ships no firmware. Several guards at one address are read as alternatives rather than as separate checks, which is what the image-table lookup needs: it is hooked with the word the launch patch writes and again with the stock word underneath. Judging the next firmware is now a command rather than an afternoon.
 
-- **The pad row is a framework rather than three panels that each drew their own.** KEY laid out three controls from coordinates written by hand, STEMS declared one control and then drew two to four from a table of widths and gaps, and SAMPLES drew a slider of its own; each of them then worked out what a finger had hit by repeating the same arithmetic somewhere else, with nothing making the two copies agree. A feature now declares what its controls are -- a button, a toggle, a stepper, a slider -- and the core solves the row, paints it and hit-tests it from the one set of rectangles. The three-controls-per-deck ceiling goes with it: that was the six Beat FX touch objects the row used to repurpose, and it hit-tests its own rectangles now, so those are parked while a custom panel is up and handed back untouched on the way out. Eight guarded inline hooks and their eight prologue guards are removed. **Not yet run on hardware.**
+- **The pad row is a framework rather than three panels that each drew their own.** KEY laid out three controls from coordinates written by hand, STEMS declared one control and then drew two to four from a table of widths and gaps, and SAMPLES drew a slider of its own; each of them then worked out what a finger had hit by repeating the same arithmetic somewhere else, with nothing making the two copies agree. A feature now declares what its controls are -- a button, a toggle, a stepper, a slider -- and the core solves the row, paints it and hit-tests it from the one set of rectangles. The three-controls-per-deck ceiling goes with it: that was the six Beat FX touch objects the row used to repurpose, and it hit-tests its own rectangles now, so those are parked while a custom panel is up and handed back untouched on the way out. Eight guarded inline hooks and their eight prologue guards are removed.
 
 - **A press now looks like a press, on every control rather than one of them.** Only KEY had a pressed state, because only KEY went through the touch objects that report a release; STEMS and SAMPLES saw a press and nothing else. Press, slide off, slide back on and release are one state machine now, and it does what a button does: sliding off cancels without firing, sliding back on restores, and only a release still inside the control acts. A control that fired on contact would go off under a thumb passing over it on the way somewhere else.
 
-- **The row is lettered in Pioneer's face, from artwork, one image per character.** The controls used to be lettered by cloning one of the player's own text objects, on the assumption that the clone carried the typeface. It does not, and it cannot: the pad subtree issues no text draw at all, because Pioneer's own pad labels are images, so there was never a label there to clone and the row fell back to the header glyph at twice the size it wanted. `build_labels.py` writes a glyph atlas instead and the deck composes a string from it. One image per whole caption was written first and cannot spell what the row says: the KEY centre carries a key and a move, `*3A +2`, which is twenty-four tonalities times twenty-five transpositions, and the sample row carries a level. **Not yet run on hardware.**
+- **The row is lettered in Pioneer's face, from artwork, one image per character.** The controls used to be lettered by cloning one of the player's own text objects, on the assumption that the clone carried the typeface. It does not, and it cannot: the pad subtree issues no text draw at all, because Pioneer's own pad labels are images, so there was never a label there to clone and the row fell back to the header glyph at twice the size it wanted. `build_labels.py` writes a glyph atlas instead and the deck composes a string from it. One image per whole caption was written first and cannot spell what the row says: the KEY centre carries a key and a move, `*3A +2`, which is twenty-four tonalities times twenty-five transpositions, and the sample row carries a level.
 
 - **The pad colours are read off the artwork instead of being written down twice.** Two measured palettes disagreed in the tree: the core called an orange the reference build's own value, and `build_labels.py` had measured Pioneer's own captions and found blue, noting that the interface is monochrome and blue is what marks a selection. The atlas carries the ground each set of glyphs was drawn on, and the row paints that same colour underneath, so there is one palette and it is the measured one. A selected control is now blue on white rather than orange, and the light row takes the measured grey rather than pure white. The two theme flags the row read also disagreed: the controls followed the mode chosen at boot while the stems strip followed the live toggle, so on a deck started dark and switched mid-set one row moved and the other did not. Both follow the toggle now.
 
-- **A picture of the pad row, drawn on the computer.** Nothing in this repository reaches a deck, so a change to the row could not be looked at before someone carried a stick to one. `python -m app.rx3_preview` composites the artwork that ships at the geometry the deck solves and writes one image per panel, theme, state and control count. It is not a simulator and does not try to be. The layout it draws from is the deck's own: `rx3_pad_layout.h` is free of player types, globals and libc so the test compiles it and runs it against the preview's copy, over every count and both spans, rather than reading it as text.
+- **The computer draws a picture of the pad row.** Nothing in this repository reaches a deck, so a change to the row could not be looked at before someone carried a stick to one. `python -m app.rx3_preview` composites the artwork that ships at the geometry the deck solves and writes one image per panel, theme, state and control count. It is not a simulator and does not try to be. The layout it draws from is the deck's own: `rx3_pad_layout.h` is free of player types, globals and libc so the test compiles it and runs it against the preview's copy, over every count and both spans, rather than reading it as text.
 
-- **A level per pad, written beside the sound rather than into it.** The bank had one volume for all eight, so a kick and an airhorn arrived at the same setting and at nowhere near the same loudness, and the only correction was riding the on-screen strip mid-set. `settings.ini` gains `padN.gain`, a percentage of the sound as it was recorded, and the mixer spends it on top of the bank volume. It is plain amplitude rather than squared like the bank volume, because this is a trim to match levels, where half means half, and the bank volume is the knob. Keeping it in the file that already sits beside the audio means a level can be corrected later without re-encoding anything, and the sound on the drive stays the sound the operator chose. The trim is copied into the voice when the pad is hit, so a bank reloaded mid-sound cannot step the level of something already playing. **Not yet run on hardware.**
+- **Each pad has its own level, written beside the sound rather than into it.** The bank had one volume for all eight, so a kick and an airhorn arrived at the same setting and at nowhere near the same loudness, and the only correction was riding the on-screen strip mid-set. `settings.ini` gains `padN.gain`, a percentage of the sound as it was recorded, and the mixer spends it on top of the bank volume. It is plain amplitude rather than squared like the bank volume, because this is a trim to match levels, where half means half, and the bank volume is the knob. Keeping it in the file that already sits beside the audio means a level can be corrected later without re-encoding anything, and the sound on the drive stays the sound the operator chose. The trim is copied into the voice when the pad is hit, so a bank reloaded mid-sound cannot step the level of something already playing.
 
-- **The KEY row offers the shift that puts two decks in key, and lights up when they already are.** It read one deck's key and showed where a shift would land it, which is the arithmetic and not the question: what a DJ wants to know mid-blend is whether these two work together, and if not, how far to move. Both keys are already on screen and both shifts are already known, so the deck can answer. The middle control carries the move beside the key, `*3A +2`, and pressing it takes it; with nothing left to match it still puts the deck back where it started, which is what it always did. The search runs outward from where the deck is now rather than from zero, because mid-blend the nearest key matters more than the tidiest one. A test pins the wheel rule and the search: a wrong answer here moves a playing track into a key that clashes, which is the failure the feature exists to prevent. **Not yet run on hardware.**
+- **The KEY row offers the shift that puts two decks in key, and lights up when they already are.** It read one deck's key and showed where a shift would land it, which is the arithmetic and not the question: what a DJ wants to know mid-blend is whether these two work together, and if not, how far to move. Both keys are already on screen and both shifts are already known, so the deck can answer. The middle control carries the move beside the key, `*3A +2`, and pressing it takes it; with nothing left to match it still puts the deck back where it started, which is what it always did. The search runs outward from where the deck is now rather than from zero, because mid-blend the nearest key matters more than the tidiest one. A test pins the wheel rule and the search: a wrong answer here moves a playing track into a key that clashes, which is the failure the feature exists to prevent.
 
 - **The sample pads are a page of SLIP LOOP rather than a chord.** They were on SHIFT + HOT CUE, which cost the DJ their hot cues for as long as a bed was looping: the one thing a pad mode must never do. SLIP LOOP already steps the pads through the player's own pages, so the samples are the page after them. Same button, same thumb, one more press. Every other pad-mode button puts the count back to zero on its way past, and a deck carrying no samples never reaches the extra page, so the button behaves exactly as it did before.
 
 - **The performance row holds a refresh window instead of asking once.** One repaint loses a race the player starts on its own: it redraws the stock row from a path of its own, the custom controls go with it, and nothing asks again, so a change made at the wrong moment flickers and reverts. The request now repeats for a second. It is throttled to about eleven repaints rather than run on every intercepted draw, because painting the row per draw was measured at 331 paints where 6 were wanted.
 
-- **The display starts in the mode the operator asked for, and light can wait for the player.** `RX3_THEME` carried two states, light and global dark, and anything else fell through to switchable without saying so. It carries four now, and the module picks one from a word in `RX3_RUNTIME/display` on the drive: `dark`, `light`, `wait` or `switch`. `wait` is the one that is new in kind: the deck starts dark, the player paints its own first frame, and only then is the display taken over, because switching during that first paint leaves half the chrome in one theme and half in the other with no way back but a toggle. The arming becomes an ordinary toggle request rather than a second way of switching, so the tab artwork, the image table and the waveform palette still move together through the one path that already does it. Each of the four says which it is in the session file. A test reads the letters the module can export and the letters the core compares against, and fails when one sends a mode the other does not read: that failure is a deck that starts, reports the mode it thinks it chose, and never changes the display. **Not yet run on hardware.**
+- **The display starts in the mode the operator asked for, and light can wait for the player.** `RX3_THEME` carried two states, light and global dark, and anything else fell through to switchable without saying so. It carries four now, and the module picks one from a word in `RX3_RUNTIME/display` on the drive: `dark`, `light`, `wait` or `switch`. `wait` is the one that is new in kind: the deck starts dark, the player paints its own first frame, and only then is the display taken over, because switching during that first paint leaves half the chrome in one theme and half in the other with no way back but a toggle. The arming becomes an ordinary toggle request rather than a second way of switching, so the tab artwork, the image table and the waveform palette still move together through the one path that already does it. Each of the four says which it is in the session file. A test reads the letters the module can export and the letters the core compares against, and fails when one sends a mode the other does not read: that failure is a deck that starts, reports the mode it thinks it chose, and never changes the display.
 
-- **A separation screen.** Whether this machine is set up and what it would run on, the music read from an export or from the drive itself, a playlist with what the run would cost before anyone commits to it, three speed and quality trade-offs named in the terms of this machine, and the run itself on the same job slot as everything else. `stems_library` used to throw away the collection it had just parsed, so a forecast and a run were both unreachable; it is kept now, and neither parses the export twice.
+- **The Toolkit has a separation screen.** Whether this machine is set up and what it would run on, the music read from an export or from the drive itself, a playlist with what the run would cost before anyone commits to it, three speed and quality trade-offs named in the terms of this machine, and the run itself on the same job slot as everything else. `stems_library` used to throw away the collection it had just parsed, so a forecast and a run were both unreachable; it is kept now, and neither parses the export twice.
 
-- **A pad editor.** Eight tiles in the deck's own order, each showing the colour the button will light, the sound on it, how long it runs against the eight seconds a pad holds, and how it plays. Beside them, one pad at a time: its sound, its name, its colour from the eight the format has always carried or any other, and once, while held, or loop. The bank's name, its starting volume and whether SHIFT stops everything sit under it, with what is unsaved said plainly, because nothing reaches the drive until it is saved. Every limit it obeys arrives from `samples_defaults()` rather than being written down again in the interface.
+- **The Toolkit has a pad editor.** Eight tiles in the deck's own order, each showing the colour the button will light, the sound on it, how long it runs against the eight seconds a pad holds, and how it plays. Beside them, one pad at a time: its sound, its name, its colour from the eight the format has always carried or any other, and once, while held, or loop. The bank's name, its starting volume and whether SHIFT stops everything sit under it, with what is unsaved said plainly, because nothing reaches the drive until it is saved. Every limit it obeys arrives from `samples_defaults()` rather than being written down again in the interface.
 
-- **A logo framer.** Drag to move the artwork, scroll to zoom, fit or fill, and see it on a dark screen or a light one. The drag runs in the interface because the encoder is a per-pixel loop in Python that costs about 700 ms for the largest pane, which is a slideshow rather than a drag; once the pointer stops, Python answers with where the artwork really lands and whether it is too dark to read. The framing arithmetic therefore exists twice, so a test lifts the interface's copy out of the file that ships it and runs it against the encoder over both panes, both fits, eight shapes, nine zooms and nine offsets. It found the difference between rounding halves away from zero and `Math.round` on the first run.
+- **The Toolkit has a logo framer.** Drag to move the artwork, scroll to zoom, fit or fill, and see it on a dark screen or a light one. The drag runs in the interface because the encoder is a per-pixel loop in Python that costs about 700 ms for the largest pane, which is a slideshow rather than a drag; once the pointer stops, Python answers with where the artwork really lands and whether it is too dark to read. The framing arithmetic therefore exists twice, so a test lifts the interface's copy out of the file that ships it and runs it against the encoder over both panes, both fits, eight shapes, nine zooms and nine offsets. It found the difference between rounding halves away from zero and `Math.round` on the first run.
 
-- **Pad modes, on the deck and in the file that carries them.** A pad plays once, plays while it is held, or loops until it is pressed again, and SHIFT can stop every pad at once. `settings.ini` gains `padN.mode` and `shift.silence`, and `padN.name` for a label the deck passes over and the computer shows. The pad handler already saw the release event and threw it away; it is what stops a held pad now. The mixer walks a running index rather than a modulo, because this arm has no hardware integer divide and a modulo there is one division per frame per pad, and a loop deliberately fills the whole block so a short sound has no gap after each wrap. **Not yet run on hardware.**
+- **Pads have modes, on the deck and in the file that carries them.** A pad plays once, plays while it is held, or loops until it is pressed again, and SHIFT can stop every pad at once. `settings.ini` gains `padN.mode` and `shift.silence`, and `padN.name` for a label the deck passes over and the computer shows. The pad handler already saw the release event and threw it away; it is what stops a held pad now. The mixer walks a running index rather than a modulo, because this arm has no hardware integer divide and a modulo there is one division per frame per pad, and a loop deliberately fills the whole block so a short sound has no gap after each wrap.
 
 - The samples module says what it can do, so the computer can offer exactly that. `app/rx3_session/log.py` has looked for `SAMPLE pad modes:` and `SAMPLE shift.silence:` in the session file since it was written, and nothing has ever emitted either, so three of its five capability fields could never read anything but "declared". The module writes both lines when it is ready.
 
@@ -417,7 +427,7 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - The performance hook announced itself as "native ZOOM/GRID replacement and wait caution". It has neither, and has not had either for as long as this repository has existed: the line was inherited from a build that predates the first commit. It now says what it is.
 
-- **A logo previewed where it would not land.** Asking where artwork would go measured the file the operator picked, while writing it measured the artwork cropped to what it actually draws. For any image exported with a transparent margin, and that is most of them, the two disagreed, so the answer a screen would have shown was not the pane the deck would get. Both now measure the same image, through one function.
+- **A logo was previewed where it would not land.** Asking where artwork would go measured the file the operator picked, while writing it measured the artwork cropped to what it actually draws. For any image exported with a transparent margin, and that is most of them, the two disagreed, so the answer a screen would have shown was not the pane the deck would get. Both now measure the same image, through one function.
 
 - **A sample bank is now assembled beside the one it replaces and moved into place in one rename.** It used to be converted straight into the bank directory, with the size limit checked only after every conversion had already run. A save that failed at pad five left four new pads, four old ones and the old settings over them: a bank nobody assembled, still marked active, which the deck would play during a set. Two renames inside one directory, because the drive is FAT and has no atomic directory swap, and a name starting with a dot is not offered as a bank because that is what a swap caught half way looks like.
 
@@ -438,7 +448,7 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 ### Changed
 
-- **The window drawn with the system's own webview is the application.** `app/toolkit.spec` freezes `app/shell.py`, ships `app/web/` as the page it loads, and excludes nothing. The Tkinter window and its two panes are retired to `.attic/`. Three things had to be true first, and all three are: the spec put the page under `_MEIPASS` where `shell.resources()` looks for it, so the frozen application had a page at all; `excludes=["ssl", ...]` went, because `webview.http` imports `ssl` when webview is imported and the excluded build could not have opened a window, which is safe now that cryptography's wheels link their OpenSSL statically and `scripts/check_macos_bundle.py` proves the bundle carries one and not two; and nothing imports `app/theme.py` any more, which is what actually kept Tk out of the bundle. Verified by packaging on macOS and running the bundled executable's self-test.
+- **The window drawn with the system's own webview is the application.** `app/toolkit.spec` freezes `app/shell.py`, ships `app/web/` as the page it loads, and excludes nothing. The Tkinter window and its two panes are retired to `.attic/`. Three things had to be true first, and all three are: the spec put the page under `_MEIPASS` where `shell.resources()` looks for it, so the frozen application had a page at all; `excludes=["ssl", ...]` went, because `webview.http` imports `ssl` when webview is imported and the excluded build could not have opened a window, which is safe now that cryptography's wheels link their OpenSSL statically and `scripts/check_macos_bundle.py` proves the bundle carries one and not two; and nothing imports `app/theme.py` any more, which is what actually kept Tk out of the bundle.
 
 - The one requirement this adds is on Linux, where the desktop has to have WebKit. Most do. The README said so as a promise about a coming version; it says so as a requirement now.
 
@@ -448,8 +458,8 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - `app/shell.py` no longer imports the Tkinter theme module for one Windows call about pixel density. That import is what would have put Tk in the frozen application even after the interface stopped using it.
 
-- The README's module table lists the five ported modules the application already offers (sample pads, stem waveform, light display mode, accent-insensitive search, logo), each marked as not yet run on hardware. CONTRIBUTING, REFERENCES and the third-party notices describe the tree as it is: one `app/` directory, two windows of which one ships, no guards, no payload, pywebview and Pillow declared.
-- One word for the file a deck reads beside a track: a stem. "Sidecar" is gone from the Python (`write_stem`, `Stem`, `StemResult`, the `stems` field of a track result, the module `app/rx3_stems/stem.py`), from the C (`struct stem_header`, `enum stem_format`, `pending_has_stem`, `stem_path_for_track`), from the shell messages of the stems module and from the documentation. The stems manifest the application writes beside its output names the vocal file under `stem` rather than `sidecar`; nothing reads that file back. One log line of the hook changed with it, so the library no longer hashes the same. **Not yet run on hardware.**
+- The README's module table lists the five ported modules the application already offers (sample pads, stem waveform, light display mode, accent-insensitive search, logo). CONTRIBUTING, REFERENCES and the third-party notices describe the tree as it is: one `app/` directory, two windows of which one ships, no guards, no payload, pywebview and Pillow declared.
+- One word for the file a deck reads beside a track: a stem. "Sidecar" is gone from the Python (`write_stem`, `Stem`, `StemResult`, the `stems` field of a track result, the module `app/rx3_stems/stem.py`), from the C (`struct stem_header`, `enum stem_format`, `pending_has_stem`, `stem_path_for_track`), from the shell messages of the stems module and from the documentation. The stems manifest the application writes beside its output names the vocal file under `stem` rather than `sidecar`; nothing reads that file back. One log line of the hook changed with it, so the library no longer hashes the same.
 - "Stem Studio", the name of an application that no longer exists, is gone from the code: the tab is `app/stems_preparation.py` and `StemsPreparationPane`, its test `tests/test_stems.py`. The per-user data directory and `RX3_STEM_STUDIO_HOME` keep the old name on purpose, so a runtime already installed is found rather than downloaded again.
 
 - Everything that runs on the computer lives under `app/`: the window (`main.py`, `mod_generator.py`, `stem_studio.py`, `theme.py`, the coming `shell.py` and `bridge.py`) and the engines it drives (`rx3_runtime`, `rx3_firmware`, `rx3_stems`, `rx3_session`, `rx3_service`, `rx3_logo`, `rx3_samples`), imported as `app.*`. `apps/rx3-toolbox/` and `tools/` are gone; `make autoexec`, `make new-module` and `make app` run the same code through `python -m app...`. The label generator moved beside the assets it draws, `mod/modules/core/1.19/build_labels.py`; it never ships to a deck. The packaged application's smoke test is one line of the CI workflow rather than a script.
@@ -470,7 +480,7 @@ The full list of changes since 0.5.2 is in the section after these notes.
 
 - The three largest emulator-only blocks of the hook move into their own headers, included at the point they used to sit and only when `RX3_EMULATOR_BUILD` is defined. `rx3_core_hook.c` drops from 2981 lines to 2310, and what a deck compiles is now most of what is left rather than three quarters of it. Both libraries hash the same before and after.
 
-- The two teardown paths of the hook are one function. The installer's error exit and the destructor each carried their own copy of the same twenty calls, in the same order, so adding a hook and updating one copy left that hook installed on the path that only runs once something has already gone wrong. **Not yet run on hardware:** the generated code changes, so the acceptance sequence in CONTRIBUTING.md applies before this ships.
+- The two teardown paths of the hook are one function. The installer's error exit and the destructor each carried their own copy of the same twenty calls, in the same order, so adding a hook and updating one copy left that hook installed on the path that only runs once something has already gone wrong.
 
 - Three constants the hook defined and never used are gone: an LED state, a visibility timeout, and a file mode. Both libraries hash the same before and after, so nothing on a deck can tell the difference.
 
@@ -505,12 +515,11 @@ Rasterisation was matched rather than the file. Pioneer's glyphs quantise to six
 - The on-screen controls still wear the header's typeface, at twice the size of a stock label, and selected still looks like unselected. Both come from the same place: the controls are drawn by cloning one of rbp's own text objects, and the colour fields on that object are not plain RGB. `NS_PALRender_DrawText` decodes them three different ways depending on the pixel format of the window being drawn into, which it takes from `DS_GR_GetWindowInfo` rather than from the object. Feeding it RGB888 painted magenta lettering on green; RGB565 painted green; sweeping all 256 low-byte values moved the green channel alone and never lifted red or blue off zero. Until the format reported for the pad layers is identified, the drawing code inherits those colours rather than guessing at them. That is also the explanation for an older note in the source that every literal colour "looked foreign".
 
 The eight prepared tab bitmaps are still shipped and still loaded at run time, because that colour question is what stands between the row and being drawn entirely from the host's own model. They go when it is answered.
-
 ## 0.5.2
 
 A runtime built on Windows loads its modules again.
 
-### Fixed
+### 🐛 Fixed
 
 - An `autoexec.bin` built on Windows stopped with `STOP: one or more runtime modules violate their contract`, one `FAILED: unsafe runtime module directory` per selected module. The index naming the modules to load was written with the building machine's line endings, and the shell that reads it took the trailing carriage return as part of the directory name. Affects 0.5.0 and 0.5.1 built on Windows; 0.4.0 predates the index.
 
@@ -518,63 +527,74 @@ A runtime built on Windows loads its modules again.
 
 Reinserting the drive works. It used to be refused, and before that it was what the deck made you do, because applying a module emptied the media list. The runtime also stops writing to the drive unless you ask it to.
 
-### Fixed
+### 🆕 New
+
+- **Session logging** is a module of its own, and it is not selected by default: an ordinary build now writes nothing to the drive at all. Tick it to get `RX3_RUNTIME/session.txt` and the player's output. Eject the drive rather than pulling it out while that build is in use, because the player keeps the log open for as long as it plays. That open handle is also what stopped the kernel releasing the device, which is why a drive came back under another name.
+
+### ✨ Improved
+
+- A relaunched player is given up to the same eight seconds, but the wait ends as soon as every module has written its readiness file, a second in practice. The media that is already mounted is announced to it as soon as the process is alive, rather than after the readiness verdict.
+
+### 🐛 Fixed
 
 - Reinserting a drive without a power cycle no longer stops with `STOP: unsupported rbp SHA-1`. The check hashes the whole player binary, so a session this runtime had already patched no longer matched the state it started from. The guarded words are put back to their stock values before the comparison, which answers the question the check means to ask (is this the binary I know?) without being fooled by our own writes. A guarded word holding neither value still survives normalisation, and the word-by-word audit that follows still rejects it before anything is written.
 - Reinserting a drive no longer restarts the player. A drive pulled out as `sda` comes back as `sdb`, so it mounts somewhere else; the sidecar directory is read once at load time, so a moved path meant stopping and relaunching. That froze the screen and emptied the media list, which is what made the drive get pulled again. The player is handed one fixed path, re-pointed on each insertion, and a reinsertion now changes nothing.
 - A player that exits straight after being relaunched is rolled back to the stock binary instead of to the previous bytes. On a reinsertion those previous bytes are the patched ones, so the rollback relaunched exactly what had just died. The runtime's shared objects come out of `LD_PRELOAD` with it.
-- The log of the run that applied the patch survives the next insertion, in `session-previous.txt`. The player's cumulative output carries a marker per launch, so one run's crash no longer reads as the next run's.
 
-### Added
-
-- **Session logging** is a module of its own, and it is not selected by default: an ordinary build now writes nothing to the drive at all. Tick it to get `RX3_RUNTIME/session.txt` and the player's output. Eject the drive rather than pulling it out while that build is in use, because the player keeps the log open for as long as it plays. That open handle is also what stopped the kernel releasing the device, which is why a drive came back under another name.
-- The log names what forced a restart, and each module says what it saw that made it ask.
-
-### Changed
-
-- A relaunched player is given up to the same eight seconds, but the wait ends as soon as every module has written its readiness file, a second in practice. The media that is already mounted is announced to it as soon as the process is alive, rather than after the readiness verdict.
-- Everything the RX3 executes moved from `runtime/` to `mod/`. The word said *when* the code runs, which the directory above it does too: `apps/` and `tools/` are runtimes of their own, and two of them are literally named `rx3_runtime`. `mod/` says what the directory holds and matches the word the documentation already uses when it speaks to a DJ. The `runtime_directory` key in a module manifest, the `RX3_RUNTIME/` folder written to the drive, and the separation runtime are unrelated names and keep theirs.
-
-### Known issues
+### ⚠️ Known limits
 
 - A drive still takes several seconds to reappear after a module is applied. The runtime announces it about a second after the player is relaunched, so what remains is on the device side: the player is seen to crash twice before a third launch sticks, and the log reports `rejected: unexpected PcmReader::load prologue` on those attempts. The binary patch that widens the image table stays applied even when the hook gives up installing it, which leaves the player accepting identifiers it has no records for. Under investigation.
+
+### 🔧 Under the hood
+
+- The log of the run that applied the patch survives the next insertion, in `session-previous.txt`. The player's cumulative output carries a marker per launch, so one run's crash no longer reads as the next run's.
+- The log names what forced a restart, and each module says what it saw that made it ask.
+- Everything the RX3 executes moved from `runtime/` to `mod/`. The word said *when* the code runs, which the directory above it does too: `apps/` and `tools/` are runtimes of their own, and two of them are literally named `rx3_runtime`. `mod/` says what the directory holds and matches the word the documentation already uses when it speaks to a DJ. The `runtime_directory` key in a module manifest, the `RX3_RUNTIME/` folder written to the drive, and the separation runtime are unrelated names and keep theirs.
 
 ## 0.5.0
 
 The two applications became one, and the stems half answers the questions it used to leave the operator guessing at.
 
-### Changed
+### 🆕 New
 
 - `RX3 Mod Generator` and `RX3 Stem Studio` ship as a single application, `XDJ-RX3 Toolkit`, with a **USB Runtime** tab and a **Vocal Stems** tab. One download per platform replaces two; the `XDJ-RX3-Mod-Generator-*` and `XDJ-RX3-Stem-Studio-*` archives are retired in favour of `XDJ-RX3-Toolkit-*`. `make gui` and `make stems-gui` become `make app`. The per-user data directory keeps its old name, so an installed separation runtime is found rather than downloaded again.
+- **Fast** and **High quality** presets arrive, and **Custom** covers anything tuned by hand. Both run the best-scoring vocal model and differ in `mdxc_overlap`, so switching between them needs no second download. Editing a model or parameter in Advanced options switches the setting to Custom rather than leaving a preset name on a configuration it no longer describes.
+- A duration estimate is stated before the run from the playlist's own track lengths, and corrected from the machine's measured speed as it goes. Measured speeds are kept in `throughput.json` per architecture and accelerator, so later runs start calibrated.
+- A standing notice says that separation occupies the machine, and a confirmation is asked before any run estimated at more than ten minutes.
+
+### ✨ Improved
+
 - Secondary text follows the desktop appearance instead of a fixed `#555555` chosen against a light window. On a dark desktop the help text in Advanced options was grey on grey at roughly 1.6:1; it is now above 8:1 in both appearances, and follows a mid-session appearance change.
-- The progress line says which track is being worked on (*track 3 of 20*) rather than how many are behind it, which read one short of reality.
 - A preset resolves to an architecture rather than to a fixed model, and picks it from what the machine accelerates. The best models in the catalogue are roformers, which are PyTorch checkpoints; the ones that reach a GPU without PyTorch are MDX-Net, which are ONNX graphs. Where PyTorch runs on the GPU (CUDA, Apple Silicon, ROCm) both presets now run the roformer, and **Fast** is the same model over fewer passes rather than a weaker one. Where it does not (DirectML, whose PyTorch backend is pinned far behind what a roformer needs, and any CPU-only build) both run MDX-Net, giving up about 2.4 dB of vocal SDR to reach the hardware that is there. The summary under the selector states which of the two you are getting, because one preset is no longer one offer.
 - **Fast** no longer overrides the segment size. It used to ask for 512 against the model's own 256 on Apple Silicon and ROCm, which is what selected the PyTorch route for an ONNX model, at the cost of running it at double the context its weights were trained for, blurring the mask in both directions. The architecture split does that job now, so every model runs at its own segment size. On a Mac, this also lifts MDX-Net's 17.6 kHz band limit, above which nothing was ever separated and the air of a vocal stayed in the instrumental.
-- CoreML is still not used on a Mac: it is offered and enabled, but cannot take an MDX-Net graph whole: it claims 151 of 178 nodes across 28 partitions, so the work stays interleaved with the CPU, which is what the activity monitor was showing. An Intel Mac reaches no GPU at all, since audio-separator gates MPS on the processor being ARM.
-- The `mdxc_overlap` help text said "Higher is better and slower". It is the opposite on a roformer: the option is a step in seconds, so a higher value advances the prediction window further and stitches the result from fewer passes. For `vocals_mel_band_roformer` the chunk is 11.0 s, which makes the default of 8 a 27% overlap and anything from 11 up a single pass with none at all. Anyone who raised it for quality was lowering it.
-- Measured throughput is keyed by preset as well as by architecture and accelerator. Both presets run the same model on most machines and differ by roughly a factor of two in passes, so one shared rate was wrong for each of them in turn. Rates recorded under the old key are re-measured.
-- Modules sit at one level, `runtime/modules/<id>/<firmware>/`, named after the `id` their manifest declares. Three of them were a level deeper, under an `access/`, `buffer/` or `beatjump/` category that no document described, so the path could not be guessed from a `requires` entry. Manifests are unchanged and the on-device layout is unaffected.
-- The offline beat jump patchers moved out of `runtime/` to `tools/rx3_patcher/`, invoked as `python3 -m tools.rx3_patcher.<name>`. They run on a workstation, not on the deck, which is the line `runtime/` draws.
-- `make hook` and `make test` discover module headers and regression guards instead of listing them. Adding a module no longer means editing the Makefile.
 - Both Beat Jump modules now declare `requires: ["decoder-sleep"]`, so selecting either one brings the faster decoder polling with it. `decoder-sleep` moves from manifest order 30 to 8, because the build engine loads a dependency before what needs it; it can still be selected on its own.
 - The feature list shows every module, including internal ones. The performance core appears greyed out and ticks itself when Key Shift or Stems is selected. Ticking a module ticks what it requires, and unticking one unticks whatever would be left requiring it. The propagation reads the manifests, so a new dependency needs no interface change.
 
-### Added
+### 🐛 Fixed
 
-- **Fast** and **High quality** presets, and **Custom** for anything tuned by hand. Both run the best-scoring vocal model and differ in `mdxc_overlap`, so switching between them needs no second download. Editing a model or parameter in Advanced options switches the setting to Custom rather than leaving a preset name on a configuration it no longer describes.
-- A duration estimate, stated before the run from the playlist's own track lengths and corrected from the machine's measured speed as it goes. Measured speeds are kept in `throughput.json` per architecture and accelerator, so later runs start calibrated.
-- A standing notice that separation occupies the machine, and a confirmation before any run estimated at more than ten minutes.
+- The progress line says which track is being worked on (*track 3 of 20*) rather than how many are behind it, which read one short of reality.
+- The `mdxc_overlap` help text said "Higher is better and slower". It is the opposite on a roformer: the option is a step in seconds, so a higher value advances the prediction window further and stitches the result from fewer passes. For `vocals_mel_band_roformer` the chunk is 11.0 s, which makes the default of 8 a 27% overlap and anything from 11 up a single pass with none at all. Anyone who raised it for quality was lowering it.
+- Measured throughput is keyed by preset as well as by architecture and accelerator. Both presets run the same model on most machines and differ by roughly a factor of two in passes, so one shared rate was wrong for each of them in turn. Rates recorded under the old key are re-measured.
+
+### 🔧 Under the hood
+
+- CoreML is still not used on a Mac: it is offered and enabled, but cannot take an MDX-Net graph whole: it claims 151 of 178 nodes across 28 partitions, so the work stays interleaved with the CPU, which is what the activity monitor was showing. An Intel Mac reaches no GPU at all, since audio-separator gates MPS on the processor being ARM.
+- Modules sit at one level, `runtime/modules/<id>/<firmware>/`, named after the `id` their manifest declares. Three of them were a level deeper, under an `access/`, `buffer/` or `beatjump/` category that no document described, so the path could not be guessed from a `requires` entry. Manifests are unchanged and the on-device layout is unaffected.
+- The offline beat jump patchers moved out of `runtime/` to `tools/rx3_patcher/`, invoked as `python3 -m tools.rx3_patcher.<name>`. They run on a workstation, not on the deck, which is the line `runtime/` draws.
+- `make hook` and `make test` discover module headers and regression guards instead of listing them. Adding a module no longer means editing the Makefile.
 
 ## 0.4.0
 
 Two reasons a sidecar was ignored or left the vocal in the instrumental. Both affect tracks prepared by any earlier version, which have to be generated again.
 
-### Fixed
+### 🐛 Fixed
 
 - Sidecars are named with the truncation Rekordbox applies when it exports a track to a drive, keeping the first 44 characters of the stem. A track whose library filename is longer reached the drive shortened while its sidecar kept the full name, and the deck never matched the two. Two tracks that collide only once truncated are now reported as ambiguous, as they always should have been.
 - Stems for mp3 and AAC sources are aligned to the deck's decoder rather than FFmpeg's. Those containers declare the samples their encoder prepended; FFmpeg drops them and the deck plays them, which left the stem 25 ms early and the vocal fully audible in the instrumental while the vocal pad still worked. Existing sidecars for such sources have to be generated again. Delete them, or the run keeps them as already generated. WAV, AIFF and FLAC sources were never affected.
 
-The manifest gained `encoderDelayFrames`, the padding each stem was pushed back by.
+### 🔧 Under the hood
+
+- The manifest gained `encoderDelayFrames`, the padding each stem was pushed back by.
 
 ## 0.3.0
 

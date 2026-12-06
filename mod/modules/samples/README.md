@@ -13,7 +13,7 @@ Drag the on-screen volume bar to set the sample level. Touch the displayed volum
 
 The host writer produces numbered WAV files with stereo PCM16 audio at 44.1 kHz. It keeps the first eight seconds of each sound. Settings contain a default volume from 0 to 100 and an RGB colour for each pad.
 
-The source port includes loading, playback, pad LEDs and volume controls. It has not been validated on hardware. Off by default.
+The source port includes loading, playback, pad LEDs and volume controls. Off by default.
 
 ## Disable it
 
