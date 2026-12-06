@@ -15,6 +15,42 @@ from tests.test_runtime_transitions import function
 class ModuleBoundaryTests(unittest.TestCase):
     run_units = test_framework.FrameworkTests.run_units
 
+    # Where the core still names a module, by file. The core should only serve
+    # modules through core/api: each migration step removes its entries, and
+    # the goal is an empty table. A name that disappears must leave the table
+    # too, so it only ever shrinks.
+    CORE_NAMES_MODULE = {
+        # Step 7: the static descriptor list gives way to a linker section.
+        ('runtime/rx3_composition.c', 'beatfx-eq'), ('runtime/rx3_composition.c', 'browse-columns'),
+        ('runtime/rx3_composition.c', 'keyshift'), ('runtime/rx3_composition.c', 'key-match'),
+        ('runtime/rx3_composition.c', 'logo'), ('runtime/rx3_composition.c', 'now-playing'),
+        ('runtime/rx3_composition.c', 'samples'), ('runtime/rx3_composition.c', 'stems'),
+        ('runtime/rx3_composition.c', 'touch-cue'),
+        # The core's log still has the name of the stems prototype it grew from.
+        ('module.sh', 'stems'), ('rx3_core_hook.c', 'stems'), ('services/rx3_log.c', 'stems'),
+        # The word, in a log line, not the logging module.
+        ('services/rx3_log.c', 'logging'),
+    }
+
+    def test_core_names_no_module_outside_the_shrinking_exceptions(self):
+        def code(source):
+            text = source.read_text()
+            if source.suffix == '.sh':
+                return re.sub(r'(?m)(^|\s)#.*$', r'\1', text)
+            return re.sub(r'//[^\n]*', '', re.sub(r'/\*.*?\*/', ' ', text, flags=re.S))
+        core = MODULES/'core'
+        sources = {source: code(source) for source in core.rglob('*') if source.suffix in ('.c', '.h', '.sh')}
+        found = set()
+        for patch in discover_patches():
+            if patch.patch_id == 'core':
+                continue
+            names = {patch.patch_id, patch.patch_id.replace('-', '_'), patch.namespace}
+            pattern = re.compile(r'(?<![A-Za-z0-9])(?:' + '|'.join(map(re.escape, names)) + r')(?![A-Za-z0-9])', re.I)
+            found |= {(str(source.relative_to(core)), patch.patch_id)
+                      for source, text in sources.items() if pattern.search(text)}
+        self.assertEqual(found - self.CORE_NAMES_MODULE, set(), 'the core names a module')
+        self.assertEqual(self.CORE_NAMES_MODULE - found, set(), 'stale exception: drop it from the table')
+
     def test_all_module_includes_respect_public_api(self):
         for source in MODULES.rglob('*'):
             if source.suffix not in ('.h', '.c'):
