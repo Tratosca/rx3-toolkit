@@ -1,0 +1,12 @@
+extends: existence
+message: "'%s' is internal jargon: name what the DJ sees on the unit or in the app."
+level: error
+ignorecase: true
+tokens:
+  - hooks?
+  - core
+  - sidecars?
+  - rbp
+  - runtimes?
+  - manifests?
+  - payloads?
