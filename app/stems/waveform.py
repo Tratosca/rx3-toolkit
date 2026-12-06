@@ -165,7 +165,7 @@ def accelerated_combinations(raw, files, frames, available, template, format, ff
     return results
 
 
-def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *, files=None, progress=lambda value: None, format=None):  # noqa: C901
+def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *, files=None, progress=lambda value: None, format=None):
     if files is None:
         files, frames, rejected = audition.role_files(drive / "RX3_STEMS", export_stem(track.location.stem))
     else:
@@ -183,22 +183,9 @@ def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *,
     available = 3 if len(files) == 1 else 7
     local_pcm = workspace / "combination.f32"
     worker = wave_acceleration.open_worker() if len(files) <= 2 else None
-    results = {}
     streaming = worker and worker.memory and required_memory(frames, available) <= 512 * 1024**2
     if streaming:
-        try:
-            def update(value):
-                checkpoint()
-                progress(.95 * value)
-            results = worker.build(track.location, files, frames, ffmpeg, workspace, update)
-            if format:
-                offset, stride = {b"PWV3": (0, 1), b"PWV5": (1, 2), b"PWV7": (3, 3)}[format]
-                for mask, (data, digest) in results.items():
-                    packed = bytearray(template.count * stride)
-                    for j in range(stride): packed[j::stride] = data[offset+j::MULTI_STRIDE]
-                    results[mask] = packed, digest
-        finally:
-            worker.close()
+        results = _streamed(worker, track, files, frames, template, format, ffmpeg, workspace, checkpoint, progress)
     else:
         raw = workspace / "mix.f32"
         try:
@@ -209,51 +196,15 @@ def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *,
             if worker: worker.close()
             raise
         progress(.05)
-    if worker and not streaming:
-        try:
-            results = accelerated_combinations(raw, files, frames, available, template, format,
-                                               ffmpeg, workspace, checkpoint, progress, worker)
-        finally:
-            worker.close()
-    elif not streaming:
-        for mask in range(1, available + 1):
-            checkpoint()
-            # Analyze the audible PCM of this exact selection, not summed envelopes.
-            levels = [float(bool(mask & (1 << (0 if i == 3 else i)))) for i in range(4)]
-            state = mixing.MixState(gain=levels[:], start=levels[:], target=levels[:])
-            with contextlib.ExitStack() as stack:
-                full = stack.enter_context(raw.open("rb"))
-                inputs = [stack.enter_context(path.open("rb")) for path in files]
-                scales = [audition.gain(path) for path in files]
-                for stream in inputs:
-                    stream.seek(64)
-                output = stack.enter_context(local_pcm.open("wb"))
-                remaining = frames
-                while remaining:
-                    checkpoint()
-                    count = min(remaining, 32768)
-                    mix = array.array("f")
-                    mix.frombytes(full.read(count * 8))
-                    components = []
-                    for stream, scale in zip(inputs, scales):
-                        components.append(audition.read_pcm(stream, count, scale))
-                    if sys.byteorder != "little": mix.byteswap()
-                    values = (mixing.reconstruct_static(mix, components, mask) if len(components) < 3
-                              else mixing.reconstruct(mix, components, mask, state))
-                    if sys.byteorder != "little": values.byteswap()
-                    output.write(values.tobytes())
-                    remaining -= count
-                    progress(.05 + .9 * ((mask - 1) + .3 * (1 - remaining / frames)) / available)
-            formats = wave_dsp.columns(local_pcm, frames, format, template.count, ffmpeg, checkpoint,
-                                       progress=lambda value: progress(.05 + .9 * ((mask - 1) + .3 + .7 * value) / available))
-            if format:
-                packed = formats
-            else:
-                packed = bytearray(template.count * MULTI_STRIDE)
-                for i in range(template.count):
-                    packed[i*6:i*6+6] = (formats[b"PWV3"][i:i+1] + formats[b"PWV5"][i*2:i*2+2]
-                                        + formats[b"PWV7"][i*3:i*3+3])
-            results[mask] = (packed, safety.digest(local_pcm))
+        if worker:
+            try:
+                results = accelerated_combinations(raw, files, frames, available, template, format,
+                                                   ffmpeg, workspace, checkpoint, progress, worker)
+            finally:
+                worker.close()
+        else:
+            results = _serial_combinations(raw, files, frames, available, template, format, ffmpeg,
+                                           local_pcm, checkpoint, progress)
     local_pcm.unlink(missing_ok=True)
     safety.check_source(track.location, source_stamp)
     for path, before in stamps + list(template.files):
@@ -264,6 +215,68 @@ def build(track, drive, template, source_hash, ffmpeg, workspace, checkpoint, *,
         raise ValueError("waveform verification")
     progress(1)
     return local
+
+
+def _streamed(worker, track, files, frames, template, format, ffmpeg, workspace, checkpoint, progress):
+    """Every combination from one decode in the worker, closed once it is done."""
+    try:
+        def update(value):
+            checkpoint()
+            progress(.95 * value)
+        results = worker.build(track.location, files, frames, ffmpeg, workspace, update)
+        if format:
+            offset, stride = {b"PWV3": (0, 1), b"PWV5": (1, 2), b"PWV7": (3, 3)}[format]
+            for mask, (data, digest) in results.items():
+                packed = bytearray(template.count * stride)
+                for j in range(stride): packed[j::stride] = data[offset+j::MULTI_STRIDE]
+                results[mask] = packed, digest
+    finally:
+        worker.close()
+    return results
+
+
+def _serial_combinations(raw, files, frames, available, template, format, ffmpeg, local_pcm, checkpoint, progress):
+    """One combination at a time in this process, when no worker can run."""
+    results = {}
+    for mask in range(1, available + 1):
+        checkpoint()
+        # Analyze the audible PCM of this exact selection, not summed envelopes.
+        levels = [float(bool(mask & (1 << (0 if i == 3 else i)))) for i in range(4)]
+        state = mixing.MixState(gain=levels[:], start=levels[:], target=levels[:])
+        with contextlib.ExitStack() as stack:
+            full = stack.enter_context(raw.open("rb"))
+            inputs = [stack.enter_context(path.open("rb")) for path in files]
+            scales = [audition.gain(path) for path in files]
+            for stream in inputs:
+                stream.seek(64)
+            output = stack.enter_context(local_pcm.open("wb"))
+            remaining = frames
+            while remaining:
+                checkpoint()
+                count = min(remaining, 32768)
+                mix = array.array("f")
+                mix.frombytes(full.read(count * 8))
+                components = []
+                for stream, scale in zip(inputs, scales):
+                    components.append(audition.read_pcm(stream, count, scale))
+                if sys.byteorder != "little": mix.byteswap()
+                values = (mixing.reconstruct_static(mix, components, mask) if len(components) < 3
+                          else mixing.reconstruct(mix, components, mask, state))
+                if sys.byteorder != "little": values.byteswap()
+                output.write(values.tobytes())
+                remaining -= count
+                progress(.05 + .9 * ((mask - 1) + .3 * (1 - remaining / frames)) / available)
+        formats = wave_dsp.columns(local_pcm, frames, format, template.count, ffmpeg, checkpoint,
+                                   progress=lambda value: progress(.05 + .9 * ((mask - 1) + .3 + .7 * value) / available))
+        if format:
+            packed = formats
+        else:
+            packed = bytearray(template.count * MULTI_STRIDE)
+            for i in range(template.count):
+                packed[i*6:i*6+6] = (formats[b"PWV3"][i:i+1] + formats[b"PWV5"][i*2:i*2+2]
+                                    + formats[b"PWV7"][i*3:i*3+3])
+        results[mask] = (packed, safety.digest(local_pcm))
+    return results
 
 
 def prepare(track, drive, source_hash=None, ffmpeg="ffmpeg", checkpoint=lambda: None):

@@ -131,7 +131,7 @@ def encode(blue,low_blue,full_ms,low_ms,mid_ms,high_ms,count,tag):
 
 
 
-def build(request, progress):  # noqa: C901
+def build(request, progress):
     """Decode once; child inherits the worker's owned process group."""
     import contextlib
     import hashlib
@@ -172,15 +172,7 @@ def build(request, progress):  # noqa: C901
                                   * gain).astype(np.float32))
                 silent = np.all(mix == 0, axis=1)
                 for mask, bank in banks.items():
-                    if mask == masks:
-                        values = mix
-                    else:
-                        residual = float(bool(mask & 1))
-                        values = mix * np.float32(residual)
-                        for i, part in enumerate(parts):
-                            gain = np.float32((float(bool(mask & (1 << (i + 1)))) - residual) / 32768.)
-                            values = np.add(values, part * gain)
-                        values[silent] = mix[silent]
+                    values = mix if mask == masks else _selection(mix, parts, mask, silent)
                     digests[mask].update(values.astype('<f4', copy=False).tobytes())
                     bank.feed(values)
                 progress(.75 * (at + size) / frames)
@@ -194,7 +186,22 @@ def build(request, progress):  # noqa: C901
                 process.kill()
             process.wait()
             process.stdout.close()
-    output = pathlib.Path(request['output'])
+    _write_columns(pathlib.Path(request['output']), banks, frames, masks, progress)
+    return {'digests': [digests[mask].hexdigest() for mask in range(1, masks + 1)]}
+
+
+def _selection(mix, parts, mask, silent):
+    """The PCM a selection of roles leaves audible, rebuilt from the mix."""
+    residual = float(bool(mask & 1))
+    values = mix * np.float32(residual)
+    for i, part in enumerate(parts):
+        gain = np.float32((float(bool(mask & (1 << (i + 1)))) - residual) / 32768.)
+        values = np.add(values, part * gain)
+    values[silent] = mix[silent]
+    return values
+
+
+def _write_columns(output, banks, frames, masks, progress):
     count = (frames + 293) // 294
     # Each mask is six bytes per column; no audio scratch file is written.
     with output.open('wb') as target:
@@ -206,4 +213,3 @@ def build(request, progress):  # noqa: C901
             for j in range(3): packed[3+j::6] = data[b'PWV7'][j::3]
             target.write(packed)
             progress(.75 + .25 * mask / masks)
-    return {'digests': [digests[mask].hexdigest() for mask in range(1, masks + 1)]}

@@ -392,7 +392,7 @@ class StemJob:
             if close_engine:
                 self._engine.close()
 
-    def _process_track(  # noqa: C901
+    def _process_track(
         self,
         track: Track,
         index: int,
@@ -400,6 +400,41 @@ class StemJob:
         output: pathlib.Path,
         used_names: dict[str, pathlib.Path],
     ) -> TrackResult:
+        targets = self._claim_targets(track, output, used_names)
+        source = track.location
+        self._update(stage=Message("stems.hashing"), track_progress=0)
+        before = safety.source_stamp(source, progress=lambda done, size: (
+            self._checkpoint(), self._update(track_progress=round(done * 100 / max(1, size)))))
+        previous = next((entry for entry in self._entries if entry.get("stem") == targets["vocals"].name), None)
+        if self.upgrade_existing and self.roles == ("vocals", "drums"):
+            upgraded = self._upgrade(track, index, total, targets, before, previous)
+            if upgraded is not None:
+                return upgraded
+        kept, verified = self._kept(track, output, targets, before, previous)
+        if kept is not None:
+            return kept
+        if verified:
+            self._notice(Message("stems.waveUpgrade", name=source.name))
+        elif previous is not None or any(path.exists() for path in targets.values()):
+            self._notice(Message("stems.regenerating", name=source.name))
+        frames = self._check_limits(track, source)
+        safety.require_space(output, len(self.roles) * (frames * 4 + 64) if frames else
+                             safety.estimated_bytes(track, len(self.roles), self.runtime.ffmpeg or "ffmpeg"))
+        with tempfile.TemporaryDirectory(prefix="rx3-stem-") as directory:
+            workspace = pathlib.Path(directory)
+            hit = ((verified, previous) if verified else
+                   cache.find(before[2], self._signature, self.roles, self.output_root, workspace))
+            if hit:
+                prepared, metadata = hit
+                status = "reused"
+                self._notice(Message("stems.reusing", name=source.name))
+            else:
+                status = "created"
+                prepared, metadata = self._encode_separated(track, workspace, targets, index, total)
+            return self._publish(track, output, workspace, targets, prepared, metadata, status, before)
+
+    def _claim_targets(self, track, output, used_names):
+        """The files this track's stems go to, once no other track claims its name."""
         safety.require_library_closed()
         source = track.location
         if not source.is_file():
@@ -415,33 +450,41 @@ class StemJob:
         targets = {role: output / f"{base}{ROLE_SUFFIXES[role]}" for role in self.roles}
         for suffix in ROLE_SUFFIXES.values():
             safety.check_target(output / (base + suffix))
-        self._update(stage=Message("stems.hashing"), track_progress=0)
-        before = safety.source_stamp(source, progress=lambda done, size: (
-            self._checkpoint(), self._update(track_progress=round(done * 100 / max(1, size)))))
-        previous = next((entry for entry in self._entries if entry.get("stem") == targets["vocals"].name), None)
-        if self.upgrade_existing and self.roles == ("vocals", "drums"):
-            # A known changed source cannot inherit legacy PCM. Modern packages
-            # carry their own source identity, even if the outer manifest is lost.
-            legacy_changed = (previous and previous.get("source_sha256") and
-                              previous["source_sha256"] != before[2] and
-                              targets["vocals"].is_file() and not package.is_package(targets["vocals"]))
-            def report(stage, fraction):
-                self._checkpoint()
-                self._update(stage=Message("stems.migrationStage." + stage, name=track.title),
-                             track_progress=round(fraction * 100),
-                             progress=round((index + fraction) * 100 / total))
-            upgraded = None if legacy_changed else migration.ensure_three(
-                track, self.output_root, before, self.runtime.ffmpeg or "ffmpeg", self._checkpoint,
-                lambda track, work: self.prepare_drum(
-                    track, work, index=index, total=total, close_engine=False,
-                    progress=lambda fraction: report("drums", .1 + .4 * fraction)),
-                self._signature, report)
-            if upgraded:
-                status, metadata = upgraded
-                self._update(stage=Message("stems.verified"), track_progress=100)
-                safety.check_source(source, before)
-                return self._result(track, {role: targets["vocals"] for role in self.roles},
-                                    status, before, metadata, preserve_processing=True)
+        return targets
+
+    def _upgrade(self, track, index, total, targets, before, previous):
+        """The result of adding drums to a vocal-only package in place, or None."""
+        # A known changed source cannot inherit legacy PCM. Modern packages
+        # carry their own source identity, even if the outer manifest is lost.
+        legacy_changed = (previous and previous.get("source_sha256") and
+                          previous["source_sha256"] != before[2] and
+                          targets["vocals"].is_file() and not package.is_package(targets["vocals"]))
+        def report(stage, fraction):
+            self._checkpoint()
+            self._update(stage=Message("stems.migrationStage." + stage, name=track.title),
+                         track_progress=round(fraction * 100),
+                         progress=round((index + fraction) * 100 / total))
+        upgraded = None if legacy_changed else migration.ensure_three(
+            track, self.output_root, before, self.runtime.ffmpeg or "ffmpeg", self._checkpoint,
+            lambda track, work: self.prepare_drum(
+                track, work, index=index, total=total, close_engine=False,
+                progress=lambda fraction: report("drums", .1 + .4 * fraction)),
+            self._signature, report)
+        if not upgraded:
+            return None
+        status, metadata = upgraded
+        self._update(stage=Message("stems.verified"), track_progress=100)
+        safety.check_source(track.location, before)
+        return self._result(track, {role: targets["vocals"] for role in self.roles},
+                            status, before, metadata, preserve_processing=True)
+
+    def _kept(self, track, output, targets, before, previous):
+        """The result for stems already on the drive that need no work, or None.
+
+        Also returns the verified files whose package only lacks a current
+        waveform, which are repackaged rather than separated again.
+        """
+        source = track.location
         known = previous is not None and previous.get("source_sha256") is not None
         matching = (not self.upgrade_existing and known and previous.get("source_sha256") == before[2] and
                     self._current_processing(previous.get("processing"), source))
@@ -451,7 +494,7 @@ class StemJob:
         if current_waveform:
             safety.check_source(source, before)
             self._update(stage=Message("stems.verified"), track_progress=100)
-            return self._result(track, {r: targets["vocals"] for r in self.roles}, "existing", before, previous)
+            return self._result(track, {r: targets["vocals"] for r in self.roles}, "existing", before, previous), None
         imported = (not self.upgrade_existing and known and previous.get("origin") == "imported" and
                     previous.get("source_sha256") == before[2] and
                     cache.verified_files(output, previous, self.roles))
@@ -462,7 +505,7 @@ class StemJob:
             if parsed and (not self.waveforms or wave_settings.supports(parsed["waveform"])):
                 safety.check_source(source, before)
                 self._notice(Message("stems.importedKept", name=source.name))
-                return self._result(track, {r: targets["vocals"] for r in self.roles}, "existing", before, previous)
+                return self._result(track, {r: targets["vocals"] for r in self.roles}, "existing", before, previous), None
             verified = imported
         if not self.upgrade_existing and not known and (not self._has_manifest or previous is not None) and \
                 self._present_roles(targets["vocals"]) == self.roles:
@@ -471,71 +514,63 @@ class StemJob:
             paths = self._present_files(targets)
             return TrackResult(track.track_id, track.artist, track.title, source.name,
                                tuple(Stem(role, path.name, path.stat().st_size) for role, path in paths.items()),
-                               "existing")
-        if verified:
-            self._notice(Message("stems.waveUpgrade", name=source.name))
-        elif previous is not None or any(path.exists() for path in targets.values()):
-            self._notice(Message("stems.regenerating", name=source.name))
-        frames = self._check_limits(track, source)
-        safety.require_space(output, len(self.roles) * (frames * 4 + 64) if frames else
-                             safety.estimated_bytes(track, len(self.roles), self.runtime.ffmpeg or "ffmpeg"))
-        with tempfile.TemporaryDirectory(prefix="rx3-stem-") as directory:
-            workspace = pathlib.Path(directory)
-            hit = ((verified, previous) if verified else
-                   cache.find(before[2], self._signature, self.roles, self.output_root, workspace))
-            metadata = {"gainCorrection": 1.0, "encoderDelayFrames": 0, "stems": []}
-            if hit:
-                prepared, metadata = hit
-                status = "reused"
-                self._notice(Message("stems.reusing", name=source.name))
-            else:
-                status = "created"
-                self._update(stage=Message("stems.separating"), track_progress=1)
-                self._untrimmed_input = False
-                separated = self._separate(source, workspace, index, total)
-                if self._identity_loaded and any(v is None for v in self._signature["model_assets"].values()):
-                    self._signature["model_assets"] = model_identity(self.runtime, self.settings)
-                prepared = {}
-                for position, role in enumerate(self.roles):
-                    self._checkpoint()
-                    self._update(stage=Message("stems.encoding", role=role_label(role)), track_progress=min(96 + position, 99))
-                    local = workspace / targets[role].name
-                    encoded = write_stem(separated[role], local,
-                                         ffmpeg=self.runtime.ffmpeg or "ffmpeg", sample_format="s16_gain",
-                                         match_full=source, untrimmed_input=self._untrimmed_input,
-                                         separator_normalization=input_normalization(self.settings, self.architecture))
-                    prepared[role] = local
-                    # The decoded length is exact from here on; the waveforms
-                    # still to compute are not spent on a refused package.
-                    limits.require(audition.header(local), len(self.roles), waveforms=self.waveforms)
-                    metadata["gainCorrection"], metadata["encoderDelayFrames"] = encoded.gain, encoded.delay
-                    metadata["stems"].append({"role": role, "clippedSamples": encoded.clipped, "playbackGain": encoded.playback_gain})
-                    if not encoded.aligned:
-                        self._notice(Message("stems.alignmentUnknown", name=source.name))
-                    if encoded.clipped:
-                        self._notice(Message("stems.clipped", name=source.name, count=encoded.clipped))
-            safety.check_source(source, before)
-            safety.require_space(output, sum(path.stat().st_size for path in prepared.values()))
-            self._update(stage=Message("stems.wavePreparing" if self.waveforms else "stems.packaging"), eta_seconds=None)
-            package_metadata = {"gainCorrection": metadata.get("gainCorrection", 1.0),
-                                "encoderDelayFrames": metadata.get("encoderDelayFrames", 0),
-                                "processing": self._signature}
-            if metadata.get("origin") == "imported":
-                package_metadata.update({key: metadata[key] for key in
-                                         ("origin", "processing", "checks", "import_sha256") if key in metadata})
-            local_package = package.build(track, output.parent, prepared, workspace, before[2],
-                                          self.runtime.ffmpeg or "ffmpeg", self._checkpoint,
-                                          package_metadata, waveforms=self.waveforms)
-            safety.check_source(source, before)
+                               "existing"), None
+        return None, verified
+
+    def _encode_separated(self, track, workspace, targets, index, total):
+        """Separate the track and encode each role, with what the package records of them."""
+        source = track.location
+        self._update(stage=Message("stems.separating"), track_progress=1)
+        self._untrimmed_input = False
+        separated = self._separate(source, workspace, index, total)
+        if self._identity_loaded and any(v is None for v in self._signature["model_assets"].values()):
+            self._signature["model_assets"] = model_identity(self.runtime, self.settings)
+        metadata = {"gainCorrection": 1.0, "encoderDelayFrames": 0, "stems": []}
+        prepared = {}
+        for position, role in enumerate(self.roles):
             self._checkpoint()
-            package.publish(local_package, targets["vocals"])
-            targets = {role: targets["vocals"] for role in self.roles}
-            result = self._result(track, targets, status, before, metadata)
-            try:
-                cache.remember(output, result.as_manifest_entry(), self.roles)
-            except OSError:
-                self._notice(Message("stems.cacheUnavailable"))
-            return result
+            self._update(stage=Message("stems.encoding", role=role_label(role)), track_progress=min(96 + position, 99))
+            local = workspace / targets[role].name
+            encoded = write_stem(separated[role], local,
+                                 ffmpeg=self.runtime.ffmpeg or "ffmpeg", sample_format="s16_gain",
+                                 match_full=source, untrimmed_input=self._untrimmed_input,
+                                 separator_normalization=input_normalization(self.settings, self.architecture))
+            prepared[role] = local
+            # The decoded length is exact from here on; the waveforms
+            # still to compute are not spent on a refused package.
+            limits.require(audition.header(local), len(self.roles), waveforms=self.waveforms)
+            metadata["gainCorrection"], metadata["encoderDelayFrames"] = encoded.gain, encoded.delay
+            metadata["stems"].append({"role": role, "clippedSamples": encoded.clipped, "playbackGain": encoded.playback_gain})
+            if not encoded.aligned:
+                self._notice(Message("stems.alignmentUnknown", name=source.name))
+            if encoded.clipped:
+                self._notice(Message("stems.clipped", name=source.name, count=encoded.clipped))
+        return prepared, metadata
+
+    def _publish(self, track, output, workspace, targets, prepared, metadata, status, before):
+        """Package the prepared stems, replace the drive's copy, and remember them."""
+        source = track.location
+        safety.check_source(source, before)
+        safety.require_space(output, sum(path.stat().st_size for path in prepared.values()))
+        self._update(stage=Message("stems.wavePreparing" if self.waveforms else "stems.packaging"), eta_seconds=None)
+        package_metadata = {"gainCorrection": metadata.get("gainCorrection", 1.0),
+                            "encoderDelayFrames": metadata.get("encoderDelayFrames", 0),
+                            "processing": self._signature}
+        if metadata.get("origin") == "imported":
+            package_metadata.update({key: metadata[key] for key in
+                                     ("origin", "processing", "checks", "import_sha256") if key in metadata})
+        local_package = package.build(track, output.parent, prepared, workspace, before[2],
+                                      self.runtime.ffmpeg or "ffmpeg", self._checkpoint,
+                                      package_metadata, waveforms=self.waveforms)
+        safety.check_source(source, before)
+        self._checkpoint()
+        package.publish(local_package, targets["vocals"])
+        result = self._result(track, {role: targets["vocals"] for role in self.roles}, status, before, metadata)
+        try:
+            cache.remember(output, result.as_manifest_entry(), self.roles)
+        except OSError:
+            self._notice(Message("stems.cacheUnavailable"))
+        return result
 
     def _present_roles(self, container: pathlib.Path) -> tuple[str, ...] | None:
         """The roles already on the drive for this track, whichever format holds them.

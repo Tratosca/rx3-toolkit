@@ -234,7 +234,64 @@ def _encoder_delay(trimmed: pathlib.Path, untrimmed: pathlib.Path) -> int | None
     return None
 
 
-def write_stem(  # noqa: C901
+def _deck_grid(ffmpeg, match_full, workspace, untrimmed_input):
+    """Decode the full track on the deck's grid, for the stem to match.
+
+    Returns its frame count, the loudness report of that decode, the encoder
+    delay to put back at the head of the stem, and whether that delay could be
+    measured.
+    """
+    delay = 0
+    aligned = True
+
+    def decode_full(name: str, *, untrimmed: bool) -> tuple[pathlib.Path, str]:
+        raw_path = workspace / name
+        # Measured after the resample, which is where librosa measures
+        # it, and before the s16 conversion, which would clamp the
+        # overshoot.
+        report = _decode(ffmpeg, [
+            *(UNTRIMMED if untrimmed else ()),
+            "-i", str(match_full), "-map", "0:a:0", "-vn",
+            "-af", f"aresample={SAMPLE_RATE},{MEASURE}",
+            "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS),
+            "-f", "s16le", str(raw_path),
+        ], report=True)
+        size = raw_path.stat().st_size
+        if not size or size % 4:
+            raise ValueError("full track decodes to empty or unaligned stereo PCM")
+        return raw_path, report
+
+    if untrimmed_input:
+        full_raw, measured = decode_full("full.s16le", untrimmed=True)
+    else:
+        # The separator's grid, which its stem comes back on, and the
+        # deck's grid, which the stem is indexed against.
+        trimmed_raw, trimmed_report = decode_full("trimmed.s16le", untrimmed=False)
+        offset: int | None = None
+        try:
+            untrimmed_raw, untrimmed_report = decode_full("full.s16le", untrimmed=True)
+        except (RuntimeError, ValueError):
+            # An ffmpeg too old to know the flag, rather than a broken
+            # file: the same decode already succeeded without it.
+            untrimmed_raw = None
+        else:
+            offset = _encoder_delay(trimmed_raw, untrimmed_raw)
+        if offset is None:
+            # Staying on the separator's grid is what every release
+            # before this did, and it is right for a source declaring
+            # no padding.
+            aligned = False
+            full_raw, measured = trimmed_raw, trimmed_report
+            if untrimmed_raw is not None:
+                untrimmed_raw.unlink()
+        else:
+            delay = offset
+            full_raw, measured = untrimmed_raw, untrimmed_report
+            trimmed_raw.unlink()
+    return full_raw.stat().st_size // 4, measured, delay, aligned
+
+
+def write_stem(
     vocals: pathlib.Path,
     output: pathlib.Path,
     *,
@@ -272,51 +329,7 @@ def write_stem(  # noqa: C901
         delay = 0
         aligned = True
         if match_full is not None:
-            def decode_full(name: str, *, untrimmed: bool) -> tuple[pathlib.Path, str]:
-                raw_path = workspace / name
-                # Measured after the resample, which is where librosa measures
-                # it, and before the s16 conversion, which would clamp the
-                # overshoot.
-                report = _decode(ffmpeg, [
-                    *(UNTRIMMED if untrimmed else ()),
-                    "-i", str(match_full), "-map", "0:a:0", "-vn",
-                    "-af", f"aresample={SAMPLE_RATE},{MEASURE}",
-                    "-ar", str(SAMPLE_RATE), "-ac", str(CHANNELS),
-                    "-f", "s16le", str(raw_path),
-                ], report=True)
-                size = raw_path.stat().st_size
-                if not size or size % 4:
-                    raise ValueError("full track decodes to empty or unaligned stereo PCM")
-                return raw_path, report
-
-            if untrimmed_input:
-                full_raw, measured = decode_full("full.s16le", untrimmed=True)
-            else:
-                # The separator's grid, which its stem comes back on, and the
-                # deck's grid, which the stem is indexed against.
-                trimmed_raw, trimmed_report = decode_full("trimmed.s16le", untrimmed=False)
-                offset: int | None = None
-                try:
-                    untrimmed_raw, untrimmed_report = decode_full("full.s16le", untrimmed=True)
-                except (RuntimeError, ValueError):
-                    # An ffmpeg too old to know the flag, rather than a broken
-                    # file: the same decode already succeeded without it.
-                    untrimmed_raw = None
-                else:
-                    offset = _encoder_delay(trimmed_raw, untrimmed_raw)
-                if offset is None:
-                    # Staying on the separator's grid is what every release
-                    # before this did, and it is right for a source declaring
-                    # no padding.
-                    aligned = False
-                    full_raw, measured = trimmed_raw, trimmed_report
-                    if untrimmed_raw is not None:
-                        untrimmed_raw.unlink()
-                else:
-                    delay = offset
-                    full_raw, measured = untrimmed_raw, untrimmed_report
-                    trimmed_raw.unlink()
-            target_frames = full_raw.stat().st_size // 4
+            target_frames, measured, delay, aligned = _deck_grid(ffmpeg, match_full, workspace, untrimmed_input)
 
             peak = _peak_amplitude(measured)
             # An unreadable report leaves the stem alone: a wrong correction is
