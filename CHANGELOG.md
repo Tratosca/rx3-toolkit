@@ -13,6 +13,7 @@
 - Contributors: `make lint` runs ruff in CI (pyflakes and a complexity ceiling); unused code removed.
 - Contributors: `make lint` also runs shellcheck on the shell the deck runs (`mod/`). Findings listed in `scripts/shellcheck-baseline.txt` pass; any new one fails. No shell under `mod/` changed.
 - Contributors: `make lint` also runs Vale on the READMEs, the guides and the app's strings: no semicolons, no internal terms, keyboard characters only, vouvoiement in French. Existing hits are recorded so only new ones fail.
+- App wording: a few sentences in the app split in two, with no semicolons and none over 30 words.
 
 ## 1.1.1
 
