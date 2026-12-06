@@ -303,6 +303,11 @@
       p.font="500 "+size+"px "+style.getPropertyValue("--font-ui").trim();
       p.fillStyle=color;p.textAlign="center";p.fillText(value,x,y);
     }
+    // The same press mark as the touch view.
+    function finger(x,y) {
+      p.beginPath();p.arc(x,y,15,0,Math.PI*2);p.strokeStyle=fg;p.lineWidth=4;p.stroke();
+      p.beginPath();p.arc(x,y,5,0,Math.PI*2);p.fillStyle=fg;p.fill();
+    }
     var started=performance.now(),last=-1;
     function frame(now) {
       if(!canvas.isConnected || canvas.closest("[hidden]") || !canvas.closest("details").open) {stopPadAccess(canvas);return;}
@@ -324,6 +329,9 @@
         var loops=["1/16","1/8","1/4","1/2","1","2","1/3","3/4"];
         // STEM PADS: echo moves the toggles to pads 1-3 and puts the echo outs on 5-7.
         var echo=stems && canvas.dataset.layout==="echo";
+        // Steps 2 and 3 press pad 6, except the echo layout brings the vocal back on pad 2.
+        var pressed=stems && (step===2 || step===3) ? (echo && step===3 ? 1 : 5) : -1;
+        if(stems && (step===1 || step===4))finger(300,206);
                 for(var i=0;i<8;i++) {
           var x=487+(i%4)*109,y=110+Math.floor(i/4)*113;
           var role=i>=4&&i<=6?i-4:echo&&i<=2?i:-1;
@@ -333,9 +341,17 @@
           var playing=!stems && (step===2 || step===3) && i===0;
           var colour=role>=0&&prepared?colours[role]:slip;
           box(x,y,97,95,bg);
-          p.strokeStyle=off?muted:colour;p.lineWidth=off||echoPad&&!(step===2&&role===1)?2:4;
+          p.strokeStyle=off?muted:colour;p.lineWidth=off?2:4;
           p.strokeRect(x+5,y+5,87,85);
           if(playing||(stemPad&&!off))box(x+10,y+10,77,75,colour);
+          // An echo pad is a dimmed LED of its stem's colour, as on the deck.
+          if(echoPad) {p.globalAlpha=.3;box(x+10,y+10,77,75,colour);p.globalAlpha=1;}
+          // Four repeats, each quieter; kept visible rather than at the true 71 to 9 percent.
+          if(echoPad && step===2 && role===1)[1,.65,.4,.2].forEach(function(level,n) {
+            p.globalAlpha=level;p.beginPath();p.arc(x+18+n*12,y+22,4,0,Math.PI*2);p.fillStyle=fg;p.fill();
+          });
+          p.globalAlpha=1;
+          if(i===pressed)finger(x+80,y+22);
           var lit=stemPad&&!off,ink=role===1?bg:fg;
           var label=stemPad||echoPad?["INST","VOCAL","DRUMS"][role]:native?String.fromCharCode(65+i):stems?loops[i]:String(i+1);
           text(label,x+48,y+47,stemPad||echoPad?17:27,off?muted:lit?ink:playing?bg:fg);
