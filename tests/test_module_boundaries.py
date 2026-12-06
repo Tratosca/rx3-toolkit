@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 """Executable ownership rules: modules reach the core through its public API only."""
-import json
 import pathlib
 import re
 import unittest
 
+from app.runtime.build import discover_patches
 from tests import test_framework
 
 MODULES = test_framework.MODULES
@@ -40,15 +40,16 @@ class ModuleBoundaryTests(unittest.TestCase):
             'status-none-selected.rgb565', 'status-none-selected-light.rgb565',
         })
         declared = set()
-        for manifest in MODULES.glob('*/manifest.json'):
-            for record in json.loads(manifest.read_text())['files']:
-                source = (manifest.parent / record['source']).resolve()
-                self.assertTrue(source.is_relative_to(manifest.parent), 'module packages foreign content')
+        patches = {patch.patch_id: patch for patch in discover_patches()}
+        for patch in patches.values():
+            for record in patch.files:
+                source = (patch.directory / record.source).resolve()
+                self.assertTrue(source.is_relative_to(patch.directory), 'module packages foreign content')
                 self.assertNotIn(source, declared)
                 declared.add(source)
         for asset in MODULES.glob('*/assets/*'):
             self.assertIn(asset, declared, f'unpackaged asset: {asset}')
-        self.assertIn('rx3_asshole_artwork.h', json.loads((MODULES/'asshole-mode/manifest.json').read_text())['build_files'])
+        self.assertIn('rx3_asshole_artwork.h', patches['asshole-mode'].build_files)
         for source in (MODULES/'core').rglob('*'):
             if source.suffix in ('.c', '.h'):
                 text = source.read_text()
@@ -59,12 +60,11 @@ class ModuleBoundaryTests(unittest.TestCase):
 
     def test_tab_slots_have_one_owner_and_use_that_owners_packaged_assets(self):
         slots = set()
-        for manifest in MODULES.glob('*/manifest.json'):
-            data = json.loads(manifest.read_text())
-            packaged = {item['target'] for item in data['files']}
-            script = (manifest.parent/'module.sh').read_text()
+        for patch in discover_patches():
+            packaged = {item.target for item in patch.files}
+            script = (patch.directory/'module.sh').read_text()
             for owner, slot, name in re.findall(r'^\s*stage_panel_asset (\S+) (\d+) (\S+) \|\|', script, re.M):
-                self.assertEqual(owner, data['id'])
+                self.assertEqual(owner, patch.patch_id)
                 self.assertNotIn(slot, slots)
                 slots.add(slot)
                 self.assertIn(name+'.rgb565', packaged)

@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Execute startup with failed firmware hooks and minimal module selections."""
-import json
+from app.runtime.build import discover_patches
 import re
 import unittest
 from tests import test_runtime_transitions as transitions
@@ -224,10 +224,9 @@ int main(void) {
 
     def test_light_tab_assets_are_shipped_complete(self):
         files={}
-        for module in ('core','keyshift','stems','samples'):
-            root=MODULES/module
-            manifest=json.loads((root/'manifest.json').read_text())
-            files.update({row['target']:root/row['source'] for row in manifest['files']})
+        for patch in discover_patches():
+            if patch.patch_id in ('core','keyshift','stems','samples'):
+                files.update({row.target:patch.directory/row.source for row in patch.files})
         for name in ('key-selected','stems-selected','status-none-selected','none-selected','samples-selected','samples-none-selected','samples-beatfx-selected'):
             light=files[name+'-light.rgb565'].read_bytes()
             self.assertEqual(len(light),180*50*2)

@@ -37,11 +37,8 @@ MANIFEST_TEMPLATE = {
     "firmwares": [],
     "default": False,
     "order": 0,
-    "runtime_directory": "@ID@",
-    "namespace": "@NS@",
     "requires": [],
     "conflicts": [],
-    "files": [{"source": "module.sh", "target": "module.sh", "executable": False}],
 }
 
 MODULE_SH = """#!/bin/sh
@@ -172,7 +169,6 @@ def scaffold(
     manifest["firmwares"] = firmwares
     if core:
         manifest["requires"] = ["core"]
-        manifest["build_files"] = [f"rx3_{namespace}_module.c"]
 
     written = {
         "manifest.json": render(
@@ -230,10 +226,9 @@ def main() -> int:
     steps = ["fill in the TODOs: the manifest description, module.sh, the README"]
     if args.core:
         steps.append(
-            f"add {args.id}/rx3_{namespace}_module.c to arm_hook.sources in "
-            "mod/modules/core/manifest.json and register the descriptor "
-            f"rx3_{namespace}_module in core/runtime/rx3_composition.c; never include a module "
-            "implementation in rx3_core_hook.c"
+            f"register the descriptor rx3_{namespace}_module in "
+            "core/runtime/rx3_composition.c; the build compiles every .c at the top of "
+            "the module. Never include a module implementation in rx3_core_hook.c"
         )
         steps.append(
             "every libc name the header calls must be in ALLOWED in "

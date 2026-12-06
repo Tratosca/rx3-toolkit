@@ -15,15 +15,6 @@
   "default": false,
   "order": 95,
   "category": "diagnostics",
-  "runtime_directory": "logging",
-  "namespace": "logging",
   "requires": [],
-  "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ]
+  "conflicts": []
 }

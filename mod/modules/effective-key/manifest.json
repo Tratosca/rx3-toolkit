@@ -15,17 +15,8 @@
   "default": false,
   "order": 35,
   "category": "harmonic-mixing",
-  "runtime_directory": "effective-key",
-  "namespace": "effective_key",
   "requires": [
     "keyshift"
   ],
-  "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ]
+  "conflicts": []
 }

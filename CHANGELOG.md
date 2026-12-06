@@ -16,6 +16,7 @@
 - Contributors: `make lint` also runs shellcheck on the shell the deck runs (`mod/`). Findings listed in `scripts/shellcheck-baseline.txt` pass; any new one fails. No shell under `mod/` changed.
 - Contributors: the core no longer knows about deck titles. Asshole mode draws its eye and hides the title through a generic screen service (`services->screen`, module API 24). Not yet run on hardware.
 - Contributors: `make lint` also runs Vale on the READMEs, the guides and the app's strings: no semicolons, no internal terms, keyboard characters only, vouvoiement in French. Existing hits are recorded so only new ones fail.
+- Contributors: a module manifest no longer lists its deck directory, shell namespace, files, sources or the core's compilation units. The build derives them from the module directory, so adding a module edits no list.
 - App wording: a few sentences in the app split in two, with no semicolons and none over 30 words.
 - User guides: shorter sentences and no semicolons, in English and French. Nothing they say has changed.
 
