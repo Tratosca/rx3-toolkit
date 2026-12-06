@@ -24,6 +24,11 @@
       "source": "module.sh",
       "target": "module.sh",
       "executable": false
+    },
+    {
+      "source": "measure.sh",
+      "target": "measure.sh",
+      "executable": true
     }
   ]
 }
