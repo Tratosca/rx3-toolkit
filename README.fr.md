@@ -17,7 +17,7 @@
 
 <p align="center"><a href="https://buymeacoffee.com/tratosca"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" height="48" alt="Offrez-moi un café"></a></p>
 
-<p align="center"><img src="docs/images/deck-stems.png" width="800" alt="L'écran du RX3 avec le panneau STEMS ouvert : sur le deck 1, VOCAL est coupé pendant que INST et DRUMS continuent ; le deck 2 joue un morceau sans stems (NO STEMS)."></p>
+<p align="center"><img src="docs/images/deck-stems.png" width="800" alt="L'écran du RX3 avec le panneau STEMS ouvert : sur le deck 1, VOCAL est coupé pendant que INST et DRUMS continuent. Le deck 2 joue un morceau sans stems (NO STEMS)."></p>
 
 <p align="center">
   <a href="#stems">Stems</a> |
@@ -31,7 +31,7 @@
   <a href="#faq">FAQ</a>
 </p>
 
-Des fonctions que le XDJ-RX3 n'a jamais eues, qui tournent sur la platine elle-même, sans ordinateur en cabine : stems, transposition, samples, Beat Jump amélioré, troisième colonne dans BROWSE, coupe de bandes dans le BEAT FX comme sur les vraies DJM, etc.
+Des fonctions que le XDJ-RX3 n'a jamais eues, qui tournent sur la platine elle-même, sans ordinateur en cabine. Stems, transposition, samples, Beat Jump amélioré, troisième colonne dans BROWSE, coupe de bandes dans le BEAT FX comme sur les vraies DJM, etc.
 
 L'application pour ordinateur prépare votre clé USB rekordbox : stems, samples, votre logo et les mods que vous choisissez. Branchez la clé sur le RX3 : les mods tournent dans la mémoire de la platine, et votre musique n'est pas modifiée. Sur l'écran tactile, KEY et STEMS prennent la place de ZOOM et GRID, et SAMPLES celle de STATUS. Tout le reste de la platine fonctionne comme d'habitude.
 
@@ -41,7 +41,7 @@ Le RX3 a enfin des stems. Chaque morceau préparé est séparé en **VOCAL**, **
 
 - Touchez **STEMS** sur l'écran. Touchez une partie pour la couper, touchez-la de nouveau pour la rétablir. Maintenez une partie et faites-la glisser pour doser son niveau.
 - En mode de pad **SLIP LOOP**, le pad **5** est INST (rouge), le **6** VOCAL (vert), le **7** DRUMS (bleu). Le pad 8 garde sa boucle.
-- Pour sortir une partie en écho, réglez **Pads des stems** sur **Couper sur 1 à 3, écho sur 5 à 7** dans l’app, ou **STEM PADS** sur **CUT 1-3 + ECHO 5-7** dans **MENU (UTILITY)** : les pads **5** à **7** coupent alors une partie avec un écho d'un temps qui s'éteint en rythme.
+- Pour sortir une partie en écho, réglez **Pads des stems** sur **Couper sur 1 à 3, écho sur 5 à 7** dans l'app. Dans **MENU (UTILITY)**, le réglage est **STEM PADS** sur **CUT 1-3 + ECHO 5-7**. Les pads **5** à **7** coupent alors une partie avec un écho d'un temps qui s'éteint en rythme.
 - Les waveforms Blue, RGB et 3Band suivent les parties actives.
 - Un morceau sans stems affiche **NO STEMS** et garde ses pads habituels. Morceaux préparés et morceaux ordinaires peuvent cohabiter sur la clé.
 - Si les stems d'un morceau ne peuvent pas être chargés, le panneau affiche **STEMS ERR** et le morceau joue normalement ([pourquoi](#faq)).
@@ -50,13 +50,13 @@ Le RX3 a enfin des stems. Chaque morceau préparé est séparé en **VOCAL**, **
 
 ## Mixage harmonique
 
-Le RX3 affiche la tonalité de chaque morceau ; il peut maintenant la changer, et trouver la transposition qui tombe juste.
+Le RX3 affiche la tonalité de chaque morceau. Il peut maintenant la changer, et trouver la transposition qui tombe juste.
 
 <p align="center"><img src="docs/images/deck-key.png" width="640" alt="Le panneau KEY sur les deux decks : le deck 1 en 1A, le deck 2 en 4A avec KEY SYNC -2 proposé à côté de sa tonalité."></p>
 
 - **Key Shift** : touchez **KEY**, puis **-1** / **+1** pour transposer un deck par demi-tons, jusqu'à 12 dans chaque sens. Touchez la tonalité au centre pour revenir à la tonalité d'origine.
 - **Key Sync** : sur le deck qui n'est pas MASTER, un bouton **KEY SYNC** propose la plus petite transposition qui l'accorde avec le deck MASTER.
-- **Key Match amélioré** : en plus des correspondances vertes du RX3, BROWSE signale aussi d'autres enchaînements possibles, comme les déplacements Energy Boost sur la roue Camelot : +2 en jaune, +7 en orange, +4 en rouge (expérimental).
+- **Key Match amélioré** : en plus des correspondances vertes du RX3, BROWSE signale aussi d'autres enchaînements possibles (expérimental). Par exemple, les déplacements Energy Boost sur la roue Camelot : +2 en jaune, +7 en orange, +4 en rouge.
 - **Tonalité réelle** *(optionnel)* : MASTER TEMPO désactivé, la platine affiche la tonalité que vous entendez vraiment quand vous bougez le fader TEMPO. Un "~" signifie que vous êtes entre deux tonalités.
 
 Vous réglez la plage (1 à 12 demi-tons) et le mode de Key Sync, ainsi que les règles Energy Boost, dans l'application ou sur la platine, dans UTILITY.
@@ -70,8 +70,8 @@ Les pads jouent vos propres sons, chargés depuis la clé.
 <p align="center"><img src="docs/images/deck-samples.png" width="640" alt="L'onglet SAMPLES ouvert : une barre bleue règle le volume de la banque, affiché VOL 70."></p>
 
 - Jusqu'à huit sons de huit secondes au plus sur les pads de performance.
-- Chaque pad a son mode (une fois, tant qu'il est maintenu, en boucle ou **Lecture/arrêt**, où un nouvel appui l'arrête avant la fin), son niveau et sa couleur.
-- Touchez **SAMPLES** (à la place habituelle de STATUS) pour mettre les pads en mode samples ; faites glisser la barre pour le volume de la banque, touchez **VOL** pour revenir au volume par défaut. Touchez de nouveau SAMPLES, ou appuyez sur un bouton de mode de pad, pour retrouver vos modes de pad habituels.
+- Chaque pad a son mode, son niveau et sa couleur. Les modes : une fois, tant qu'il est maintenu, en boucle ou **Lecture/arrêt**, où un nouvel appui l'arrête avant la fin.
+- Touchez **SAMPLES** (à la place habituelle de STATUS) pour mettre les pads en mode samples. Faites glisser la barre pour le volume de la banque, touchez **VOL** pour revenir au volume par défaut. Touchez de nouveau SAMPLES, ou appuyez sur un bouton de mode de pad, pour retrouver vos modes de pad habituels.
 - Si l'option **SHIFT arrête tous les pads** est cochée dans la banque, un appui sur SHIFT seul coupe tous les pads. Quatre sons au plus jouent en même temps, tous decks confondus.
 - Vous composez la banque dans l'application, l'essayez dans **Jouer les pads**, puis l'enregistrez sur la clé.
 
@@ -81,7 +81,7 @@ Les pads jouent vos propres sons, chargés depuis la clé.
 
 Le Beat Jump va jusqu'à 32 temps au lieu de 8, et répond à chaque appui sans attendre.
 
-- **Beat Jump de 32 temps** : en mode de pad BEAT JUMP, le pad **7** recule et le pad **8** avance de 32 temps au lieu de 8, pour enchaîner par phrases de 8 mesures.
+- **Beat Jump de 32 temps** : en mode de pad BEAT JUMP, le pad **7** recule et le pad **8** avance de 32 temps au lieu de 8. De quoi enchaîner par phrases de 8 mesures.
 - **Beat Jump immédiat** : des appuis répétés sautent tout de suite au lieu d'attendre le temps suivant de QUANTIZE.
 - **D'autres réglages sous le capot** pour des Beat Jump bien plus réactifs que d'origine, comme sur Serato.
 
@@ -105,9 +105,9 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 | | |
 | --- | --- |
 | **Logo** | Votre image sur l'écran principal du RX3 ([guide](docs/guides/fr/logo.md)). |
-| **Thème clair** | La platine démarre en LIGHT ; **SHIFT + SHORTCUT** passe de DARK à LIGHT et inversement. |
+| **Thème clair** | La platine démarre en LIGHT. **SHIFT + SHORTCUT** passe de DARK à LIGHT et inversement. |
 | **Mode trou du cul** | Touchez l'œil devant le titre d'un deck pour le masquer ou l'afficher. Ne soyez pas ce DJ-là, s'il vous plaît. |
-| **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX (les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH ; [guide](docs/guides/fr/fx-frequency.md)). |
+| **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX ([guide](docs/guides/fr/fx-frequency.md)). Les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH. |
 | **Morceau en cours** | Envoie à un ordinateur branché sur le port USB-B arrière le titre, le BPM, le tempo et l'état à l'antenne de chaque deck ([guide](docs/guides/fr/now-playing.md)). |
 
 ## Le menu RX3 TOOLKIT
@@ -117,7 +117,7 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 Maintenez **MENU (UTILITY)** et descendez jusqu'à la fin de la liste. **RX3 TOOLKIT** affiche la version, puis chaque mod présent sur la clé, **ON** ou **OFF**, avec ses réglages.
 
 - Sur une ligne, appuyez sur le sélecteur rotatif pour la modifier. La plage et le mode de Key Sync, ainsi que les règles Energy Boost, s'appliquent immédiatement.
-- Activer ou désactiver un mod, ou changer la troisième colonne de BROWSE ou les pads des stems, affiche **AFTER REPLUG** : le changement s'applique au prochain branchement de la clé, qui [arrête la musique](#sur-le-rx3).
+- Activer ou désactiver un mod, ou changer la troisième colonne de BROWSE ou les pads des stems, affiche **AFTER REPLUG**. Le changement s'applique au prochain branchement de la clé, qui [arrête la musique](#sur-le-rx3).
 - Vos choix sont enregistrés sur la clé.
 
 ## Ce qu'il vous faut
@@ -158,9 +158,9 @@ Chaque morceau reçoit un fichier dans `RX3_STEMS` sur la clé.
 
 Dans **Modules**, activez ce que vous voulez. Certains mods sont activés par défaut, et ceux dont un mod a besoin s'activent tout seuls.
 
-- **Samples** : créez une banque, ajoutez des sons, réglez l'extrait, le niveau, la couleur et le mode de chaque pad, essayez-la dans **Jouer les pads**, puis cliquez sur **Enregistrer sur la clé USB**.
+- **Samples** : créez une banque, ajoutez des sons, réglez l'extrait, le niveau, la couleur et le mode de chaque pad. Essayez-la dans **Jouer les pads**, puis cliquez sur **Enregistrer sur la clé USB**.
 - **Logo** : choisissez une image et cadrez-la dans l'aperçu.
-- **Rapport de dépannage** : laissez-le désactivé pendant vos sets ; activez-le si vous avez besoin d'un rapport pour signaler un problème.
+- **Rapport de dépannage** : laissez-le désactivé pendant vos sets. Activez-le si vous avez besoin d'un rapport pour signaler un problème.
 
 ### 5. Installer le mod
 
@@ -208,7 +208,7 @@ C'est possible. Le mod n'écrit rien sur le RX3, et un redémarrage sans la clé
 <details>
 <summary><b>Est-ce un firmware modifié ?</b></summary>
 
-Non. La clé lance un mod qui tourne en mémoire ; rien n'est écrit sur le RX3. Un redémarrage sans la clé vous rend la platine d'origine.
+Non. La clé lance un mod qui tourne en mémoire. Rien n'est écrit sur le RX3. Un redémarrage sans la clé vous rend la platine d'origine.
 
 </details>
 
@@ -222,35 +222,35 @@ Maintenez **SHIFT** sur l'un des decks pendant que vous branchez la clé, jusqu'
 <details>
 <summary><b>Que se passe-t-il si la platine plante ?</b></summary>
 
-Avec la clé du mod branchée, la platine redémarre d'elle-même en quelques secondes, decks vides : rechargez vos morceaux, puis passez le mod suspect sur OFF dans le [menu RX3 TOOLKIT](#le-menu-rx3-toolkit). Un deuxième plantage dans les dix minutes la redémarre sans les mods ; un troisième la laisse arrêtée : éteignez la platine, retirez la clé et rallumez-la.
+Avec la clé du mod branchée, la platine redémarre d'elle-même en quelques secondes, decks vides. Rechargez vos morceaux, puis passez le mod suspect sur OFF dans le [menu RX3 TOOLKIT](#le-menu-rx3-toolkit). Un deuxième plantage dans les dix minutes la redémarre sans les mods. Un troisième la laisse arrêtée : éteignez la platine, retirez la clé et rallumez-la.
 
 </details>
 
 <details>
 <summary><b>Pourquoi le panneau STEMS affiche-t-il STEMS ERR ?</b></summary>
 
-Les stems de ce morceau n'ont pas pu être chargés ; le morceau lui-même joue normalement. Les deux decks partagent la mémoire des stems : avec un long morceau déjà chargé sur l'autre deck, les stems du second morceau peuvent être refusés. Un fichier de stems endommagé, ou qui ne correspond plus à son morceau, est refusé aussi : préparez de nouveau le morceau dans l'application. [Limites des stems](mod/modules/stems/README.md) (en anglais).
+Les stems de ce morceau n'ont pas pu être chargés. Le morceau lui-même joue normalement. Les deux decks partagent la mémoire des stems : avec un long morceau déjà chargé sur l'autre deck, les stems du second morceau peuvent être refusés. Un fichier de stems endommagé, ou qui ne correspond plus à son morceau, est refusé aussi : préparez de nouveau le morceau dans l'application. [Limites des stems](mod/modules/stems/README.md) (en anglais).
 
 </details>
 
 <details>
 <summary><b>J'ai préparé des stems avec une ancienne version. Dois-je tout refaire ?</b></summary>
 
-Non. La prochaine fois que vous lancez **Préparer les stems**, les anciens fichiers de stems passent en VOCAL, DRUMS et INST, et gardent leur partie VOCAL si le morceau n'a pas changé. L'application garde une sauvegarde des fichiers v0.5.2 qu'elle remplace.
+Non. La prochaine fois que vous lancez **Préparer les stems**, les anciens fichiers de stems passent en VOCAL, DRUMS et INST. Ils gardent leur partie VOCAL si le morceau n'a pas changé. L'application garde une sauvegarde des fichiers v0.5.2 qu'elle remplace.
 
 </details>
 
 <details>
 <summary><b>Pourquoi l'application télécharge-t-elle le paquet de sources de Pioneer ?</b></summary>
 
-Le mod a besoin d'une clé de chiffrement qui se trouve dans ce paquet publié. La première fois, après que vous avez accepté les conditions, l'application le télécharge (environ 250 Mo), vérifie son empreinte, ne garde que la clé de chiffrement sur votre ordinateur et supprime le reste. Elle n'envoie rien nulle part. Vous pouvez supprimer cette clé de chiffrement dans **Options d'installation**.
+Le mod a besoin d'une clé de chiffrement qui se trouve dans ce paquet publié. La première fois, après que vous avez accepté les conditions, l'application le télécharge (environ 250 Mo) et vérifie son empreinte. Elle ne garde que la clé de chiffrement sur votre ordinateur et supprime le reste. Elle n'envoie rien nulle part. Vous pouvez supprimer cette clé de chiffrement dans **Options d'installation**.
 
 </details>
 
 <details>
 <summary><b>J'ai réinstallé et un mod est toujours sur OFF. Pourquoi ?</b></summary>
 
-Un mod que vous passez sur OFF dans le menu RX3 TOOLKIT reste désactivé sur cette clé, même après une nouvelle installation, jusqu'à ce que vous le repassiez sur ON depuis ce menu.
+Un mod que vous passez sur OFF dans le menu RX3 TOOLKIT reste désactivé sur cette clé, même après une nouvelle installation. Repassez-le sur ON depuis ce menu pour le réactiver.
 
 </details>
 
@@ -264,7 +264,7 @@ Dans l'application, utilisez **Retirer les modules de cette clé USB**. Votre mu
 <details>
 <summary><b>Pourquoi les stems sont-ils préparés sur l'ordinateur ?</b></summary>
 
-Les modèles de séparation sont bien trop lourds pour le RX3. Votre ordinateur prépare les fichiers une fois ; la platine ne fait que les charger et les mixer. Les outils restent sur votre ordinateur, dans le dossier `RX3 Stem Studio` des données d'application de votre compte.
+Les modèles de séparation sont bien trop lourds pour le RX3. Votre ordinateur prépare les fichiers une fois. La platine ne fait que les charger et les mixer. Les outils restent sur votre ordinateur, dans le dossier `RX3 Stem Studio` des données d'application de votre compte.
 
 </details>
 
@@ -293,7 +293,7 @@ Non, sauf avec le mod optionnel Morceau en cours, qui envoie l'état des morceau
 | [Contribuer](CONTRIBUTING.md) | Compiler, tester et ajouter des modules (en anglais) |
 | [Position juridique](LEGAL.md) | Logiciel, sources, clés et distribution (en anglais) |
 
-Un problème ? Ouvrez un ticket ([issue](../../issues)) avec la version de votre firmware, la version de l'application, les mods choisis et les manipulations qui ont mené au problème ; activez **Rapport de dépannage** et joignez `RX3_RUNTIME/session.txt` depuis la clé. Ne joignez jamais votre clé de chiffrement, des fichiers de firmware ou votre musique.
+Un problème ? Ouvrez un ticket ([issue](../../issues)) avec la version de votre firmware, la version de l'application, les mods choisis et les manipulations qui ont mené au problème. Activez **Rapport de dépannage** et joignez `RX3_RUNTIME/session.txt` depuis la clé. Ne joignez jamais votre clé de chiffrement, des fichiers de firmware ou votre musique.
 
 ## Licence
 
