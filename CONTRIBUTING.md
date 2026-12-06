@@ -29,7 +29,7 @@ python3 -m venv .venv
 python -m pip install -r requirements.txt
 ```
 
-The tests also need Node, FFmpeg and `file`. CI installs `clang lld file ffmpeg busybox` on Ubuntu, with Node 22 and Python 3.12. On macOS, install LLD with `brew install lld` and put its `bin` directory on `PATH`.
+The tests also need Node, FFmpeg, `file` and [Vale](https://vale.sh/docs/install). CI installs `clang lld file ffmpeg busybox` on Ubuntu, with Node 22 and Python 3.12. On macOS, install LLD with `brew install lld` and put its `bin` directory on `PATH`.
 
 Run either interface from the repository:
 
@@ -51,7 +51,7 @@ Export `RX3_KEY` instead and `KEY=` becomes optional, on the command line and in
 make hook lint test preflight
 ```
 
-That is the line CI runs. A test whose tool is missing is skipped, not passed: compare the skip count in the summary with CI's. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make lint` runs ruff: pyflakes errors and a complexity ceiling, where a `# noqa: C901` marks an existing function still to split. It also runs `scripts/shellcheck.sh` (shellcheck installed separately): a finding under `mod/` not listed in `scripts/shellcheck-baseline.txt` fails; fix a listed one and delete its line. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
+That is the line CI runs. A test whose tool is missing is skipped, not passed: compare the skip count in the summary with CI's. `make hook` compiles the ARM performance core and asserts the resulting ELF is `ELF 32-bit LSB shared object, ARM, EABI5`. `make lint` runs ruff: pyflakes errors and a complexity ceiling, where a `# noqa: C901` marks an existing function still to split. It also runs `scripts/shellcheck.sh` (shellcheck installed separately): a finding under `mod/` not listed in `scripts/shellcheck-baseline.txt` fails; fix a listed one and delete its line. It also runs Vale on the READMEs, the guides and the app's strings, with the house rules in `.vale/styles`. Hits that predate the check are listed in `.vale/baseline.tsv`, so only new ones fail, and editing a listed line means fixing it. `make test` runs the unit tests. `make preflight` inspects every publishable tracked or untracked file.
 
 Add a line under `## Unreleased` in [CHANGELOG.md](CHANGELOG.md) for anything a DJ or a contributor would notice. A release tag only publishes if the changelog has its section.
 

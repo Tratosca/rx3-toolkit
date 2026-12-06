@@ -1,0 +1,7 @@
+extends: substitution
+message: "Écrivez '%s' plutôt que '%s'."
+level: error
+ignorecase: true
+swap:
+  clefs? USB|disques? USB|USB drives?|USB sticks?: clé USB
+  fichiers? stems?: fichier de stems

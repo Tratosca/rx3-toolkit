@@ -1,0 +1,6 @@
+extends: occurrence
+message: "Over 30 words: split this sentence."
+level: warning
+scope: sentence
+max: 30
+token: '[\p{L}\p{N}]+'

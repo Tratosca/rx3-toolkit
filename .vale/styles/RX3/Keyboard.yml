@@ -1,0 +1,8 @@
+extends: existence
+message: "Use keyboard characters: replace '%s'."
+level: error
+nonword: true
+tokens:
+  - '[—–]'
+  - '[←→↑↓⇒⇐↔]'
+  - '[“”‘’]'
