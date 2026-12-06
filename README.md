@@ -41,7 +41,7 @@ The RX3 finally gets stems. Every prepared track has **VOCAL**, **DRUMS** and **
 
 - Tap **STEMS** on the touchscreen. Tap a part to cut it, tap again to bring it back. Hold and drag a part to ride its level.
 - In **SLIP LOOP** pad mode, pad **5** is INST (red), **6** VOCAL (green), **7** DRUMS (blue). Pad 8 keeps its loop.
-- Set **STEM PADS** to **1-3 + ECHO OUT** in **MENU (UTILITY)** to put the parts on pads **1** to **3**: pads **5** to **7** then cut a part with a one-beat echo that fades out in time. It reads **AFTER REPLUG** until you plug the drive in again.
+- For an echo out, set **STEM PADS** to **CUT 1-3 + ECHO 5-7** in the app or in **MENU (UTILITY)**: pads **5** to **7** then cut a part with a one-beat echo that fades out in time.
 - The Blue, RGB or 3Band waveform follows the parts you have on.
 - A track without stems shows **NO STEMS** and keeps its normal pads. Prepared and ordinary tracks can share the drive.
 - If a track's stems cannot be loaded, the panel shows **STEMS ERR** and the track plays normally ([why](#faq)).
@@ -118,7 +118,7 @@ Smaller additions to the RX3. All optional, all off until you pick them:
 Hold **MENU (UTILITY)** and scroll to the end. **RX3 TOOLKIT** shows the version, then every mod on the drive, **ON** or **OFF**, with its settings.
 
 - Press the rotary selector on a line to change it. Key Sync range and mode, and the Energy Boost rules, apply at once.
-- Turning a mod ON or OFF, or changing the third BROWSE column, reads **AFTER REPLUG** until you plug the drive in again, which [stops the music](#on-the-rx3).
+- Turning a mod ON or OFF, or changing the third BROWSE column or the stem pads, reads **AFTER REPLUG** until you plug the drive in again, which [stops the music](#on-the-rx3).
 - Your choices are saved on the drive.
 
 ## What you need

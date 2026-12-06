@@ -41,7 +41,7 @@ Le RX3 a enfin des stems. Chaque morceau préparé est séparé en **VOCAL**, **
 
 - Touchez **STEMS** sur l'écran. Touchez une partie pour la couper, touchez-la de nouveau pour la rétablir. Maintenez une partie et faites-la glisser pour doser son niveau.
 - En mode de pad **SLIP LOOP**, le pad **5** est INST (rouge), le **6** VOCAL (vert), le **7** DRUMS (bleu). Le pad 8 garde sa boucle.
-- Réglez **STEM PADS** sur **1-3 + ECHO OUT** dans **MENU (UTILITY)** pour placer les parties sur les pads **1** à **3** : les pads **5** à **7** coupent alors une partie avec un écho d'un temps qui s'éteint en rythme. La ligne affiche **AFTER REPLUG** jusqu'à ce que vous rebranchiez la clé.
+- Pour sortir une partie en écho, réglez **Pads des stems** sur **Couper sur 1 à 3, écho sur 5 à 7** dans l’app, ou **STEM PADS** sur **CUT 1-3 + ECHO 5-7** dans **MENU (UTILITY)** : les pads **5** à **7** coupent alors une partie avec un écho d'un temps qui s'éteint en rythme.
 - Les waveforms Blue, RGB et 3Band suivent les parties actives.
 - Un morceau sans stems affiche **NO STEMS** et garde ses pads habituels. Morceaux préparés et morceaux ordinaires peuvent cohabiter sur la clé.
 - Si les stems d'un morceau ne peuvent pas être chargés, le panneau affiche **STEMS ERR** et le morceau joue normalement ([pourquoi](#faq)).
@@ -117,7 +117,7 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 Maintenez **MENU (UTILITY)** et descendez jusqu'à la fin de la liste. **RX3 TOOLKIT** affiche la version, puis chaque mod présent sur la clé, **ON** ou **OFF**, avec ses réglages.
 
 - Sur une ligne, appuyez sur le sélecteur rotatif pour la modifier. La plage et le mode de Key Sync, ainsi que les règles Energy Boost, s'appliquent immédiatement.
-- Activer ou désactiver un mod, ou changer la troisième colonne de BROWSE, affiche **AFTER REPLUG** : le changement s'applique au prochain branchement de la clé, qui [arrête la musique](#sur-le-rx3).
+- Activer ou désactiver un mod, ou changer la troisième colonne de BROWSE ou les pads des stems, affiche **AFTER REPLUG** : le changement s'applique au prochain branchement de la clé, qui [arrête la musique](#sur-le-rx3).
 - Vos choix sont enregistrés sur la clé.
 
 ## Ce qu'il vous faut

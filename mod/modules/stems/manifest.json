@@ -5,8 +5,8 @@
     "fr": "Stems"
   },
   "description": {
-    "en": "Mute or enable each stem on screen or with the SLIP LOOP pads. The waveform follows active stems when available.\nThe STEM PADS option in UTILITY > RX3 TOOLKIT puts the stems on pads 1 to 3 and lets the pads below echo a stem out.\nPrepare your tracks on the app’s Stems screen.",
-    "fr": "Coupez ou activez chaque stem à l’écran ou avec les pads SLIP LOOP. La forme d’onde suit les stems actifs lorsqu’elle est disponible.\nL’option STEM PADS de UTILITY > RX3 TOOLKIT place les stems sur les pads 1 à 3 ; les pads du dessous sortent alors un stem en écho.\nPréparez vos morceaux dans l’écran Stems de l’application."
+    "en": "Mute or enable each stem on screen or with the SLIP LOOP pads. The waveform follows active stems when available.\nPrepare your tracks on the app’s Stems screen.",
+    "fr": "Coupez ou activez chaque stem à l’écran ou avec les pads SLIP LOOP. La forme d’onde suit les stems actifs lorsqu’elle est disponible.\nPréparez vos morceaux dans l’écran Stems de l’application."
   },
   "firmwares": [
     "1.19",
@@ -87,11 +87,11 @@
       "choices": [
         [
           "bottom",
-          "PADS 5-7"
+          "CUT 5-7"
         ],
         [
           "echo",
-          "1-3 + ECHO OUT"
+          "CUT 1-3 + ECHO 5-7"
         ]
       ]
     }
@@ -127,7 +127,11 @@
       "stemAccess.touchStep1": "The STEMS panel is open.",
       "stemAccess.touchStep2": "Tap VOCAL to mute the vocal.",
       "stemAccess.touchStep3": "Hold and drag to adjust the vocal level.",
-      "stemAccess.touchStep4": "Tap STEMS again to restore the display for the currently selected pad mode. Stem settings are preserved."
+      "stemAccess.touchStep4": "Tap STEMS again to restore the display for the currently selected pad mode. Stem settings are preserved.",
+      "stemPads.field": "Stem pads",
+      "stemPads.bottom": "Cut on 5 to 7",
+      "stemPads.echo": "Cut on 1 to 3, echo out on 5 to 7",
+      "stemPads.help": "Echo: the stem cuts and its last beat repeats four times, fading out. Same setting as STEM PADS in UTILITY on the deck."
     },
     "fr": {
       "stemAccess.title": "Utiliser les stems",
@@ -159,7 +163,11 @@
       "stemAccess.touchStep1": "Le panneau STEMS est ouvert.",
       "stemAccess.touchStep2": "Touchez VOCAL pour couper la voix.",
       "stemAccess.touchStep3": "Maintenez puis glissez pour régler le volume de la voix.",
-      "stemAccess.touchStep4": "Touchez de nouveau STEMS pour rétablir l’affichage du mode de pads actuellement sélectionné. Les réglages des stems sont conservés."
+      "stemAccess.touchStep4": "Touchez de nouveau STEMS pour rétablir l’affichage du mode de pads actuellement sélectionné. Les réglages des stems sont conservés.",
+      "stemPads.field": "Pads des stems",
+      "stemPads.bottom": "Couper sur 5 à 7",
+      "stemPads.echo": "Couper sur 1 à 3, écho sur 5 à 7",
+      "stemPads.help": "Écho : le stem se coupe et son dernier temps se répète quatre fois en s’éteignant. Même réglage que STEM PADS dans UTILITY sur la platine."
     }
   }
 }
