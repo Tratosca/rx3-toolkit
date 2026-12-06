@@ -32,4 +32,4 @@ HELIX et ROLL entendent tout le morceau, et seule leur sortie est filtrée. Éte
 
 SPACE, DUB ECHO et SWEEP ne jouent plus leur propre COLOR FX tant que le module est actif. NOISE, CRUSH et FILTER gardent le leur. Désactivez le module dans le menu RX3 TOOLKIT (maintenez **MENU (UTILITY)**, descendez jusqu'en bas) pour les retrouver après avoir rebranché la clé.
 
-La séparation des bandes, vers 280 Hz et 3,1 kHz, et la façon dont chaque effet traite une bande éteinte sont celles de la XDJ-AZ de Pioneer, lues dans son firmware. Pioneer ne publie pas ce que font ses DJM : elles fonctionnent probablement de la même façon, sans que cela ait été vérifié.
+La séparation des bandes se fait vers 280 Hz et 3,1 kHz. Elle vient de la XDJ-AZ de Pioneer, lue dans son firmware, tout comme la façon dont chaque effet traite une bande éteinte. Pioneer ne publie pas ce que font ses DJM : elles fonctionnent probablement de la même façon, sans que cela ait été vérifié.

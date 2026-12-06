@@ -26,10 +26,10 @@ Any combination works. Two classics:
 
 Most effects (ECHO, DELAY, REVERB and the rest) only receive the lit bands. Turn a band dark during the effect and its tail keeps ringing out.
 
-HELIX and ROLL hear the whole track, and only their output is filtered. Turn a band dark and it is cut at once, tail included; turn it back on and it comes back into the loop. SLIP ROLL records only the lit bands.
+HELIX and ROLL hear the whole track, and only their output is filtered. Turn a band dark and it is cut at once, tail included. Turn it back on and it comes back into the loop. SLIP ROLL records only the lit bands.
 
 ## What you give up
 
 SPACE, DUB ECHO and SWEEP no longer play their own COLOR FX while the module is on. NOISE, CRUSH and FILTER keep theirs. Turn the module off in the RX3 TOOLKIT menu (hold **MENU (UTILITY)**, scroll to the end) to get them back after you plug the drive in again.
 
-The band split, about 280 Hz and 3.1 kHz, and how each effect handles a dark band are those of Pioneer's XDJ-AZ, read from its firmware. Pioneer does not publish what its DJM mixers do; they probably work the same way, but that has not been checked.
+The bands split at about 280 Hz and 3.1 kHz. That split, and how each effect handles a dark band, come from Pioneer's XDJ-AZ, read from its firmware. Pioneer does not publish what its DJM mixers do. They probably work the same way, but that has not been checked.
