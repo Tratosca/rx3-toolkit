@@ -24,10 +24,12 @@ Toutes les combinaisons fonctionnent. Deux classiques :
 - **Écho sur la voix, kick intact** : SPACE (LOW) éteint, DUB ECHO et SWEEP allumés. Le bas continue de pousser pendant que l'écho s'étire.
 - **Voile sur les charleys** : seul SWEEP (HIGH) allumé, sur un ECHO court.
 
-ROLL et SLIP ROLL n'enregistrent que les bandes allumées, donc ne rejouent qu'elles.
+La plupart des effets (ECHO, DELAY, REVERB et les autres) ne reçoivent que les bandes allumées. Éteignez une bande pendant l'effet : sa traîne continue de résonner.
+
+HELIX et ROLL entendent tout le morceau, et seule leur sortie est filtrée. Éteignez une bande : elle est coupée aussitôt, traîne comprise. Rallumez-la : elle revient dans la boucle. SLIP ROLL n'enregistre que les bandes allumées.
 
 ## Ce que vous perdez
 
 SPACE, DUB ECHO et SWEEP ne jouent plus leur propre COLOR FX tant que le module est actif. NOISE, CRUSH et FILTER gardent le leur. Désactivez le module dans le menu RX3 TOOLKIT (maintenez **MENU (UTILITY)**, descendez jusqu'en bas) pour les retrouver après avoir rebranché la clé.
 
-La séparation des bandes est celle du crossover de l'isolateur du RX3, vers 280 Hz et 4,6 kHz. Pioneer ne publie pas celle de ses DJM : attendez-vous à un rendu proche d'une DJM, pas identique.
+La séparation des bandes, vers 280 Hz et 3,1 kHz, et la façon dont chaque effet traite une bande éteinte sont celles de la XDJ-AZ de Pioneer, lues dans son firmware. Pioneer ne publie pas ce que font ses DJM : elles fonctionnent probablement de la même façon, sans que cela ait été vérifié.

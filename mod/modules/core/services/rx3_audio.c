@@ -28,6 +28,9 @@ static const uint8_t play_bpm_guard[8] = {0x08,0x40,0x2d,0xe9,0x00,0x10,0xa0,0xe
 static const uint8_t beat_fx_operate_guard[8] = {0xf8,0x45,0x2d,0xe9,0x01,0x60,0xa0,0xe1};
 #define BEAT_FX_CAPTURE ((unsigned long)0x0008af50)
 static const uint8_t beat_fx_capture_guard[8] = {0x70,0x40,0x2d,0xe9,0x00,0x40,0xa0,0xe1};
+/* BeatEffectManager+0x4c: the EnBeatEffectType that operates on this block
+   (+0x50 is the one selected, swapped in by switchNextBeatEffect). */
+#define BEAT_FX_TYPE_FIELD 0x4cu
 
 typedef unsigned long (*stream_fn)(void *, unsigned long, struct rx3_stereo *, unsigned long);
 typedef void (*talkover_fn)(void *, void *, struct rx3_stereo *, int);
@@ -46,6 +49,13 @@ static struct stage deck_stage, master_stage, beat_fx_stage, capture_stage;
 /* Audio thread only: the pre-capture runs once per block on one bus. */
 static struct rx3_stereo capture_copy[RX3_BEAT_FX_CAPTURE_FRAMES];
 static void *volatile deck_readers[2];
+/* Audio thread only, like the pre-capture copy. */
+static unsigned int beat_fx_type_now;
+
+static unsigned int beat_fx_type_of(const void *manager)
+{
+    return *(const unsigned int *)((const uint8_t *)manager + BEAT_FX_TYPE_FIELD);
+}
 
 static void drain(struct stage *stage)
 {
@@ -83,7 +93,10 @@ static void beat_fx_hooked(void *manager, struct rx3_stereo *block, int frames, 
 {
     __atomic_add_fetch(&beat_fx_stage.active, 1u, __ATOMIC_SEQ_CST);
     const struct rx3_beat_fx_client *client = __atomic_load_n(&beat_fx_stage.client, __ATOMIC_SEQ_CST);
-    if (client && block && frames > 0) client->send(block, (unsigned int)frames);
+    if (client && block && frames > 0) {
+        beat_fx_type_now = beat_fx_type_of(manager);
+        client->send(block, (unsigned int)frames);
+    }
     ((operate_fn)beat_fx_stage.original)(manager, block, frames, position);
     if (client && block && frames > 0) client->ret(block, (unsigned int)frames);
     __atomic_sub_fetch(&beat_fx_stage.active, 1u, __ATOMIC_SEQ_CST);
@@ -95,6 +108,7 @@ static void capture_hooked(void *manager, const struct rx3_stereo *block, int fr
     const struct rx3_beat_fx_client *client = __atomic_load_n(&capture_stage.client, __ATOMIC_SEQ_CST);
     if (client && block && frames > 0 && (unsigned int)frames <= RX3_BEAT_FX_CAPTURE_FRAMES) {
         memcpy(capture_copy, block, (unsigned int)frames * sizeof(capture_copy[0]));
+        beat_fx_type_now = beat_fx_type_of(manager);
         client->capture(capture_copy, (unsigned int)frames);
         block = capture_copy;
     }
@@ -170,6 +184,8 @@ static int deck_bpm(unsigned int deck)
     return bpm > 0 && bpm != 0xffff ? bpm : 0;
 }
 
+static unsigned int beat_fx_type(void) { return beat_fx_type_now; }
+
 /* PcmReader::load runs on the native loading thread. The old reader stops
    naming a deck before the load; the new one only after it. */
 void rx3_audio_track_loading(unsigned int deck)
@@ -194,5 +210,5 @@ unsigned int rx3_audio_count(void)
 
 const struct rx3_audio_service rx3_audio = {
     claim_deck_stream, release_deck_stream, claim_master, release_master,
-    claim_beat_fx, release_beat_fx, deck_bpm
+    claim_beat_fx, release_beat_fx, deck_bpm, beat_fx_type
 };

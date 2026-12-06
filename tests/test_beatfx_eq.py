@@ -28,7 +28,10 @@ static int claim(const void *o, const struct rx3_beat_fx_client *c) { (void)o; f
 static void release(const void *o) { (void)o; released++; fx = 0; }
 static const struct rx3_input_service fake_input = {.register_key = reg_key,
     .register_lights = reg_lights, .unregister_owner = unreg};
-static const struct rx3_audio_service fake_audio = {.claim_beat_fx = claim, .release_beat_fx = release};
+static unsigned fx_type = RX3_BEAT_FX_ECHO;
+static unsigned type_now(void) { return fx_type; }
+static const struct rx3_audio_service fake_audio = {.claim_beat_fx = claim, .release_beat_fx = release,
+    .beat_fx_type = type_now};
 static const struct rx3_services services = {.input = &fake_input, .audio = &fake_audio};
 
 static int press(unsigned key, unsigned channel) {
@@ -92,7 +95,9 @@ static void doubler(struct rx3_stereo *b, unsigned n) { for (unsigned i = 0; i <
 int main(void) {
     assert(rx3_beatfx_eq_module.start(&services));
     struct rx3_stereo b[64], r[64];
-    for (unsigned k = 0; k < 10; k++) {
+    static const unsigned types[] = {RX3_BEAT_FX_ECHO, RX3_BEAT_FX_ROLL, RX3_BEAT_FX_HELIX};
+    for (unsigned k = 0; k < 30; k++) {
+        fx_type = types[k % 3];
         for (unsigned i = 0; i < 64; i++) b[i].left = b[i].right = r[i].left = r[i].right = (float)sine(i * 0.37 + k);
         memcpy(r, b, sizeof(b)); fx->capture(r, 64);
         assert(!memcmp(r, b, sizeof(b)));
@@ -152,6 +157,47 @@ int main(void) {
         last = b[0].left;
     }
     assert(last > 0.99f);
+    return 0;
+}
+''', [], ['-D_DEFAULT_SOURCE', '-Wno-unused-function'])
+
+
+    def test_helix_and_roll_cut_a_dark_band_tail(self):
+        self.run_units(HARNESS + r'''
+/* An effect still ringing at 50 Hz once its input is gone: a tail, a roll. */
+static unsigned ring_t;
+static void ringer(struct rx3_stereo *b, unsigned n) {
+    for (unsigned i = 0; i < n; i++, ring_t++) b[i].left = b[i].right = (float)sine(2 * PI * 50 * ring_t / 44100.0);
+}
+static float silence_through(void) {
+    static struct rx3_stereo b[BLOCK]; float peak = 0;
+    for (unsigned k = 0; k < BLOCKS; k++) {
+        memset(b, 0, sizeof(b)); fx->send(b, BLOCK); ringer(b, BLOCK); fx->ret(b, BLOCK);
+        if (k > BLOCKS / 2) for (unsigned i = 0; i < BLOCK; i++) if (fabsf(b[i].left) > peak) peak = fabsf(b[i].left);
+    }
+    return peak;
+}
+int main(void) {
+    assert(rx3_beatfx_eq_module.start(&services));
+    bands = BAND_MID | BAND_HIGH;  /* SPACE dark */
+    /* ECHO: the band left the effect input, the tail rings on. */
+    fx_type = RX3_BEAT_FX_ECHO; assert(silence_through() > 0.95f);
+    /* HELIX and ROLL: the effect output is split, the tail is cut. */
+    fx_type = RX3_BEAT_FX_HELIX; assert(silence_through() < 0.05f);
+    fx_type = RX3_BEAT_FX_ROLL; assert(silence_through() < 0.05f);
+    /* The dark band still plays dry, and a lit one goes through the effect. */
+    assert(through(50, killer) > 0.95f && through(1000, killer) < 0.05f);
+    for (unsigned mask = 0; mask < 8; mask++) {
+        bands = mask;
+        for (double hz = 40; hz < 16000; hz *= 3.1) { float peak = through(hz, 0); assert(peak > 0.99f && peak < 1.01f); }
+    }
+    /* ROLL records the whole signal, not just the lit bands. */
+    bands = BAND_MID | BAND_HIGH;
+    static struct rx3_stereo b[BLOCK], r[BLOCK]; unsigned t = 0;
+    for (unsigned k = 0; k < 10; k++) {
+        for (unsigned i = 0; i < BLOCK; i++, t++) b[i].left = b[i].right = (float)sine(2 * PI * 50 * t / 44100.0);
+        memcpy(r, b, sizeof(b)); fx->capture(b, BLOCK); assert(!memcmp(r, b, sizeof(b)));
+    }
     return 0;
 }
 ''', [], ['-D_DEFAULT_SOURCE', '-Wno-unused-function'])

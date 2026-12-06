@@ -4,9 +4,8 @@
  * A lit button sends its band through BEAT FX; a dark one keeps that band dry,
  * around the effect. All three lit is the stock effect, sample for sample.
  *
- * The bands are the player's own isolator crossover (rbp 1.19
- * IsolatorCoeffs_AllinOne): Pioneer does not publish the
- * DJM's FX FREQUENCY split, and this is Pioneer's split on this platform. */
+ * Crossover and per-effect strategy are those of the XDJ-AZ 1.30 mixer DSP
+ * (C674x, FX FREQUENCY routine), read from its firmware. */
 #include "../core/api/rx3_module_api.h"
 
 static const char owner[] = "beatfx-eq";
@@ -20,15 +19,16 @@ static const struct rx3_audio_service *audio;
 /* Bands sent to BEAT FX; written by the input thread, read once per block. */
 static unsigned int bands = BAND_ALL;
 
-/* (b0, b1, b2, a1, a2), denominator 1 + a1 z^-1 + a2 z^-2, the stored binary32
-   values: high-pass and low-pass at about 4649 Hz and 284 Hz, Q 0.7071068.
-   Each is run twice, a fourth-order (24 dB/octave) edge. */
-static const float hp_upper[5] = {0.623243510723114f, -1.246487021446228f, 0.623243510723114f,
-                                  -1.0991116762161255f, 0.3938623368740082f};
+/* (b0, b1, b2, a1, a2), denominator 1 + a1 z^-1 + a2 z^-2: the XDJ-AZ's
+   double-precision Butterworth pairs at 3150 Hz and 284 Hz (Q 0.7071068),
+   rounded to binary32. Each runs twice, a fourth-order (24 dB/octave) edge.
+   The 284 Hz pair is also, to the bit, rbp's isolator IsolatorCoeffs_AllinOne. */
+static const float hp_upper[5] = {0.7273361682891846f, -1.4546723365783691f, 0.7273361682891846f,
+                                  -1.3788909912109375f, 0.5304535627365112f};
 static const float hp_lower[5] = {0.9717935919761658f, -1.9435871839523315f, 0.9717935919761658f,
                                   -1.94279146194458f, 0.9443829655647278f};
-static const float lp_upper[5] = {0.07368765771389008f, 0.14737531542778015f, 0.07368765771389008f,
-                                  -1.0991116762161255f, 0.3938623368740082f};
+static const float lp_upper[5] = {0.037890639156103134f, 0.07578127831220627f, 0.037890639156103134f,
+                                  -1.3788909912109375f, 0.5304535627365112f};
 static const float lp_lower[5] = {0.0003978797176387161f, 0.0007957594352774322f,
                                   0.0003978797176387161f, -1.94279146194458f, 0.9443829655647278f};
 
@@ -36,16 +36,18 @@ static const float lp_lower[5] = {0.0003978797176387161f, 0.0007957594352774322f
 #define RAMP_FRAMES 145.0f
 
 struct section { float x1, x2, y1, y2; };
-/* One crossover per stream: LOW 2, MID 4, HIGH 2 sections, per channel. */
+/* One crossover per stream, the AZ's tree: HIGH is the 3150 Hz high-pass;
+   its low-pass feeds the 284 Hz pair, LOW and MID. Two sections each, per channel. */
 struct path {
-    struct section low[2][2], mid[4][2], high[2][2];
+    struct section upper[2][2], low[2][2], mid[2][2], high[2][2];
     float gain[3]; /* 1 sends the band to the effect, 0 keeps it dry */
     float split;   /* 0 is the untouched block, 1 the band split */
 };
-/* Audio thread only. The effect and the Roll pre-capture are two streams. */
-static struct path effect_path, capture_path;
+/* Audio thread only. The effect input, the Roll pre-capture and the effect
+   output are three streams. */
+static struct path effect_path, capture_path, output_path;
 static struct rx3_stereo dry[RX3_BEAT_FX_CAPTURE_FRAMES];
-static unsigned int dry_frames;
+static unsigned int dry_frames, output_split;
 
 static float run(struct section *s, const float c[5], float x)
 {
@@ -61,9 +63,25 @@ static float toward(float value, float target)
     return value - step > target ? value - step : target;
 }
 
-/* block becomes what the effect receives; keep, when given, what stays dry. */
+static void neutral(struct path *p)
+{
+    memset(p, 0, sizeof(*p));
+    for (unsigned int b = 0; b < 3u; b++) p->gain[b] = 1.0f;
+}
+
+/* The XDJ-AZ splits the effect input for most effects: a dark band leaves
+   the effect but its tail rings on. For HELIX, ROLL, TRIPLET ROLL and MOBIUS
+   the effect hears everything and its output is split: a dark band is cut,
+   tail included. HELIX and ROLL are the two the RX3 has. */
+static unsigned int splits_output(unsigned int type)
+{
+    return type == RX3_BEAT_FX_HELIX || type == RX3_BEAT_FX_ROLL;
+}
+
+/* block becomes the lit bands, unless rewrite is 0; keep, when given, gets
+   the dark ones. */
 static void split(struct path *p, struct rx3_stereo *block, struct rx3_stereo *keep,
-                  unsigned int frames)
+                  unsigned int frames, int rewrite)
 {
     unsigned int mask = __atomic_load_n(&bands, __ATOMIC_SEQ_CST);
     float target_split = mask == BAND_ALL ? 0.0f : 1.0f;
@@ -75,21 +93,23 @@ static void split(struct path *p, struct rx3_stereo *block, struct rx3_stereo *k
         float kept[2];
         for (unsigned int c = 0; c < 2u; c++) {
             float x = *sample[c];
-            float low = run(&p->low[1][c], lp_lower, run(&p->low[0][c], lp_lower, x));
-            float mid = run(&p->mid[1][c], hp_lower, run(&p->mid[0][c], hp_lower, x));
-            mid = run(&p->mid[3][c], lp_upper, run(&p->mid[2][c], lp_upper, mid));
+            float upper = run(&p->upper[1][c], lp_upper, run(&p->upper[0][c], lp_upper, x));
+            float low = run(&p->low[1][c], lp_lower, run(&p->low[0][c], lp_lower, upper));
+            float mid = run(&p->mid[1][c], hp_lower, run(&p->mid[0][c], hp_lower, upper));
             float high = run(&p->high[1][c], hp_upper, run(&p->high[0][c], hp_upper, x));
             float sent = p->gain[0] * low + p->gain[1] * mid + p->gain[2] * high;
             kept[c] = p->split * ((low + mid + high) - sent);
-            *sample[c] = x + p->split * (sent - x);
+            if (rewrite) *sample[c] = x + p->split * (sent - x);
         }
         if (keep) { keep[i].left = kept[0]; keep[i].right = kept[1]; }
     }
 }
 
+/* ROLL records the whole signal when its output is split. */
 static void capture(struct rx3_stereo *block, unsigned int frames)
 {
-    split(&capture_path, block, 0, frames);
+    if (splits_output(audio->beat_fx_type())) neutral(&capture_path);
+    else split(&capture_path, block, 0, frames, 1);
 }
 
 static void send(struct rx3_stereo *block, unsigned int frames)
@@ -97,13 +117,17 @@ static void send(struct rx3_stereo *block, unsigned int frames)
     /* shortcut: a block longer than the dry buffer passes unsplit; native
        blocks are far shorter, recheck if the player's buffer size changes. */
     if (frames > RX3_BEAT_FX_CAPTURE_FRAMES) { dry_frames = 0; return; }
-    split(&effect_path, block, dry, frames);
+    /* Latched for ret(): the effect may switch inside the native call. */
+    output_split = splits_output(audio->beat_fx_type());
+    split(&effect_path, block, dry, frames, !output_split);
     dry_frames = frames;
 }
 
 static void ret(struct rx3_stereo *block, unsigned int frames)
 {
     if (frames != dry_frames) return;
+    if (output_split) split(&output_path, block, 0, frames, 1);
+    else neutral(&output_path);
     for (unsigned int i = 0; i < frames; i++) {
         block[i].left += dry[i].left;
         block[i].right += dry[i].right;
@@ -149,12 +173,10 @@ static void stop(void)
 static int start(const struct rx3_services *services)
 {
     input = services->input; audio = services->audio;
-    if (!input || !audio) return 0;
+    if (!input || !audio || !audio->beat_fx_type) return 0;
     __atomic_store_n(&bands, BAND_ALL, __ATOMIC_SEQ_CST);
-    memset(&effect_path, 0, sizeof(effect_path));
-    memset(&capture_path, 0, sizeof(capture_path));
-    for (unsigned int b = 0; b < 3u; b++) effect_path.gain[b] = capture_path.gain[b] = 1.0f;
-    dry_frames = 0;
+    neutral(&effect_path); neutral(&capture_path); neutral(&output_path);
+    dry_frames = output_split = 0;
     if (input->register_key(owner, 10u, on_key) &&
         input->register_lights(owner, RX3_LIGHTS_MIXER, light) &&
         audio->claim_beat_fx(owner, &client)) return 1;

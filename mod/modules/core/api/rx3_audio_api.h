@@ -32,6 +32,13 @@ struct rx3_beat_fx_client {
     void (*send)(struct rx3_stereo *block, unsigned int frames);
     void (*ret)(struct rx3_stereo *block, unsigned int frames);
 };
+/* The player's own numbering, djengine::EnBeatEffectType in rbp 1.19. */
+enum rx3_beat_fx_type {
+    RX3_BEAT_FX_OFF, RX3_BEAT_FX_REVERB, RX3_BEAT_FX_TRANS, RX3_BEAT_FX_ROLL,
+    RX3_BEAT_FX_FLANGER, RX3_BEAT_FX_ECHO, RX3_BEAT_FX_DELAY, RX3_BEAT_FX_SPIRAL,
+    RX3_BEAT_FX_PITCH, RX3_BEAT_FX_PHASER, RX3_BEAT_FX_FILTER, RX3_BEAT_FX_VINYL_BRAKE,
+    RX3_BEAT_FX_SLIP_ROLL, RX3_BEAT_FX_PING_PONG, RX3_BEAT_FX_HELIX
+};
 
 struct rx3_audio_service {
     int (*claim_deck_stream)(const void *owner, rx3_deck_stream_fn);
@@ -43,6 +50,9 @@ struct rx3_audio_service {
     /* The player's BPM for a deck in hundredths, 0 when it has none. A call
        into the player: never from an audio callback. */
     int (*deck_bpm)(unsigned int deck);
+    /* The rx3_beat_fx_type running on the block in flight, read just before
+       capture() and before send(). Only from those callbacks and ret(). */
+    unsigned int (*beat_fx_type)(void);
 };
 extern const struct rx3_audio_service rx3_audio;
 #endif
