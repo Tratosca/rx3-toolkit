@@ -41,19 +41,20 @@
    DirectFB surface is overwritten. IDs 0x0d7c..0x0d84 were previously used
    here by mistake; static extraction proved that they are the live SOURCE
    Aqua/Blue/Default colour selector. */
-#define TAB_IMAGE_KEY   0x1600u
-#define TAB_IMAGE_STEMS 0x1601u
-#define TAB_IMAGE_STATUS_NONE 0x1602u
-#define TAB_IMAGE_KEY_NONE 0x1603u
+#define TAB_IMAGE_BASE 0x1600u
 #define TAB_IMAGE_BYTES 18000u
-#define TAB_IMAGE_SAMPLES 0x1604u
-#define TAB_IMAGE_SAMPLES_NONE 0x1605u
-#define TAB_IMAGE_SAMPLES_BEATFX 0x1606u
-#define TAB_IMAGE_SINGLE_KEY_NONE 0x1607u
-#define TAB_IMAGE_SINGLE_KEY_SELECTED 0x1608u
-#define TAB_IMAGE_SINGLE_STEMS_NONE 0x1609u
-#define TAB_IMAGE_SINGLE_STEMS_SELECTED 0x160au
-#define TAB_IMAGE_COUNT 11u
+/* One private image per tab strip state, filled from the artwork the rows
+   name (see load_tab_pixels). PAIR is the two-row strip of panels 1 and 2,
+   LEFT and RIGHT that strip with one row alone, STATUS panel 3 in place of
+   the native STATUS tab, and NATIVE_NONE the native STATUS / BEAT FX strip
+   with neither chosen. */
+enum {
+    TAB_PAIR_LEFT, TAB_PAIR_RIGHT, TAB_NATIVE_NONE, TAB_PAIR_NONE,
+    TAB_STATUS_SELECTED, TAB_STATUS_NONE, TAB_STATUS_NATIVE,
+    TAB_LEFT_NONE, TAB_LEFT_SELECTED, TAB_RIGHT_NONE, TAB_RIGHT_SELECTED,
+    TAB_IMAGE_COUNT
+};
+#define TAB_ID(state) (TAB_IMAGE_BASE + (state))
 /* Share the STATUS / BEAT FX top border; stop touches before that lower row. */
 #define CUSTOM_TAB_OFFSET_Y 21u
 #define CUSTOM_TAB_TOUCH_BOTTOM 431
@@ -208,6 +209,7 @@ static volatile unsigned int beatfx_reselect_phase;
 static volatile unsigned int beatfx_reselect_started_ms;
 
 static const struct rx3_pad_row *row_for_id(unsigned int panel_id);
+static const struct rx3_pad_row *row_for_slot(unsigned int slot);
 
 static struct installed_hook load_hook;
 static struct installed_hook hot_cue_hook;
@@ -402,10 +404,21 @@ static unsigned int performance_refresh_reported;
 #include "firmware/rx3_utility.h"
 static const struct rx3_settings_service rx3_settings_service = { rx3_utility_setting };
 
-/* 1 read, 0 not staged, -1 staged but unreadable. An absent module stages
-   nothing, and files left by earlier runs are never looked at. */
-static int read_tab_file(const char *key, uint8_t *pixels, unsigned int bytes)
+/* 1 read, 0 not named or not staged, -1 staged but unreadable. The path is
+   the one module.sh published for this launch under `prefix` and the name in
+   upper case with "_" for "-", so files left by earlier runs are never read. */
+static int read_tab_file(const char *prefix, const char *name,
+                         uint8_t *pixels, unsigned int bytes)
 {
+    char key[64];
+    unsigned int n=0;
+    if (!name) return 0;
+    while (*prefix) key[n++]=*prefix++;
+    for (; *name && n < sizeof(key)-1u; name++)
+        key[n++]=*name=='-' ? '_' : *name>='a' && *name<='z' ?
+                 (char)(*name-'a'+'A') : *name;
+    if (*name) return -1;
+    key[n]=0;
     const char *path=getenv(key);
     if (!path || !path[0]) return 0;
     int fd=open(path,O_RDONLY);
@@ -414,56 +427,67 @@ static int read_tab_file(const char *key, uint8_t *pixels, unsigned int bytes)
     return read ? 1 : -1;
 }
 
+/* 2 both read, 1 dark only, 0 and -1 as above. A missing light file only
+   sends every tab back to the dark artwork. */
+static int read_tab(const char *name, uint8_t *dark, uint8_t *light,
+                    unsigned int bytes)
+{
+    int read=read_tab_file("RX3_TAB_DARK_",name,dark,bytes);
+    if (read<0) log_line("warning: custom tab bitmap installation failed");
+    if (read<=0) return read;
+    if (read_tab_file("RX3_TAB_LIGHT_",name,light,bytes)>0) return 2;
+    light_tab_assets_ready=0u;
+    return 1;
+}
+
 /* With two rows the strip is one image, but each half belongs to one row:
-   the left row (panel 1) stages its two states, the right row (panel 2) its
-   two, and the three two-row strips are put together here, in the slots the
-   renderer already draws. Neither module ships the other's half. */
+   each row names its two halves, and the three two-row strips are put
+   together here. Neither module ships the other's half. */
 #define TAB_STRIP_ROW_BYTES 360u
 #define TAB_HALF_ROW_BYTES 180u
 #define TAB_HALF_BYTES (TAB_IMAGE_BYTES/2u)
-#define TAB_NO_SLOT 0xffu
-static const struct {
-    const char *dark, *light;
-    uint8_t column_bytes, slots[2];
-} tab_halves[] = {
-    {"RX3_TAB_DARK_LEFT_SELECTED", "RX3_TAB_LIGHT_LEFT_SELECTED", 0u, {0u, TAB_NO_SLOT}},
-    {"RX3_TAB_DARK_LEFT_NONE", "RX3_TAB_LIGHT_LEFT_NONE", 0u, {1u, 3u}},
-    {"RX3_TAB_DARK_RIGHT_SELECTED", "RX3_TAB_LIGHT_RIGHT_SELECTED", TAB_HALF_ROW_BYTES, {1u, TAB_NO_SLOT}},
-    {"RX3_TAB_DARK_RIGHT_NONE", "RX3_TAB_LIGHT_RIGHT_NONE", TAB_HALF_ROW_BYTES, {0u, 3u}},
-};
+#define TAB_NONE 0xffu
+#define TAB_NAME(row, field) ((row) ? (row)->tabs.field : 0)
 
 static int load_tab_pixels(void)
 {
+    const struct rx3_pad_row *left=row_for_slot(0u), *right=row_for_slot(1u);
+    const struct rx3_pad_row *status=row_for_id(STATUS_PANEL);
+    const struct { const char *name; unsigned char state; } strips[] = {
+        {"status-none-selected", TAB_NATIVE_NONE},
+        {TAB_NAME(status, selected), TAB_STATUS_SELECTED},
+        {TAB_NAME(status, none), TAB_STATUS_NONE},
+        {TAB_NAME(status, native_selected), TAB_STATUS_NATIVE},
+        {TAB_NAME(left, alone_none), TAB_LEFT_NONE},
+        {TAB_NAME(left, alone_selected), TAB_LEFT_SELECTED},
+        {TAB_NAME(right, alone_none), TAB_RIGHT_NONE},
+        {TAB_NAME(right, alone_selected), TAB_RIGHT_SELECTED},
+    };
+    const struct {
+        const char *name;
+        unsigned char column_bytes, states[2];
+    } halves[] = {
+        {TAB_NAME(left, selected), 0u, {TAB_PAIR_LEFT, TAB_NONE}},
+        {TAB_NAME(left, none), 0u, {TAB_PAIR_RIGHT, TAB_PAIR_NONE}},
+        {TAB_NAME(right, selected), TAB_HALF_ROW_BYTES, {TAB_PAIR_RIGHT, TAB_NONE}},
+        {TAB_NAME(right, none), TAB_HALF_ROW_BYTES, {TAB_PAIR_LEFT, TAB_PAIR_NONE}},
+    };
     light_tab_assets_ready = 1u;
-    for (unsigned int i = 0; i < TAB_IMAGE_COUNT; i++) {
-        char dark_key[]="RX3_TAB_DARK_00",light_key[]="RX3_TAB_LIGHT_00";
-        dark_key[sizeof(dark_key)-3u]=(char)('0'+i/10u);dark_key[sizeof(dark_key)-2u]=(char)('0'+i%10u);
-        light_key[sizeof(light_key)-3u]=(char)('0'+i/10u);light_key[sizeof(light_key)-2u]=(char)('0'+i%10u);
-        int dark=read_tab_file(dark_key,tab_image_pixels[i],TAB_IMAGE_BYTES);
-        if (!dark) continue;
-        if (dark<0) {
-            log_line("warning: custom tab bitmap installation failed");
+    for (unsigned int i = 0; i < sizeof(strips)/sizeof(strips[0]); i++)
+        if (read_tab(strips[i].name,tab_image_pixels[strips[i].state],
+                     light_tab_image_pixels[strips[i].state],TAB_IMAGE_BYTES)<0)
             return 0;
-        }
-        if (read_tab_file(light_key,light_tab_image_pixels[i],TAB_IMAGE_BYTES)<=0)
-            light_tab_assets_ready=0u;
-    }
-    for (unsigned int h = 0; h < sizeof(tab_halves)/sizeof(tab_halves[0]); h++) {
+    for (unsigned int h = 0; h < sizeof(halves)/sizeof(halves[0]); h++) {
         static uint8_t half[TAB_HALF_BYTES], light_half[TAB_HALF_BYTES];
-        int dark=read_tab_file(tab_halves[h].dark,half,TAB_HALF_BYTES);
-        if (!dark) continue;
-        if (dark<0) {
-            log_line("warning: custom tab bitmap installation failed");
-            return 0;
-        }
-        int light=read_tab_file(tab_halves[h].light,light_half,TAB_HALF_BYTES)>0;
-        if (!light) light_tab_assets_ready=0u;
-        for (unsigned int s = 0; s < 2u && tab_halves[h].slots[s] != TAB_NO_SLOT; s++)
+        int read=read_tab(halves[h].name,half,light_half,TAB_HALF_BYTES);
+        if (!read) continue;
+        if (read<0) return 0;
+        for (unsigned int s = 0; s < 2u && halves[h].states[s] != TAB_NONE; s++)
             for (unsigned int row = 0; row < TAB_IMAGE_BYTES/TAB_STRIP_ROW_BYTES; row++) {
-                unsigned int to=row*TAB_STRIP_ROW_BYTES+tab_halves[h].column_bytes;
-                memcpy(tab_image_pixels[tab_halves[h].slots[s]]+to,half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
-                if (light)
-                    memcpy(light_tab_image_pixels[tab_halves[h].slots[s]]+to,light_half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
+                unsigned int to=row*TAB_STRIP_ROW_BYTES+halves[h].column_bytes;
+                memcpy(tab_image_pixels[halves[h].states[s]]+to,half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
+                if (read==2)
+                    memcpy(light_tab_image_pixels[halves[h].states[s]]+to,light_half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
             }
     }
     return 1;
@@ -500,7 +524,7 @@ static uint8_t *build_light_table(uint8_t *dark_table)
     }
     rx3_image_install_replacements(light, 1);
     for (unsigned int i = 0; i < TAB_IMAGE_COUNT; i++) {
-        uint8_t *record = light + (TAB_IMAGE_KEY + i) * 44u;
+        uint8_t *record = light + TAB_ID(i) * 44u;
         uint16_t width = 180u, height = 50u;
         const void *source = light_tab_assets_ready
             ? light_tab_image_pixels[i] : tab_image_pixels[i];
@@ -572,7 +596,7 @@ static void install_tab_assets(const char *route)
     }
 
     for (unsigned int i = 0; i < TAB_IMAGE_COUNT; i++) {
-        uint8_t *record = table + (TAB_IMAGE_KEY + i) * 44u;
+        uint8_t *record = table + TAB_ID(i) * 44u;
         memcpy(record, table + 0x1598u * 44u, 44u);
         uint16_t width = 180u;
         uint16_t height = 50u;
@@ -955,25 +979,22 @@ static uint32_t performance_tab_image(const struct rx3_pad_row *left,
                                       unsigned int panel)
 {
     if (!left && !right) return 0u;
-    if (left && right) {
-        const struct rx3_pad_row *active = panel == left->panel_id ? left :
-                                           panel == right->panel_id ? right : 0;
-        return active ? active->tab_image : TAB_IMAGE_KEY_NONE;
-    }
-    if (left) return panel == left->panel_id ?
-                     TAB_IMAGE_SINGLE_KEY_SELECTED : TAB_IMAGE_SINGLE_KEY_NONE;
-    return panel == right->panel_id ?
-           TAB_IMAGE_SINGLE_STEMS_SELECTED : TAB_IMAGE_SINGLE_STEMS_NONE;
+    if (left && right)
+        return TAB_ID(panel == left->panel_id ? TAB_PAIR_LEFT :
+                      panel == right->panel_id ? TAB_PAIR_RIGHT : TAB_PAIR_NONE);
+    if (left) return TAB_ID(panel == left->panel_id ?
+                            TAB_LEFT_SELECTED : TAB_LEFT_NONE);
+    return TAB_ID(panel == right->panel_id ? TAB_RIGHT_SELECTED : TAB_RIGHT_NONE);
 }
 
 static uint32_t performance_status_image(unsigned int status_panel,
                                          unsigned int panel,
                                          uint32_t native_image)
 {
-    if (!status_panel) return panel ? TAB_IMAGE_STATUS_NONE : native_image;
-    if (panel == STATUS_PANEL) return TAB_IMAGE_SAMPLES;
-    if (!panel && native_image == 0x1598u) return TAB_IMAGE_SAMPLES_BEATFX;
-    return TAB_IMAGE_SAMPLES_NONE;
+    if (!status_panel) return panel ? TAB_ID(TAB_NATIVE_NONE) : native_image;
+    if (panel == STATUS_PANEL) return TAB_ID(TAB_STATUS_SELECTED);
+    if (!panel && native_image == 0x1598u) return TAB_ID(TAB_STATUS_NATIVE);
+    return TAB_ID(TAB_STATUS_NONE);
 }
 
 

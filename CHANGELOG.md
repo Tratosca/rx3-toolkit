@@ -24,6 +24,8 @@
 - `make lint` also runs Vale on the READMEs, the guides and the app's strings: no semicolons, no internal terms, keyboard characters only, vouvoiement in French. Existing hits are recorded so only new ones fail.
 - A module manifest no longer lists its deck directory, shell namespace, files, sources or the core's compilation units. The build derives them from the module directory, so adding a module edits no list.
 - Key shift and Stems each ship only their own half of the two-row KEY / STEMS tab, and the performance core puts the strip together. The tabs should look the same.
+- The core no longer knows which module draws which tab. Each panel names its own tab artwork, and the core gives it an image ID (module API 25). The tabs should look the same.
+- `scripts/generate_sample_tabs.py` derives the light SAMPLES tabs from the dark ones, so it rebuilds the shipped files exactly.
 
 ## 1.1.1
 

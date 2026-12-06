@@ -14,7 +14,6 @@
 static const struct rx3_services *framework;
 #define log_line framework->log_line
 #define log_number framework->log_number
-#define TAB_IMAGE_STEMS 0x1601u
 
 static size_t str_length(const char *s)
 {

@@ -50,7 +50,6 @@ int main(void){
 typedef struct rx3_stereo Float2;
 #include "core/api/rx3_panel_api.h"
 #include "stems/rx3_stems_decl.h"
-#define TAB_IMAGE_STEMS 0x1601u
 static int blink_phase_is_on(void){return 1;}
 static int stems_any_deck_loading(void){return 0;}
 static void stems_blink_idle(void){}
