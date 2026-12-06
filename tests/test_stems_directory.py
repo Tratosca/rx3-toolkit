@@ -52,8 +52,11 @@ CORE_OBJECT=$FAKE_CORE
 # /proc/<pid>/environ.
 rbp_environment_value()
 {
-    [ "$1" = RX3_STEMS_DIR ] || return 1
-    printf '%s' "$RUNNING_STEMS_DIR"
+    case "$1" in
+        RX3_STEMS_DIR) printf '%s' "$RUNNING_STEMS_DIR" ;;
+        RX3_STEMS_PADS) printf bottom ;;
+        *) return 1 ;;
+    esac
 }
 
 . "$STEMS_MODULE"

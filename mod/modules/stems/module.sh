@@ -24,6 +24,13 @@ stems_prepare()
         return 1
     }
     module_disabled_by_switch stems && return 0
+    # STEM PADS in Utility: bottom keeps the roles on pads 5 to 7, echo moves
+    # them to pads 1 to 3 and echoes them out from pads 5 to 7.
+    stems_pads=$(module_setting stems.pads bottom)
+    case "$stems_pads" in
+        bottom|echo) ;; *) stems_pads=bottom ;;
+    esac
+    module_export RX3_STEMS_PADS "$stems_pads" "Stem pads"
     stage_panel_asset stems 01 stems-selected || return 1
     stage_panel_asset stems 09 single-stems-none || return 1
     stage_panel_asset stems 10 single-stems-selected || return 1
@@ -55,7 +62,11 @@ stems_prepare()
 stems_after_launch()
 {
     [ "$STEMS_READY" = "1" ] || return 0
-    say "SLIP LOOP: pads 5=instrumental, 6=vocal, 7=drums when prepared"
+    if [ "$stems_pads" = echo ]; then
+        say "SLIP LOOP: pads 1=instrumental, 2=vocal, 3=drums when prepared; pads 5 to 7 echo them out"
+    else
+        say "SLIP LOOP: pads 5=instrumental, 6=vocal, 7=drums when prepared"
+    fi
     say "STEMS tab: INST and VOCAL, plus DRUMS when prepared; legacy bass follows INST"
     say "available pads blink while loading; the three-role port needs hardware validation"
     say "without a matching stem, audio and pads remain stock"
