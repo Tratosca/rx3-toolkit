@@ -31,7 +31,8 @@ stems_prepare()
         bottom|echo) ;; *) stems_pads=bottom ;;
     esac
     module_export RX3_STEMS_PADS "$stems_pads" "Stem pads"
-    stage_panel_asset stems 01 stems-selected || return 1
+    stage_panel_asset stems RIGHT_SELECTED stems-tab-selected || return 1
+    stage_panel_asset stems RIGHT_NONE stems-tab-none || return 1
     stage_panel_asset stems 09 single-stems-none || return 1
     stage_panel_asset stems 10 single-stems-selected || return 1
 

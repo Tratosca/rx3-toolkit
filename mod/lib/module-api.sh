@@ -37,6 +37,8 @@ stage_runtime_file()
 }
 
 # Fixed native tab slots are a renderer contract; artwork belongs to its module.
+# A numbered slot is a whole 180x50 strip. LEFT_* and RIGHT_* are 90x50 halves
+# of the two-row strip, which the core puts together from both rows' halves.
 # The generic loader reads only paths explicitly published for this launch.
 stage_panel_asset()
 {

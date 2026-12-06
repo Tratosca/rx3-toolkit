@@ -402,6 +402,36 @@ static unsigned int performance_refresh_reported;
 #include "firmware/rx3_utility.h"
 static const struct rx3_settings_service rx3_settings_service = { rx3_utility_setting };
 
+/* 1 read, 0 not staged, -1 staged but unreadable. An absent module stages
+   nothing, and files left by earlier runs are never looked at. */
+static int read_tab_file(const char *key, uint8_t *pixels, unsigned int bytes)
+{
+    const char *path=getenv(key);
+    if (!path || !path[0]) return 0;
+    int fd=open(path,O_RDONLY);
+    int read=fd>=0 && !rx3_read_exactly(fd,pixels,bytes);
+    if (fd>=0) close(fd);
+    return read ? 1 : -1;
+}
+
+/* With two rows the strip is one image, but each half belongs to one row:
+   the left row (panel 1) stages its two states, the right row (panel 2) its
+   two, and the three two-row strips are put together here, in the slots the
+   renderer already draws. Neither module ships the other's half. */
+#define TAB_STRIP_ROW_BYTES 360u
+#define TAB_HALF_ROW_BYTES 180u
+#define TAB_HALF_BYTES (TAB_IMAGE_BYTES/2u)
+#define TAB_NO_SLOT 0xffu
+static const struct {
+    const char *dark, *light;
+    uint8_t column_bytes, slots[2];
+} tab_halves[] = {
+    {"RX3_TAB_DARK_LEFT_SELECTED", "RX3_TAB_LIGHT_LEFT_SELECTED", 0u, {0u, TAB_NO_SLOT}},
+    {"RX3_TAB_DARK_LEFT_NONE", "RX3_TAB_LIGHT_LEFT_NONE", 0u, {1u, 3u}},
+    {"RX3_TAB_DARK_RIGHT_SELECTED", "RX3_TAB_LIGHT_RIGHT_SELECTED", TAB_HALF_ROW_BYTES, {1u, TAB_NO_SLOT}},
+    {"RX3_TAB_DARK_RIGHT_NONE", "RX3_TAB_LIGHT_RIGHT_NONE", TAB_HALF_ROW_BYTES, {0u, 3u}},
+};
+
 static int load_tab_pixels(void)
 {
     light_tab_assets_ready = 1u;
@@ -409,23 +439,33 @@ static int load_tab_pixels(void)
         char dark_key[]="RX3_TAB_DARK_00",light_key[]="RX3_TAB_LIGHT_00";
         dark_key[sizeof(dark_key)-3u]=(char)('0'+i/10u);dark_key[sizeof(dark_key)-2u]=(char)('0'+i%10u);
         light_key[sizeof(light_key)-3u]=(char)('0'+i/10u);light_key[sizeof(light_key)-2u]=(char)('0'+i%10u);
-        const char *path=getenv(dark_key);
-        /* An absent module contributes no files, including from earlier runs. */
-        if (!path || !path[0]) continue;
-        int fd=open(path,O_RDONLY);
-        if (fd<0 || rx3_read_exactly(fd,tab_image_pixels[i],TAB_IMAGE_BYTES)) {
-            if (fd>=0) close(fd);
+        int dark=read_tab_file(dark_key,tab_image_pixels[i],TAB_IMAGE_BYTES);
+        if (!dark) continue;
+        if (dark<0) {
             log_line("warning: custom tab bitmap installation failed");
             return 0;
         }
-        close(fd);
-        path=getenv(light_key);
-        fd=path && path[0] ? open(path,O_RDONLY) : -1;
-        if (fd<0 || rx3_read_exactly(fd,light_tab_image_pixels[i],TAB_IMAGE_BYTES))
+        if (read_tab_file(light_key,light_tab_image_pixels[i],TAB_IMAGE_BYTES)<=0)
             light_tab_assets_ready=0u;
-        if (fd>=0) close(fd);
     }
-
+    for (unsigned int h = 0; h < sizeof(tab_halves)/sizeof(tab_halves[0]); h++) {
+        static uint8_t half[TAB_HALF_BYTES], light_half[TAB_HALF_BYTES];
+        int dark=read_tab_file(tab_halves[h].dark,half,TAB_HALF_BYTES);
+        if (!dark) continue;
+        if (dark<0) {
+            log_line("warning: custom tab bitmap installation failed");
+            return 0;
+        }
+        int light=read_tab_file(tab_halves[h].light,light_half,TAB_HALF_BYTES)>0;
+        if (!light) light_tab_assets_ready=0u;
+        for (unsigned int s = 0; s < 2u && tab_halves[h].slots[s] != TAB_NO_SLOT; s++)
+            for (unsigned int row = 0; row < TAB_IMAGE_BYTES/TAB_STRIP_ROW_BYTES; row++) {
+                unsigned int to=row*TAB_STRIP_ROW_BYTES+tab_halves[h].column_bytes;
+                memcpy(tab_image_pixels[tab_halves[h].slots[s]]+to,half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
+                if (light)
+                    memcpy(light_tab_image_pixels[tab_halves[h].slots[s]]+to,light_half+row*TAB_HALF_ROW_BYTES,TAB_HALF_ROW_BYTES);
+            }
+    }
     return 1;
 }
 

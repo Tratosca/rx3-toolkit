@@ -3,6 +3,7 @@
 from pathlib import Path
 from struct import pack
 from PIL import Image
+from tab_halves import strip
 
 MODULES = Path(__file__).resolve().parents[1] / "mod/modules"
 
@@ -27,9 +28,8 @@ for light in (False, True):
     suffix = "-light" if light else ""
     for feature in ("key", "stems"):
         for state in ("none", "selected"):
-            original = ("none-selected" if state == "none" else
-                        feature + "-selected") + suffix + ".rgb565"
-            source = read(original)
+            source = strip("none-selected" if state == "none" else
+                           feature + "-selected", suffix)
             image = source.copy()
             # Retain the native outer frame and the original fill texture.
             # The narrow untouched strip contains no lettering in either half.

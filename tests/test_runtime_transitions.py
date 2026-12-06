@@ -1112,8 +1112,11 @@ int main(void) {
     static uint16_t dark[9000], light[9000];
     for (unsigned p = 0; p < sizeof(pairs) / sizeof(pairs[0]); p++) {
         FILE *d = fopen(pairs[p][0], "rb"), *l = fopen(pairs[p][1], "rb");
-        assert(d && l && fread(dark, 2, 9000, d) == 9000 && fread(light, 2, 9000, l) == 9000);
-        for (unsigned i = 0; i < 9000; i++)
+        assert(d && l);
+        /* A whole strip is 9000 pixels, a row's half of the two-row strip 4500. */
+        size_t count = fread(dark, 2, 9000, d);
+        assert((count == 9000 || count == 4500) && fread(light, 2, 9000, l) == count);
+        for (unsigned i = 0; i < count; i++)
             assert(light[i] == theme_pixel_light_for_image(0u, dark[i], 0));
         fclose(d); fclose(l);
     }
@@ -1273,6 +1276,50 @@ int main(void) {
     assert(theme_queue_children(&list)==0 && queued==0);
     list.length=1; list.cycling=1;
     assert(theme_queue_children(&list)==64 && queued==64);
+    return 0;
+}
+''')
+
+    def test_two_row_tab_strips_are_put_together_from_each_rows_half(self):
+        core = MODULES / "core/rx3_core_hook.c"
+        source = core.read_text()
+        table = source[source.index("#define TAB_STRIP_ROW_BYTES"):source.index("static int load_tab_pixels")]
+        with tempfile.TemporaryDirectory() as directory:
+            self.run_c(r'''
+#include <fcntl.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#define TAB_IMAGE_COUNT 11u
+#define TAB_IMAGE_BYTES 18000u
+static uint8_t tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES], light_tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
+static unsigned int light_tab_assets_ready;
+static void log_line(const char *line) { (void)line; }
+static int rx3_read_exactly(int fd, void *to, size_t length) { return read(fd, to, length) == (ssize_t)length ? 0 : -1; }
+''' + function(core, "read_tab_file") + "\n" + table + function(core, "load_tab_pixels") + r'''
+static const char *sides[] = {"LEFT_SELECTED", "LEFT_NONE", "RIGHT_SELECTED", "RIGHT_NONE"};
+static void stage(unsigned half, const char *theme, uint8_t value) {
+    char path[512], key[64]; uint8_t pixels[9000];
+    snprintf(path, sizeof(path), "%s/%s-%s", "''' + directory + r'''", theme, sides[half]);
+    snprintf(key, sizeof(key), "RX3_TAB_%s_%s", theme, sides[half]);
+    memset(pixels, value, sizeof(pixels));
+    FILE *file = fopen(path, "wb"); fwrite(pixels, 1, sizeof(pixels), file); fclose(file);
+    setenv(key, path, 1);
+}
+static void strip(const uint8_t *pixels, uint8_t left, uint8_t right) {
+    for (unsigned row = 0; row < 50; row++)
+        for (unsigned byte = 0; byte < 360; byte++)
+            assert(pixels[row*360 + byte] == (byte < 180 ? left : right));
+}
+int main(void) {
+    for (unsigned half = 0; half < 4; half++) { stage(half, "DARK", (uint8_t)(1 + half)); stage(half, "LIGHT", (uint8_t)(11 + half)); }
+    assert(load_tab_pixels() && light_tab_assets_ready);
+    strip(tab_image_pixels[0], 1, 4); strip(tab_image_pixels[1], 2, 3); strip(tab_image_pixels[3], 2, 4);
+    strip(light_tab_image_pixels[0], 11, 14); strip(light_tab_image_pixels[1], 12, 13); strip(light_tab_image_pixels[3], 12, 14);
+    unsetenv("RX3_TAB_LIGHT_RIGHT_NONE");
+    assert(load_tab_pixels() && !light_tab_assets_ready);
+    setenv("RX3_TAB_DARK_LEFT_NONE", "/nonexistent", 1);
+    assert(!load_tab_pixels());
     return 0;
 }
 ''')
