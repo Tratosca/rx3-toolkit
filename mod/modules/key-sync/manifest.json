@@ -15,20 +15,11 @@
   "default": true,
   "order": 36,
   "category": "harmonic-mixing",
-  "runtime_directory": "key-sync",
-  "namespace": "key_sync",
   "requires": [
     "keyshift",
     "key-match"
   ],
   "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ],
   "settings": [
     {
       "key": "range",

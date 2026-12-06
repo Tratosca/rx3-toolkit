@@ -227,10 +227,7 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
     category_definitions = categories(root)
     for manifest_path in sorted((root / "mod/modules").glob("**/manifest.json")):
         data = json.loads(manifest_path.read_text(encoding="utf-8"))
-        required = {
-            "id", "name", "description", "firmwares", "runtime_directory",
-            "namespace", "files",
-        }
+        required = {"id", "name", "description", "firmwares"}
         missing = required.difference(data)
         if missing:
             raise ValueError(f"{manifest_path}: missing {', '.join(sorted(missing))}")
@@ -247,6 +244,13 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
         if identity in seen:
             raise ValueError(f"duplicate patch id {data['id']!r}")
         seen.add(identity)
+        # What the build can see on disk is not written in the manifest: the
+        # deck directory is the id, the shell namespace is the id in snake
+        # case, and the files are the module's own. A manifest still names
+        # them where it means something else (decoder-sleep's executable).
+        data.setdefault("runtime_directory", identity)
+        data.setdefault("namespace", identity.replace("-", "_"))
+        data.setdefault("files", _module_files(manifest_path.parent))
         runtime_identity = data["runtime_directory"]
         runtime_path = pathlib.PurePosixPath(data["runtime_directory"])
         if (
@@ -265,7 +269,9 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
             RuntimeFile(item["source"], item["target"], bool(item.get("executable", False)))
             for item in data["files"]
         )
-        build_files = tuple(data.get("build_files", []))
+        hook_data = data.get("arm_hook")
+        build_files = tuple(data["build_files"]) if "build_files" in data else _module_sources(
+            manifest_path.parent, hook_data["source"] if hook_data else None)
         if not all(isinstance(item, str) for item in build_files):
             raise ValueError(f"{manifest_path}: build_files must be a list of paths")
         category = data.get("category")
@@ -278,8 +284,8 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
         category_ui = (category_definitions.get(category) or category_metadata(category)) if category else None
         if type(data.get("advanced", False)) is not bool:
             raise ValueError(f"{manifest_path}: advanced must be a boolean")
-        hook_data = data.get("arm_hook")
-        hook = ArmHook(hook_data["source"], hook_data["target"], tuple(hook_data.get("sources", ()))) if hook_data else None
+        hook = ArmHook(hook_data["source"], hook_data["target"],
+                       tuple(hook_data["sources"]) if "sources" in hook_data else hook_units(root)) if hook_data else None
         patch = PatchDefinition(
             patch_id=data["id"],
             name=localized(data["name"], "name")["en"] if isinstance(data["name"], dict) else data["name"],
@@ -308,6 +314,42 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
     patches = sorted(patches, key=lambda patch: (patch.order, patch.name.lower()))
     _validate_module_graph(patches)
     return patches
+
+
+def _module_files(directory: pathlib.Path) -> list[dict]:
+    """The module's deck files: its module.sh, then its assets under their own name."""
+    files = [{"source": "module.sh", "target": "module.sh"}] if (directory / "module.sh").is_file() else []
+    return files + [{"source": f"assets/{asset.name}", "target": asset.name}
+                    for asset in sorted((directory / "assets").glob("*")) if asset.is_file()]
+
+
+def _module_sources(directory: pathlib.Path, hook_source: str | None) -> tuple[str, ...]:
+    """Every C source and header of the module, which the frozen app must carry."""
+    return tuple(sorted(
+        path.relative_to(directory).as_posix()
+        for path in directory.rglob("*") if path.suffix in (".c", ".h") and path.is_file()
+        and path.relative_to(directory).as_posix() != hook_source))
+
+
+def hook_units(root: pathlib.Path | None = None) -> tuple[str, ...]:
+    """The compilation units of the core's shared object, beside its entry point.
+
+    The core's own units sit one directory down (services/, runtime/...); a
+    feature module's are the .c files at its top level, in load order. Deeper
+    sources are a module's experiments (stems/overcue) and are opted into by
+    the Makefile, never compiled by default.
+    """
+    modules = pathlib.Path(root or repository_root()) / "mod/modules"
+    units = sorted(path.relative_to(modules).as_posix() for path in (modules / "core").glob("*/*.c"))
+    features = []
+    for manifest in modules.glob("*/manifest.json"):
+        if manifest.parent.name == "core":
+            continue
+        order = json.loads(manifest.read_text(encoding="utf-8")).get("order", 100)
+        features.append((order, manifest.parent.name))
+    for _, name in sorted(features):
+        units += sorted(f"{name}/{path.name}" for path in (modules / name).glob("*.c"))
+    return tuple(units)
 
 
 # Utility text is printable ASCII drawn by the firmware, and the deck's shell

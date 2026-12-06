@@ -17,7 +17,7 @@ The application selects this dependency when a module needs shared in-process se
 
 `rx3_core_hook.c` is the performance entry point: the constructor and destructor, the PcmReader::load deck-identity adapter, the native draw, touch and tab adapters, the private image tables and the panel painter. It names no feature and includes no module file; every feature is a separate module unit that reaches it through `api/`.
 
-`manifest.json` declares every packaged build input and additional compilation unit. Both the Makefile and application builder use it. Header rebuild dependencies and firmware-address inspection recurse into the service directories. `module.sh` owns the shell-side installation and launch contract.
+The build derives the packaged inputs and the compilation units from the directories: every `.c` one level down here, and every `.c` at the top of a feature module, in load order (`hook_units()` in `app/runtime/build.py`). Both the Makefile and application builder use it. Header rebuild dependencies and firmware-address inspection recurse into the service directories. `module.sh` owns the shell-side installation and launch contract.
 
 ## Native messages
 
@@ -31,6 +31,6 @@ New modules call `services->notices->post(...)`, handle the returned queue statu
 
 Run `make hook test preflight PYTHON=.venv/bin/python`. The symbol test rejects imports outside the known player set; the framework tests compile modules without the performance implementation and rebuild from packaged manifest inputs.
 
-New runtime modules include `api/rx3_module_api.h`, register a descriptor in `runtime/rx3_composition.c` and list their unit in the manifest.
+New runtime modules include `api/rx3_module_api.h`, and register a descriptor in `runtime/rx3_composition.c`.
 
 `tests/test_module_boundaries.py` rejects any include outside `api/` from a module and any module include from the core, with no exception. `tests/test_extracted_modules.py` links every module unit alone and checks it imports libc names only.

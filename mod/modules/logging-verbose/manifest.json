@@ -15,17 +15,8 @@
   "default": false,
   "order": 96,
   "category": "diagnostics",
-  "runtime_directory": "logging-verbose",
-  "namespace": "logging_verbose",
   "requires": [
     "logging"
   ],
-  "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ]
+  "conflicts": []
 }

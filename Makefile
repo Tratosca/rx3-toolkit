@@ -21,7 +21,11 @@ CORE_DIR := mod/modules/core
 # file: its headers become hook prerequisites.
 MODULE_HEADERS := $(shell find mod/modules -type f -name '*.h')
 HOOK := $(BUILD_DIR)/librx3_core.so
-HOOK_UNITS := $(shell $(PYTHON) -c 'import json; print(" ".join("mod/modules/" + p for p in json.load(open("$(CORE_DIR)/manifest.json"))["arm_hook"].get("sources", [])))')
+HOOK_UNITS := $(shell $(PYTHON) -c 'from app.runtime.build import hook_units; print(" ".join("mod/modules/" + p for p in hook_units()))')
+# A shared -nostdlib link accepts missing units silently: an empty list is an error.
+ifeq ($(strip $(HOOK_UNITS)),)
+$(error $(PYTHON) could not list the hook units from app/runtime/build.py)
+endif
 AUTOEXEC := $(BUILD_DIR)/autoexec.bin
 PATCH_ARGS := $(foreach patch,$(MODULES),--patch $(patch))
 

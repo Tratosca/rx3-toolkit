@@ -1,7 +1,6 @@
 # -*- mode: python ; coding: utf-8 -*-
 # SPDX-License-Identifier: MPL-2.0
 
-import json
 import os
 import pathlib
 import subprocess
@@ -39,21 +38,16 @@ version_file = repository / "build/toolkit-version"
 version_file.parent.mkdir(parents=True, exist_ok=True)
 version_file.write_text(version + "\n", encoding="ascii")
 resources.append((str(version_file), "resources/mod"))
-for manifest in (repository / "mod/modules").glob("**/manifest.json"):
-    destination = f"resources/{manifest.parent.relative_to(repository).as_posix()}"
-    resources.append((str(manifest), destination))
-    data = json.loads(manifest.read_text(encoding="utf-8"))
-    for item in data["files"]:
-        source = manifest.parent / item["source"]
-        source_destination = f"resources/{source.parent.relative_to(repository).as_posix()}"
-        resources.append((str(source), source_destination))
-    for source in data.get("build_files", []):
-        source = manifest.parent / source
-        source_destination = f"resources/{source.parent.relative_to(repository).as_posix()}"
-        resources.append((str(source), source_destination))
-    hook = data.get("arm_hook")
-    if hook:
-        source = manifest.parent / hook["source"]
+# The build derives each module's files from its directory; bundle exactly those.
+sys.path.insert(0, str(repository))
+from app.runtime.build import discover_patches  # noqa: E402
+
+for patch in discover_patches(repository):
+    manifest = patch.directory / "manifest.json"
+    names = [item.source for item in patch.files] + list(patch.build_files)
+    if patch.arm_hook:
+        names.append(patch.arm_hook.source)
+    for source in [manifest, *(patch.directory / name for name in names)]:
         source_destination = f"resources/{source.parent.relative_to(repository).as_posix()}"
         resources.append((str(source), source_destination))
 

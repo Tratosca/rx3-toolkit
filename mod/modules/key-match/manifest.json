@@ -15,22 +15,10 @@
   "default": false,
   "order": 34,
   "category": "harmonic-mixing",
-  "runtime_directory": "key-match",
-  "namespace": "key_match",
   "requires": [
     "core"
   ],
   "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ],
-  "build_files": [
-    "rx3_key_match_module.c"
-  ],
   "selectable": true,
   "settings": [
     {

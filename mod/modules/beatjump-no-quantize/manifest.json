@@ -15,17 +15,8 @@
   "default": true,
   "order": 20,
   "category": "beatjump",
-  "runtime_directory": "beatjump-no-quantize",
-  "namespace": "beatjump_no_quantize",
   "requires": [
     "decoder-sleep"
   ],
-  "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ]
+  "conflicts": []
 }

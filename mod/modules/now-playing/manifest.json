@@ -15,24 +15,10 @@
   "default": false,
   "order": 101,
   "category": "streaming",
-  "runtime_directory": "now-playing",
-  "namespace": "now_playing",
   "requires": [
     "core"
   ],
   "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ],
-  "build_files": [
-    "rx3_now_playing_decl.h",
-    "rx3_now_playing_feature.h",
-    "rx3_now_playing_module.c"
-  ],
   "messages": {
     "en": {
       "nowPlaying.usage": "Technical setup for your streaming software",

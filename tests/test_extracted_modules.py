@@ -1,11 +1,10 @@
 # SPDX-License-Identifier: MPL-2.0
 """Each feature module builds, links and runs against the public API alone."""
-import json
 import pathlib
 import tempfile
 import unittest
 
-from app.runtime.build import compile_arm_hook
+from app.runtime.build import compile_arm_hook, hook_units
 from tests import test_framework
 from tests.test_hook_symbols import ALLOWED, undefined_symbols
 
@@ -83,8 +82,7 @@ class ModuleUnitTests(unittest.TestCase):
 
     def test_every_module_unit_imports_libc_only(self):
         """No core or sibling symbol can be reached: each unit links alone."""
-        manifest = json.loads((MODULES / 'core/manifest.json').read_text())
-        units = [unit for unit in manifest['arm_hook']['sources'] if not unit.startswith('core/')]
+        units = [unit for unit in hook_units() if not unit.startswith('core/')]
         self.assertTrue(set(EXTRACTED) <= set(units))
         with tempfile.TemporaryDirectory() as temporary:
             for unit in units:
