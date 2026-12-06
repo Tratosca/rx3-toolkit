@@ -116,6 +116,17 @@ for(const invalid of ['0','14','oops','1.5']) {
  storage.set('rx3.browseColumn',invalid);assert.equal(load().state.browseColumn,13);
 }
 
+const stemsItem={id:'stems',requires:[],conflicts:[],selectable:true};
+ui=load();ui.state.modules=[stemsItem];ui.state.selected=['stems'];
+assert.equal(ui.state.stemPads,'bottom');
+let padsSelect=ui.moduleTile(stemsItem).children[1].children[1];
+assert.deepEqual(padsSelect.children.map(option=>option.value),['bottom','echo']);
+assert.equal(padsSelect.disabled,false);
+padsSelect.value='echo';padsSelect.events.change();
+assert.equal(ui.state.stemPads,'echo');assert.equal(load().state.stemPads,'echo');
+ui.state.selected=[];assert.equal(ui.moduleTile(stemsItem).children[1].children[1].disabled,true);
+for(const invalid of ['top','','ECHO']) {storage.set('rx3.stemPads',invalid);assert.equal(load().state.stemPads,'bottom');}
+
 {
   ui=load();
   ui.state.modules=[item,{id:'core',selectable:false},{id:'key-match',selectable:true}];
@@ -127,6 +138,7 @@ for(const invalid of ['0','14','oops','1.5']) {
   await ui.startBuild();
   assert.equal(request[0],'mod_build');
   assert.deepEqual(Array.from(request[2]),['key-match','key-sync'],'build receives the visible module; dependencies are resolved by the backend');
+  assert.equal(request[10],ui.state.stemPads,'the stem pad layout goes with the build');
 }
 
 for (const language of ['en', 'fr']) {

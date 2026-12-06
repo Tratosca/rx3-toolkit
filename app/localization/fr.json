@@ -377,6 +377,7 @@
   "error.keySyncMode": "Choisissez « Même tonalité que le MASTER » ou « Tonalité compatible la plus proche ».",
   "error.keyMatchRules": "Réglages de Key Match amélioré non valides. Sélectionnez de nouveau les transitions dans Modules.",
   "error.browseColumn": "Choisissez une troisième colonne parmi les champs proposés.",
+  "error.stemPads": "Choisissez une disposition des pads de stems parmi celles proposées.",
   "error.settingsFile": "Le fichier de réglages {path} n’est pas dans un format que cette version sait mettre à jour. Renommez-le ou supprimez-le, puis relancez la création.",
   "error.stemsList": "La liste des stems de cette clé USB est illisible : {path}. Rien n'a été modifié, et les stems déjà sur la clé restent utilisables. Renommez ou supprimez ce fichier, puis réessayez.",
   "ui.navigation": "Rubriques du Toolkit",

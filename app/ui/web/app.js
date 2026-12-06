@@ -23,7 +23,16 @@ var state = {
   keySyncMode: savedKeySyncMode(),
   keyMatchRules: savedKeyMatchRules(),
   browseColumn: savedBrowseColumn(),
+  stemPads: savedStemPads(),
 };
+
+function savedStemPads() {
+  try {
+    var value=window.localStorage.getItem("rx3.stemPads");
+    if (["bottom","echo"].indexOf(value)>=0) return value;
+  } catch (_) {}
+  return "bottom";
+}
 
 function savedBrowseColumn() {
   try {
@@ -395,6 +404,24 @@ function moduleTile(item) {
   if (!item.selectable) { box.hidden = true; text.append(el("span", "module-meta", t("ui.included"))); }
   if (explanation) {
     var wrapper = el("div", "module-config"); wrapper.append(tile, explanation); tile = wrapper;
+  }
+  if (item.id === "stems") {
+    var group=el("div","module-config"), settings=el("div","module-settings");
+    var label=el("label","field-label",t("stemPads.field"));
+    label.htmlFor="stem-pads";
+    var select=document.createElement("select");select.id="stem-pads";select.disabled=!on;
+    select.setAttribute("aria-describedby","stem-pads-help");
+    ["bottom","echo"].forEach(function(layout) {
+      var option=el("option",null,t("stemPads."+layout));option.value=layout;
+      select.append(option);
+    });
+    select.value=state.stemPads;
+    select.addEventListener("change",function() {
+      state.stemPads=select.value;
+      try {window.localStorage.setItem("rx3.stemPads",state.stemPads);} catch (_) {}
+    });
+    var help=el("p","module-meta",t("stemPads.help"));help.id="stem-pads-help";
+    settings.hidden=!on;settings.append(label,select,help);group.append(tile,settings);return group;
   }
   if (item.id === "browse-columns") {
     var group=el("div","module-config"), settings=el("div","module-settings");
@@ -832,7 +859,7 @@ async function startBuild() {
   var button = document.getElementById("installation-confirm");
   button.disabled = true;
   var started = await ask(
-    "mod_build", state.firmware, state.selected.filter(selectable), state.key, state.output, state.logo, state.keySyncRange, state.keySyncMode, state.keyMatchRules, state.browseColumn);
+    "mod_build", state.firmware, state.selected.filter(selectable), state.key, state.output, state.logo, state.keySyncRange, state.keySyncMode, state.keyMatchRules, state.browseColumn, state.stemPads);
   renderSummary();
   if (started) watchJob();
 }
