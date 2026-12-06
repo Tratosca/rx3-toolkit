@@ -30,5 +30,5 @@ Two things this repository will ask you to change, so they are cheaper to get ri
   One Markdown paragraph is one line. Do not hard-wrap at a column.
 
 Anything a DJ reads describes the effect on the deck. The internals go in the
-module README or in REFERENCES.md.
+module README.
 -->

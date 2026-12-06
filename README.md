@@ -209,7 +209,7 @@ It can. The mod writes nothing to the RX3, and a restart without the drive gives
 <details>
 <summary><b>Is this custom firmware?</b></summary>
 
-No. The drive starts a mod that runs in memory; nothing is written to the RX3. A restart without the drive gives you the stock player. [How it works](REFERENCES.md#2-how-a-mod-runs-without-flashing-anything).
+No. The drive starts a mod that runs in memory; nothing is written to the RX3. A restart without the drive gives you the stock player.
 
 </details>
 
@@ -244,7 +244,7 @@ No. The next **Prepare stems** run brings older stem files up to VOCAL, DRUMS an
 <details>
 <summary><b>Why does the app download Pioneer's source package?</b></summary>
 
-The mod needs an encryption key that is in that published package. The first time, after you accept the terms, the app downloads it (about 250 MB), checks it against known fingerprints, keeps only the encryption key on your computer and deletes the rest. It sends nothing anywhere else. You can delete this encryption key under **Installation options**. [Details](REFERENCES.md#doc-extract-initramfs).
+The mod needs an encryption key that is in that published package. The first time, after you accept the terms, the app downloads it (about 250 MB), checks it against known fingerprints, keeps only the encryption key on your computer and deletes the rest. It sends nothing anywhere else. You can delete this encryption key under **Installation options**.
 
 </details>
 
@@ -289,10 +289,8 @@ No, except the optional Now playing mod, which sends track and deck status to a 
 | --- | --- |
 | [User guides](docs/guides/README.md) | Each feature step by step, in English and French |
 | [Module reference](mod/modules) | Technical details and limits of each module |
-| [Troubleshooting](REFERENCES.md#doc-troubleshooting) | When a track, a drive or a feature misbehaves |
 | [Roadmap](https://github.com/users/Tratosca/projects/1) | What is coming next |
 | [Changelog](CHANGELOG.md) | What changed in each release |
-| [How it works](REFERENCES.md) | The technical reference |
 | [Contributing](CONTRIBUTING.md) | Building, testing and adding modules |
 | [Legal position](LEGAL.md) | Software, sources, keys and distribution |
 

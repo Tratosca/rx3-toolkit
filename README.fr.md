@@ -208,7 +208,7 @@ C'est possible. Le mod n'écrit rien sur le RX3, et un redémarrage sans la clé
 <details>
 <summary><b>Est-ce un firmware modifié ?</b></summary>
 
-Non. La clé lance un mod qui tourne en mémoire ; rien n'est écrit sur le RX3. Un redémarrage sans la clé vous rend la platine d'origine. [Fonctionnement](REFERENCES.md#2-how-a-mod-runs-without-flashing-anything) (en anglais).
+Non. La clé lance un mod qui tourne en mémoire ; rien n'est écrit sur le RX3. Un redémarrage sans la clé vous rend la platine d'origine.
 
 </details>
 
@@ -243,7 +243,7 @@ Non. La prochaine fois que vous lancez **Préparer les stems**, les anciens fich
 <details>
 <summary><b>Pourquoi l'application télécharge-t-elle le paquet de sources de Pioneer ?</b></summary>
 
-Le mod a besoin d'une clé de chiffrement qui se trouve dans ce paquet publié. La première fois, après que vous avez accepté les conditions, l'application le télécharge (environ 250 Mo), vérifie son empreinte, ne garde que la clé de chiffrement sur votre ordinateur et supprime le reste. Elle n'envoie rien nulle part. Vous pouvez supprimer cette clé de chiffrement dans **Options d'installation**. [Détails](REFERENCES.md#doc-extract-initramfs) (en anglais).
+Le mod a besoin d'une clé de chiffrement qui se trouve dans ce paquet publié. La première fois, après que vous avez accepté les conditions, l'application le télécharge (environ 250 Mo), vérifie son empreinte, ne garde que la clé de chiffrement sur votre ordinateur et supprime le reste. Elle n'envoie rien nulle part. Vous pouvez supprimer cette clé de chiffrement dans **Options d'installation**.
 
 </details>
 
@@ -288,10 +288,8 @@ Non, sauf avec le mod optionnel Morceau en cours, qui envoie l'état des morceau
 | --- | --- |
 | [Guides utilisateur](docs/guides/README.md) | Chaque fonction pas à pas, en anglais et en français |
 | [Référence des modules](mod/modules) | Détails techniques et limites de chaque module (en anglais) |
-| [Dépannage](REFERENCES.md#doc-troubleshooting) | Quand un morceau, une clé ou une fonction se comporte mal (en anglais) |
 | [Feuille de route](https://github.com/users/Tratosca/projects/1) | Ce qui arrive ensuite |
 | [Journal des modifications](CHANGELOG.md) | Les changements de chaque version (en anglais) |
-| [Fonctionnement](REFERENCES.md) | La référence technique (en anglais) |
 | [Contribuer](CONTRIBUTING.md) | Compiler, tester et ajouter des modules (en anglais) |
 | [Position juridique](LEGAL.md) | Logiciel, sources, clés et distribution (en anglais) |
 

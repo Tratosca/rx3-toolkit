@@ -106,7 +106,7 @@ A runtime module is compiled into that shared object through its own compilation
 
 Call `services->notices->post(...)` through the public API. The framework copies and queues the text, then its firmware adapter calls rbp's native `ui::Caution::set` on the render thread. This is the mechanism used by native notices such as EMERGENCY LOOP; the toolkit uses a separate existing caution object, B051. No custom notification renderer is needed.
 
-Handle the returned queue status and check service availability; acceptance does not prove display. The [framework contract](REFERENCES.md#doc-runtime-framework--notification-and-dsp-services-api-version-2) documents limits, priorities, cancellation and an example. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit messages, not rbp's own warnings.
+Handle the returned queue status and check service availability; acceptance does not prove display. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit messages, not rbp's own warnings.
 
 ### Which shape your idea has
 
@@ -129,16 +129,16 @@ make new-module ID=browse-lock CATEGORY=screen NAME="Browse lock" CORE=1
 
 `CORE=1` is the first row above. It also writes a separate C module using the public framework API and the `module.sh` that declines when the core is not selected. The other two rows take the plain form.
 
-It prints what to fill in and how to register the compilation unit and descriptor. New modules use the [shared framework contract](REFERENCES.md#doc-runtime-framework), never private core state. It refuses to touch a module that already exists, so if you picked the wrong shape before filling anything in, delete the directory and run it again.
+It prints what to fill in and how to register the compilation unit and descriptor. New modules use the shared framework contract, never private core state. It refuses to touch a module that already exists, so if you picked the wrong shape before filling anything in, delete the directory and run it again.
 
 Nothing else needs editing. The application, the CLI and the release packager all discover the manifest; `make hook` treats the module's headers as prerequisites. No test names the modules, so no test has to be edited to admit a new one.
 
 The generated files already follow the rules below. They are written down for when you change them.
 
-- A module lives in `mod/modules/<id>/`, where `<id>` is the `id` its `manifest.json` declares. The schema is in [REFERENCES.md](REFERENCES.md#modules).
+- A module lives in `mod/modules/<id>/`, where `<id>` is the `id` its `manifest.json` declares.
 - Every `module.sh` starts with `module_begin <id> <namespace>`, and every lifecycle function name starts with that namespace. Sourcing a module may register contracts only; device mutation belongs in a registered lifecycle hook.
 - Dependencies belong in `requires`, and a dependency must carry a lower `order`. Feature code must never probe for a sibling module to create an implicit dependency. The build rejects missing modules, cycles and conflicts, then writes the resolved order to `modules/index`.
-- The performance core owns executable hook installation. Optional features own their state and hook group, depend only on core services, and must remove only their own hooks on failure. See [the orchestrator](REFERENCES.md#the-orchestrator).
+- The performance core owns executable hook installation. Optional features own their state and hook group, depend only on core services, and must remove only their own hooks on failure.
 - A core feature reaches libc through the names declared at the top of `rx3_core_hook.c`. Calling a new one means adding it to `ALLOWED` in `tests/test_hook_symbols.py`, and confirming `rbp` exports it. The hook is `-nostdlib`: a name `rbp` does not export is neither a link error nor a warning, the shared object simply fails to load, and every module goes silent, not just yours.
 
 ## Supporting another firmware build

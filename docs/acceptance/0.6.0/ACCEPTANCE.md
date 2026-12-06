@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MPL-2.0 -->
 # XDJ-RX3 Toolkit 0.6.0 — hardware acceptance booklet
 
-This booklet contains the complete campaign plan, cases and session sheet moved from `REFERENCES.md`. It is a **plan, not a record of passing RX3 hardware tests**. The editable [CSV](cases.csv), [JSON](cases.json), [read-only collector](collect-readonly.sh) and [fixture generator](prepare-fixtures.py) remain alongside it. Keep build hashes and observed results with each session.
+This booklet contains the complete campaign plan, cases and session sheet. It is a **plan, not a record of passing RX3 hardware tests**. The editable [CSV](cases.csv), [JSON](cases.json), [read-only collector](collect-readonly.sh) and [fixture generator](prepare-fixtures.py) remain alongside it. Keep build hashes and observed results with each session.
 
 ## Contents
 
@@ -226,7 +226,7 @@ Une seule version de firmware testée ne permet pas d’écrire « validé maté
 <a id="doc-acceptance-0-6-0-readme--10-sources-locales-de-la-recette"></a>
 #### 10. Sources locales de la recette
 
-Inventaire : les 17 `mod/modules/*/manifest.json`. Contrats : les sections [disposition des contrôles](../../../REFERENCES.md#doc-performance-tab-matrix), [réinsertion USB](../../../REFERENCES.md#doc-runtime-reinsertion-plan), [transposition](../../../REFERENCES.md#doc-transposition), [services communs](../../../REFERENCES.md#doc-runtime-framework) et [format des stems](../../../REFERENCES.md#doc-stem-package) dans `REFERENCES.md`, ainsi que les README des modules, confrontés au code pour les écarts de la section 2. Derniers correctifs : `tests/test_audit_regressions.py`, `tests/test_bounded_runtime.py`, `tests/test_runtime_transitions.py`.
+Inventaire : les 17 `mod/modules/*/manifest.json`. Contrats : les README des modules, confrontés au code pour les écarts de la section 2. Derniers correctifs : `tests/test_audit_regressions.py`, `tests/test_bounded_runtime.py`, `tests/test_runtime_transitions.py`.
 
 Les 418 tests précédemment passés, la compilation ARM et le préflight sont des preuves de travail local antérieur. Ils devront être rejoués sur le candidat figé; ils ne préremplissent aucune case matérielle de ce cahier.
 
@@ -270,7 +270,7 @@ Le CSV est le registre de campagne éditable; le JSON décrit le catalogue initi
 #### Ajout après le gel du catalogue : Asshole mode
 
 Le nouveau module ajoute les cas **AH-01 à AH-11**, tous **NON EXÉCUTÉS**,
-dans [la recette du masquage des titres](../../../REFERENCES.md#doc-title-visibility--additional-hardware-acceptance-all-not-run).
+dans la recette du masquage des titres.
 Ils complètent le catalogue initial de 149 cas ; ils ne sont pas encore inclus
 dans ses exports CSV/JSON. Les exécuter avant de déclarer ce module accepté.
 

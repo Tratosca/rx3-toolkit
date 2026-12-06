@@ -21,4 +21,3 @@ The module is optional and disabled by default. Its runtime switch is
 
 Implementation and host tests are available. **Real RX3 validation is pending**,
 including title updates, screen transitions and both display themes.
-See [the native contract and acceptance checks](../../../REFERENCES.md#doc-title-visibility).
