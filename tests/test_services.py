@@ -289,7 +289,9 @@ static void deck_client(unsigned d, const void *r, int p, struct rx3_stereo *o, 
 }
 static void master_client(struct rx3_stereo *o, unsigned n) { (void)n; o[0].left += 0.5f; }
 static void fx_capture(struct rx3_stereo *o, unsigned n) { (void)n; o[0].left = 3; }
-static void fx_send(struct rx3_stereo *o, unsigned n) { (void)n; o[0].left -= 1; }
+static void fx_send(struct rx3_stereo *o, unsigned n) {
+    (void)n; assert(rx3_audio.beat_fx_type() == RX3_BEAT_FX_HELIX); o[0].left -= 1;
+}
 static void fx_ret(struct rx3_stereo *o, unsigned n) { (void)n; o[0].left += 1; }
 static const struct rx3_beat_fx_client fx = {fx_capture, fx_send, fx_ret};
 static const char owner = 0, other = 0;
@@ -321,11 +323,13 @@ int main(void) {
     assert(!rx3_audio.claim_beat_fx(&other, &fx));
     void (*capture)(void *, const struct rx3_stereo *, int) = hooked(0x0008af50u);
     void (*operate)(void *, struct rx3_stereo *, int, int) = hooked(0x0008a52cu);
-    out[0].left = 2; capture(0, out, 1); assert(recorded == 3 && out[0].left == 2);
-    operate(0, out, 1, 1); assert(effect_saw == 1 && out[0].left == 11 && position_passed == 1);
+    /* BeatEffectManager+0x4c names the effect for the client. */
+    uint32_t manager[20] = {0}; manager[0x4c / 4] = RX3_BEAT_FX_HELIX;
+    out[0].left = 2; capture(manager, out, 1); assert(recorded == 3 && out[0].left == 2);
+    operate(manager, out, 1, 1); assert(effect_saw == 1 && out[0].left == 11 && position_passed == 1);
     /* Longer than the copy: recorded as is. */
     static struct rx3_stereo big[RX3_BEAT_FX_CAPTURE_FRAMES + 1];
-    big[0].left = 5; capture(0, big, RX3_BEAT_FX_CAPTURE_FRAMES + 1); assert(recorded == 5);
+    big[0].left = 5; capture(manager, big, RX3_BEAT_FX_CAPTURE_FRAMES + 1); assert(recorded == 5);
     rx3_audio.release_beat_fx(&owner); assert(detached == 4 && released == 4);
     return 0;
 }

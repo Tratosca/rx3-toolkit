@@ -24,10 +24,12 @@ Any combination works. Two classics:
 - **Echo on the vocal, kick untouched**: dark SPACE (LOW), lit DUB ECHO and SWEEP. The low end keeps driving while the echo trails off.
 - **Hi-hat wash**: lit SWEEP (HIGH) only, on a short ECHO.
 
-ROLL and SLIP ROLL only record the lit bands, so they only replay those.
+Most effects (ECHO, DELAY, REVERB and the rest) only receive the lit bands. Turn a band dark during the effect and its tail keeps ringing out.
+
+HELIX and ROLL hear the whole track, and only their output is filtered. Turn a band dark and it is cut at once, tail included. Turn it back on and it comes back into the loop. SLIP ROLL records only the lit bands.
 
 ## What you give up
 
 SPACE, DUB ECHO and SWEEP no longer play their own COLOR FX while the module is on. NOISE, CRUSH and FILTER keep theirs. Turn the module off in the RX3 TOOLKIT menu (hold **MENU (UTILITY)**, scroll to the end) to get them back after you plug the drive in again.
 
-The band split is the RX3's own isolator crossover, about 280 Hz and 4.6 kHz. Pioneer does not publish the split its DJM mixers use, so expect it to feel close to a DJM, not identical.
+The bands split at about 280 Hz and 3.1 kHz. That split, and how each effect handles a dark band, come from Pioneer's XDJ-AZ, read from its firmware. Pioneer does not publish what its DJM mixers do. They probably work the same way, but that has not been checked.

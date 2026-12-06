@@ -13,15 +13,22 @@ three top COLOR FX buttons:
 - Lit: the band goes through BEAT FX. Dark: the band stays dry, around the effect.
 - Each button toggles on its own; any combination works. All three are lit at start-up.
 - All three lit is the stock BEAT FX, sample for sample.
-- Roll and Slip Roll record only the lit bands, so they replay only those.
+- Most effects receive only the lit bands: a band turned dark leaves the effect,
+  and its tail rings on.
+- HELIX and ROLL receive everything and their output is split instead: a band
+  turned dark is cut, tail included, and ROLL records all bands. SLIP ROLL
+  records only the lit bands.
 - SPACE, DUB ECHO and SWEEP no longer select their own COLOR FX. NOISE, CRUSH
   and FILTER keep theirs.
 
-The bands are the player's own isolator crossover, read from rbp 1.19: about
-284 Hz and 4649 Hz, fourth order (24 dB/octave), the three bands summing flat
-within 0.04 dB. Pioneer does not publish the split its DJM mixers use for FX
-FREQUENCY; this is Pioneer's split on this platform, not a measurement of a DJM.
-Band changes ramp over 3.3 ms, the isolator's own smoothing time.
+The crossover and the per-effect choice are Pioneer's own, read from the
+XDJ-AZ 1.30 mixer DSP: Butterworth pairs at 284 Hz and 3150 Hz, each run twice
+(fourth order, 24 dB/octave), HIGH split first and its low side split into LOW
+and MID. The 284 Hz pair is also, to the bit, the RX3's isolator. On the AZ,
+HELIX, ROLL, TRIPLET ROLL and MOBIUS split the effect output and every other
+effect its input; the RX3 has HELIX and ROLL. SLIP ROLL, PITCH and VINYL BRAKE
+have no XDJ-AZ counterpart and keep the input split. Pioneer does not publish
+what its DJM mixers do. Band changes ramp over 3.0 ms, as on the AZ.
 
 While a band is dark, the dry part passes through the crossover even when
 BEAT FX is off: flat in level, with the crossover's phase.
