@@ -344,7 +344,7 @@ def verify():  # noqa: C901
         check('Fetch receives explicit true',next(c for c in api._calls if c['operation']=='mod_key_fetch')['args']==(True,))
         action('await rx3.tick("logo");await startBuild();')
         build=next(c for c in api._calls if c['operation']=='mod_build')
-        check('Build keeps all nine positional arguments',len(build['args'])==9 and build['args'][3]==DRIVE and set(build['args'][4])=={'path','canvas','mode','zoom','offsetX','offsetY','invertLight'})
+        check('Build keeps all ten positional arguments',len(build['args'])==10 and build['args'][3]==DRIVE and set(build['args'][4])=={'path','canvas','mode','zoom','offsetX','offsetY','invertLight'})
         wait('poll===null')
         # Bank switches retain local edits; only explicit export writes USB.
         js('show("samples");document.getElementById("sample-name").value="Edited sample";document.getElementById("sample-name").dispatchEvent(new Event("input"));document.getElementById("bank-new").click();')
