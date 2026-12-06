@@ -7,11 +7,11 @@
     "app.css": "d5ba52928ca8b31793baf821ffb00089f514b310c7438c12431023c1ba639edc",
     "stems.js": "2c57542eadbecfbe2c4901b75a5f0321e9daaa69b6d7b7702d7e651df54e64a1",
     "components.js": "66938a41ce7a171f3e9fe00450bb00ada38ca0f5e6b2b4a5bfab8a047d4895e5",
-    "rx3-mock.js": "041c517cc16f8f85de57ebc744bea7795158f0942a75cba894a64f6bd55576b7",
-    "samples.js": "3c3d7adba6d3e814c074923dbcad163a2015384e3f013c466f0e957d0d79ba04",
+    "rx3-mock.js": "7c87d4296eedd3c200acf25db2f3469453dcbba0157595d22b9462aeb43c7ca7",
+    "samples.js": "85054dad561794ab57dbe1417363bc273aafe0ca4c8dd40411569c030903713b",
     "logo.js": "dfd6e5c5b7627073500514c5ef7a489da0a301bd9e540a7b250891e3e5c9c1b8",
     "i18n.js": "e63ae6c8be937feb6b324653a24f793343524520a1c5302865c635448a30aefc",
-    "app.js": "5961b051eeff0e752a1da184d202cbd603cc7f7caf742cb6777ac641a8130bf5"
+    "app.js": "07fd36e3471b5662a95aaa5a05ebb7d0d448884a6755106d94caa4a427642173"
   },
   "fixture": true,
   "renderer": "pywebview native",
@@ -3252,7 +3252,7 @@
       "passed": true
     },
     {
-      "name": "Build keeps all nine positional arguments",
+      "name": "Build keeps all ten positional arguments",
       "passed": true
     },
     {
@@ -4078,15 +4078,15 @@
       ]
     },
     {
-      "operation": "drive_report",
-      "args": [
-        "/UI-fixture/USB - Bibliotheque de demonstration - Destination avec un nom long"
-      ]
-    },
-    {
       "operation": "stems_preview_close",
       "args": [
         "fixture"
+      ]
+    },
+    {
+      "operation": "drive_report",
+      "args": [
+        "/UI-fixture/USB - Bibliotheque de demonstration - Destination avec un nom long"
       ]
     },
     {
@@ -5293,7 +5293,8 @@
         1,
         "harmonic",
         0,
-        13
+        13,
+        "bottom"
       ]
     },
     {
@@ -5825,7 +5826,7 @@
               }
             },
             {
-              "id": "1794085923312-0.5012137928554199",
+              "id": "1796585424707-0.8457724270378253",
               "value": {
                 "name": "Bank-1",
                 "volume": 50,
@@ -5953,7 +5954,7 @@
           "active": "bank-0",
           "savedActive": "bank-0",
           "deleted": [],
-          "selected": "1794085923312-0.5012137928554199"
+          "selected": "1796585424707-0.8457724270378253"
         }
       ]
     },
@@ -6210,7 +6211,7 @@
               }
             },
             {
-              "id": "1794085923312-0.5012137928554199",
+              "id": "1796585424707-0.8457724270378253",
               "value": {
                 "name": "Bank-1",
                 "volume": 50,
@@ -6595,7 +6596,7 @@
               }
             },
             {
-              "id": "1794085923312-0.5012137928554199",
+              "id": "1796585424707-0.8457724270378253",
               "value": {
                 "name": "Bank-1",
                 "volume": 50,
