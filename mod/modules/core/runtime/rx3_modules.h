@@ -15,5 +15,7 @@ void rx3_modules_tick(void);
 int rx3_modules_uses_audio(void);
 struct rx3_settings_service;
 void rx3_modules_bind_settings(const struct rx3_settings_service *);
+struct rx3_utility_service;
+void rx3_modules_bind_utility(const struct rx3_utility_service *);
 void rx3_modules_bind_writer(int (*)(unsigned long, const void *, const void *, unsigned int));
 #endif
