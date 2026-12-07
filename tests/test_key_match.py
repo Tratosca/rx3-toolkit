@@ -80,7 +80,6 @@ int main(void) {
             core.write_bytes(b'x')
             prefix = f'CORE_OBJECT="{core}"\nUSB="{temp}"\n' + settings_reader() + '''module_begin(){ :; }
 register_prepare_hook(){ :; }
-module_disabled_by_switch(){ return 1; }
 module_export(){ printf '%s=%s\\n' "$1" "$2"; }
 '''
             cases = [(None, 0), *[(str(n), n & 14) for n in range(16)],
@@ -130,7 +129,6 @@ static void expect_colour(unsigned id,unsigned source,uint16_t rgb){
     assert(variants_seen[id-0x1700].source==source && variants_seen[id-0x1700].to==rgb);
 }
 int main(void){
-    unsetenv("RX3_KEY_MATCH");assert(!configured());setenv("RX3_KEY_MATCH","1",1);assert(configured());
     setenv("RX3_KEY_MATCH_RULES","15",1);assert(start(&api));assert(rules==14 && registered==15);
     unsigned categories[]={KEY_YELLOW,KEY_ORANGE,KEY_RED};
     unsigned candidates[]={19,5,23}; /* from 8A: 10A, 3A, 12A */

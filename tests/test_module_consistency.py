@@ -118,30 +118,6 @@ if __name__ == "__main__":
     unittest.main()
 
 
-class OptOutTests(unittest.TestCase):
-    """Every module must step aside without stopping the session.
-
-    `autoexec.sh` aborts the whole run when any prepare hook returns non-zero,
-    and writes no guarded word at all. A kill switch is meant to remove one
-    module; returning failure from it removes all of them.
-    """
-
-    def test_no_module_fails_the_session_to_opt_out(self):
-        offenders = []
-        for patch in discover_patches():
-            module = patch.directory / "module.sh"
-            if not module.is_file():
-                continue
-            for number, line in enumerate(module.read_text().splitlines(), start=1):
-                stripped = line.strip()
-                if stripped.startswith("module_disabled_by_switch") and \
-                        not stripped.endswith("return 0"):
-                    offenders.append(f"{patch.patch_id}:{number}")
-        self.assertEqual(offenders, [], "a kill switch must opt out with return 0")
-
-
-
-
 class LogoFramingTests(unittest.TestCase):
     """The framing arithmetic exists twice, in Python and in JavaScript.
 
@@ -265,7 +241,6 @@ class DisplayModeTests(unittest.TestCase):
             script = (
                 "module_begin() { :; }\n"
                 "say() { :; }\n"
-                "module_disabled_by_switch() { return 1; }\n"
                 "module_export() { [ \"$1\" = RX3_THEME ] && printf '%s\\n' \"$2\"; }\n"
                 "register_prepare_hook() { :; }\n"
                 "register_after_launch_hook() { :; }\n"

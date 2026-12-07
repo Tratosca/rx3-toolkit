@@ -530,8 +530,6 @@ static void remove_owner(const void *owner){assert(owner);removed++;}
 static const struct rx3_browse_service browse={.column=add,.unregister_owner=remove_owner};
 static const struct rx3_services api={.browse=&browse};
 int main(void){
-    unsetenv("RX3_BROWSE_COLUMNS");assert(!rx3_browse_columns_module.configured());
-    setenv("RX3_BROWSE_COLUMNS","1",1);assert(rx3_browse_columns_module.configured());
     const char *choices[]={"13","15","7","11","10","14","15junk"};unsigned fields[]={13,15,7,11,10,13,13};
     for(unsigned i=0;i<7;i++) {
         setenv("RX3_BROWSE_FIELD",choices[i],1);expected=fields[i];
@@ -549,7 +547,6 @@ int main(void){
             core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
             prefix=f'CORE_OBJECT="{core}"\nUSB="{temp}"\n'+settings_reader()+'''module_begin(){ :; }
 register_prepare_hook(){ :; }
-module_disabled_by_switch(){ return 1; }
 module_export(){ printf '%s=%s\\n' "$1" "$2"; }
 '''
             for raw,expected in ((None,13),('15\n',15),('7\n',7),('11\n',11),('10\n',10),('14\n',13),('$(touch injected)\n',13)):

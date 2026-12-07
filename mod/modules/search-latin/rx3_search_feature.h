@@ -5,7 +5,6 @@
 #ifndef RX3_SEARCH_FEATURE_H
 #define RX3_SEARCH_FEATURE_H
 
-static int search_latin_enabled;
 static unsigned int search_callbacks;
 
 /* Fold the query the player is about to search with.
@@ -38,20 +37,8 @@ done:
     __atomic_sub_fetch(&search_callbacks, 1u, __ATOMIC_SEQ_CST);
 }
 
-static int search_latin_feature_configured(void)
-{
-    /* Only the setting. configure_features() calls this to decide whether
-       install() runs at all, so asking here whether the hook is installed
-       would answer no for ever. */
-    const char *setting = getenv("RX3_SEARCH_LATIN");
-    search_latin_enabled = setting && setting[0] == '1';
-    return search_latin_enabled;
-}
-
 static int search_latin_feature_install(void)
 {
-    if (!search_latin_enabled)
-        return 0;
     original_search_shape = (search_shape_fn)framework->install_hook(
         &search_shape_hook, SEARCH_SHAPE, search_shape_guard, hooked_search_shape, (void **)&original_search_shape);
     if (!original_search_shape)

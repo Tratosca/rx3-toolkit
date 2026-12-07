@@ -178,12 +178,6 @@ static int music_load(void *reception, unsigned int deck, void *info)
     return result;
 }
 
-static int configured(void)
-{
-    const char *value = getenv("RX3_TOUCH_CUE");
-    return value && value[0] == '1';
-}
-
 static int guarded(unsigned long address, const uint8_t guard[8])
 {
     return !memcmp((const void *)address, guard, 8);
@@ -237,5 +231,5 @@ static void stop(void)
 
 const struct rx3_module rx3_touch_cue_module = {
     .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
-    .name = "touch-cue", .configured = configured, .start = start, .stop = stop
+    .name = "touch-cue", .start = start, .stop = stop
 };

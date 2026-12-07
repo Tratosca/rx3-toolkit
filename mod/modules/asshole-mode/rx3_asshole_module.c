@@ -195,11 +195,6 @@ static int register_artwork(void)
     }
     return 1;
 }
-static int configured(void)
-{
-    const char *value=getenv("RX3_ASSHOLE_MODE");
-    return value && value[0]=='1' && !value[1];
-}
 static int start(const struct rx3_services *services)
 {
     screen=services->screen;images=services->images;
@@ -222,6 +217,6 @@ static void stop(void)
     screen=0;images=0;
 }
 const struct rx3_module rx3_asshole_module={
-    RX3_MODULE_API_VERSION,sizeof(struct rx3_module),owner,configured,start,stop,
+    RX3_MODULE_API_VERSION,sizeof(struct rx3_module),owner,0,start,stop,
     0,0,0,0,0,0
 };

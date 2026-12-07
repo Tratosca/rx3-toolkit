@@ -16,7 +16,7 @@
 #include "rx3_memory_api.h"
 #include "rx3_loader_api.h"
 #include "rx3_settings_api.h"
-#define RX3_MODULE_API_VERSION 25u
+#define RX3_MODULE_API_VERSION 26u
 /* Static composition contract, not a promise of a stable dynamic ABI.
  * All descriptors have process lifetime. Startup is serial and explicit.
  * A failed start is followed by stop, including partial installation.
@@ -73,6 +73,9 @@ struct rx3_services {
     const struct rx3_text_service *text;
     /* Options a DJ changes in Utility; null when the core has none. */
     const struct rx3_settings_service *settings;
+    /* Whether the module with this id is on in this session: in the image and
+       not switched off. The core starts a descriptor only when its name is. */
+    int (*module_active)(const char *id);
 };
 struct rx3_module {
     unsigned int version;

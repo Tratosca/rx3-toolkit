@@ -379,12 +379,6 @@ static void *now_playing_worker(void *unused)
 
 /* Lifecycle -------------------------------------------------------------------- */
 
-static int now_playing_feature_configured(void)
-{
-    const char *setting = getenv("RX3_NOW_PLAYING");
-    return setting && setting[0] == '1';
-}
-
 static void now_playing_feature_remove(void)
 {
     __atomic_store_n(&now_playing_running, 0, __ATOMIC_SEQ_CST);

@@ -99,6 +99,8 @@ class ModuleBoundaryTests(unittest.TestCase):
         names = set()
         for patch in discover_patches():
             packaged = {item.target for item in patch.files}
+            if 'module.sh' not in packaged:
+                continue
             script = (patch.directory/'module.sh').read_text()
             for owner, name in re.findall(r'^\s*stage_panel_asset (\S+) (\S+) \|\|', script, re.M):
                 self.assertEqual(owner, patch.patch_id)

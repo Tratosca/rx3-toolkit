@@ -5,7 +5,7 @@
 
 ### 🆕 New
 
-- **TOUCH CUE** (off by default): hear what comes later in the playing track (the next drop, the break, the outro) without touching what the room hears. TOUCH CUE turns the overall waveform of a playing deck into a preview. Touch a point: the deck keeps playing for the room, and that point plays in your headphones. Slide your finger to move through the track, lift it to stop. It answers only while NEEDLE LOCK is on in MENU (UTILITY), so a touch never moves the track by mistake ([guide](docs/guides/en/touch-cue.md)).
+- **TOUCH CUE** (off by default): hear what comes later in the playing track (the next drop, the break, the outro) without touching what the room hears. TOUCH CUE turns the overall waveform of a playing deck into a preview. Touch a point: the deck keeps playing for the room, and that point plays in your headphones. Slide your finger to move through the track, lift it to stop. It answers only while NEEDLE LOCK is on in MENU (UTILITY), so a touch never moves the track by mistake. Turn it off in UTILITY like the other features ([guide](docs/guides/en/touch-cue.md)).
 - **Stems**: you can now echo a stem out from the pads (thanks to LycheeAPPF, #52). A new STEM PADS option, in the Toolkit and in UTILITY, offers CUT 1-3 + ECHO 5-7. It moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads. The pads tutorial in the Toolkit follows the mode you choose.
 - User guides explain Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the Toolkit and the deck. The README is in French too.
 
@@ -26,6 +26,7 @@
 - Key shift and Stems each ship only their own half of the two-row KEY / STEMS tab, and the performance core puts the strip together. The tabs should look the same.
 - The core no longer knows which module draws which tab. Each panel names its own tab artwork, and the core gives it an image ID (module API 25). The tabs should look the same.
 - `scripts/generate_sample_tabs.py` derives the light SAMPLES tabs from the dark ones, so it rebuilds the shipped files exactly.
+- Every feature of the performance core is switched on and off the same way, from UTILITY or `/tmp/rx3-<id>.off`. The orchestrator decides it before any preparation runs, so a missing core no longer stops the whole session, and the core starts only the modules left on (`RX3_RUNTIME_MODULE_SET`, module API 26). Each `module.sh` keeps only its own settings and messages, and TOUCH CUE ships none.
 
 ## 1.1.1
 

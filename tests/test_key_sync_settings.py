@@ -12,6 +12,7 @@ from app.services import keyshift
 from app.ui.bridge import Bridge
 from app.runtime import build
 from app.localization import LocalizedError
+from tests import test_framework
 from tests.test_module_api import settings_reader, write_settings
 
 class KeySyncSettingsTests(unittest.TestCase):
@@ -45,24 +46,18 @@ class KeySyncSettingsTests(unittest.TestCase):
                              'version = 1\nkey-sync.range = 3\nkey-sync.mode = harmonic\nkey-match.rules = 0\n')
 
     def test_manual_shift_enables_sync_only_for_selected_dependencies(self):
-        script=pathlib.Path('mod/modules/keyshift/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
-            for loaded, disabled, expected in [('core keyshift', '', '0'),
-                    ('core key-match keyshift key-sync', '', '1'),
-                    ('core key-match keyshift key-sync', 'key-sync', '0'),
-                    ('core key-match keyshift key-sync', 'key-match', '0')]:
-                prefix=f'CORE_OBJECT="{core}"\nLOADED_MODULES="{loaded}"\nDISABLED="{disabled}"\n' + r'''
-module_begin(){ :; }
-stage_panel_asset(){ :; }
-register_prepare_hook(){ :; }
-register_after_launch_hook(){ :; }
-module_disabled_by_switch(){ [ "$1" = "$DISABLED" ]; }
-say(){ :; }
-module_export(){ printf '%s=%s\n' "$1" "$2"; }
-'''
-                result=subprocess.run(['sh'],input=prefix+script+'\nkeyshift_prepare\n',text=True,capture_output=True,check=True)
-                self.assertIn('RX3_KEY_SYNC='+expected+'\n',result.stdout)
+        test_framework.FrameworkTests.run_units(self, r'''
+#include "keyshift/rx3_keyshift_module.c"
+static const char *off;
+static int on(const char *id){return strcmp(id,"keyshift") && (!off || strcmp(id,off));}
+int main(void) {
+    struct rx3_services services={.module_active=on};
+    assert(keyshift_sync_on(&services));
+    off="key-sync";assert(!keyshift_sync_on(&services));
+    off="key-match";assert(!keyshift_sync_on(&services));
+    return 0;
+}
+''', [], flags=('-Wno-unused-function',))
 
     def test_module_exports_setting_and_defaults_without_executing_data(self):
         import subprocess
@@ -73,7 +68,6 @@ module_export(){ printf '%s=%s\n' "$1" "$2"; }
 stage_panel_asset(){ :; }
 register_prepare_hook(){ :; }
 register_after_launch_hook(){ :; }
-module_disabled_by_switch(){ return 1; }
 say(){ :; }
 module_export(){ printf '%s=%s\\n' "$1" "$2"; }
 '''

@@ -14,6 +14,8 @@ TOUCH CUE turns the overall waveform of a playing deck into a preview. Touch a p
 3. While the deck plays, touch its overall waveform, the one that shows the whole track. The touched point plays in your headphones.
 4. Slide your finger to move through the track. Lift it to stop the preview.
 
+To turn TOUCH CUE off without the computer, set it to OFF in the RX3 TOOLKIT menu (hold **MENU (UTILITY)**, scroll to the end). It goes off after you plug the drive in again.
+
 Two uses:
 
 - **Plan your way out**: on the deck on air, find where the outro or the next break starts, then time your mix on it.
