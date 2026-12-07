@@ -4,8 +4,7 @@
  * pixel arena. The core owns the tables, the fill adapter and SHIFT itself. */
 #include "../core/api/rx3_module_api.h"
 static const struct rx3_services *framework;
-#define install_hook framework->install_hook
-#define uninstall_hook framework->uninstall_hook
+#define install_hook framework->hook
 #define log_line framework->log_line
 #define log_number framework->log_number
 
@@ -56,7 +55,7 @@ static int theme_configured(void)
 static int theme_start(const struct rx3_services *services)
 {
     framework = services;
-    if (!services->images || !services->images->claim_variants || !services->input ||
+    if (!services->images || !services->images->use_variants || !services->input ||
         !services->panels || !services->memory || !services->text)
         return 0;
     const char *theme = getenv("RX3_THEME");

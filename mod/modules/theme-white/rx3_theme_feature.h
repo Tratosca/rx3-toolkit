@@ -10,10 +10,8 @@
 static int theme_enabled;
 static struct installed_hook theme_render_pass_hook;
 static void (*original_theme_render_pass)(void *manager);
-static int theme_render_pass_installed;
 static struct installed_hook theme_browse_rect_hook;
 static void (*original_theme_browse_rect)(void *render, void *rect);
-static int theme_browse_rect_installed;
 static unsigned char theme_browse_row_blue[12];
 static unsigned char theme_browse_right_row_blue[12];
 static unsigned int theme_browse_track_active;
@@ -27,7 +25,9 @@ static unsigned int theme_utility_name_refresh_pending;
 static const uint8_t theme_browse_rect_guard[8] = {
     0xb0, 0x31, 0xd1, 0xe1, 0xf0, 0x4f, 0x2d, 0xe9
 };
-static int theme_key_registered;
+/* The mode this module last selected: the core selects dark again when it
+   releases the variants, but not the waveform pane. */
+static int theme_light_shown;
 
 /* Converted pixels live in one arena the module allocates once and keeps for
  * the life of the process: published records keep pointing into it.
@@ -365,6 +365,7 @@ static void theme_run_pending_toggle(void)
         theme_light_armed = 0;
         int light = !theme_light_active();
         framework->images->select_variant(light);
+        theme_light_shown = light;
         framework->text->invalidate();
         theme_forget_counter_cautions();
         /* The main screen's ground is painted when the screen is entered and
@@ -647,22 +648,19 @@ static int theme_feature_install(void)
         hooked_theme_render_pass, (void **)&original_theme_render_pass);
     if (!original_theme_render_pass)
         return 0;
-    theme_render_pass_installed = 1;
     original_theme_browse_rect = (void (*)(void *, void *))install_hook(
         &theme_browse_rect_hook, 0x001d2decu, theme_browse_rect_guard,
         (void *)theme_browse_rect, (void **)&original_theme_browse_rect);
     if (!original_theme_browse_rect)
         return 0;
-    theme_browse_rect_installed = 1;
-    if (!framework->images->claim_variants(&theme_enabled, &theme_policy))
+    if (!framework->images->use_variants(&theme_policy))
         return 0;
-    if (!framework->text || !framework->text->claim(&theme_enabled, &theme_text_policy))
+    if (!framework->text || !framework->text->use_policy(&theme_text_policy))
         return 0;
     /* The fill substitution is the theme; the key only turns it on. So a key
        that cannot be watched leaves a working feature with no switch, which is
        worth saying and is not worth refusing the feature over. */
-    theme_key_registered = framework->input->register_key(&theme_enabled, 20u, theme_key);
-    if (!theme_key_registered)
+    if (!framework->input->on_key(20u, theme_key))
         log_line("light theme: no live switch, SHIFT+SHORTCUT will not toggle it");
     utility_install_theme_row();
     framework->images->select_variant(0);
@@ -670,26 +668,19 @@ static int theme_feature_install(void)
     return 1;
 }
 
+/* The core has taken out the hooks, the image variants, the text policy, the
+   key and the Utility row before this runs, and the worker has stopped. */
 static void theme_feature_remove(void)
 {
-    if (theme_browse_rect_installed && uninstall_hook(&theme_browse_rect_hook)) {
-        theme_browse_rect_installed = 0;
-        original_theme_browse_rect = 0;
-    }
-    if (theme_render_pass_installed && uninstall_hook(&theme_render_pass_hook)) {
-        theme_render_pass_installed = 0;
-        original_theme_render_pass = 0;
-    }
-    utility_remove_theme_row();
+    original_theme_browse_rect = 0;
+    original_theme_render_pass = 0;
     theme_refresh_pending = 0;
     theme_home_repaint_pending = 0;
-    int was_light = theme_light_active();
-    framework->images->release_variants(&theme_enabled);
-    if (framework->text) framework->text->release(&theme_enabled);
-    if (was_light)
+    if (theme_light_shown) {
+        framework->images->select_variant(0);
         theme_waveform_apply(0);
-    framework->input->unregister_owner(&theme_enabled);
-    theme_key_registered = 0;
+        theme_light_shown = 0;
+    }
     theme_toggle_pending = 0;
     theme_arena_wait_deadline_us = 0;
 }
