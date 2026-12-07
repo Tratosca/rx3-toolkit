@@ -158,7 +158,7 @@ def settings_text(bank: Bank) -> str:
     return "\n".join(lines) + "\n"
 
 
-def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
+def read_settings(directory: pathlib.Path) -> Bank | None:
     """One bank read back, or None when the deck would refuse the file.
 
     This follows the deck's own parser rather than being lenient: an interface
@@ -166,15 +166,8 @@ def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
     is worse than one that says the file is unreadable.
     """
     directory = pathlib.Path(directory)
-    try:
-        raw = (directory / CONFIG_NAME).read_bytes()
-    except OSError:
-        return None
-    if not raw or len(raw) > CONFIG_MAX_BYTES:
-        return None
-    try:
-        text = raw.decode("ascii")
-    except UnicodeDecodeError:
+    text = _config_text(directory)
+    if text is None:
         return None
 
     volume, silence = VOLUME_DEFAULT, False
@@ -191,15 +184,8 @@ def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
         if "=" not in line:
             return None
         key, value = line.split("=", 1)
-        # Only a key the deck knows is refused twice. It passes over a repeated
-        # unknown key the way it passes over the first one.
-        known = key in ("version", "volume_default", "shift.silence") or bool(
-            re.fullmatch(r"pad[1-8]\.(?:color|mode|gain)", key)
-        )
-        if known:
-            if key in seen:
-                return None
-            seen.add(key)
+        if _repeated(key, seen):
+            return None
         if key == "version":
             if value != "1":
                 return None
@@ -212,22 +198,9 @@ def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
             if value not in ("0", "1"):
                 return None
             silence = value == "1"
-        elif re.fullmatch(r"pad[1-8]\.color", key):
-            if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+        elif re.fullmatch(r"pad[1-8]\.(?:color|mode|gain|name)", key):
+            if not _pad_setting(key, value, colours, modes, gains, names):
                 return None
-            colours[int(key[3]) - 1] = int(value[1:], 16)
-        elif re.fullmatch(r"pad[1-8]\.mode", key):
-            # Derived from MODES rather than written out again: the deck reads
-            # one digit and this is the other side of that contract.
-            if value not in tuple(str(mode) for mode in MODES):
-                return None
-            modes[int(key[3]) - 1] = int(value)
-        elif re.fullmatch(r"pad[1-8]\.gain", key):
-            if not value.isdigit() or len(value) > 3 or int(value) > GAIN_MAX:
-                return None
-            gains[int(key[3]) - 1] = int(value)
-        elif re.fullmatch(r"pad[1-8]\.name", key):
-            names[int(key[3]) - 1] = value
     if not version:
         return None
     pads = tuple(
@@ -242,6 +215,59 @@ def read_settings(directory: pathlib.Path) -> Bank | None:  # noqa: C901
         for index in range(PAD_COUNT)
     )
     return Bank(directory.name, pads, volume=volume, shift_silence=silence)
+
+
+def _repeated(key: str, seen: set[str]) -> bool:
+    """True for the second line of a key the deck knows.
+
+    Only a key the deck knows is refused twice. It passes over a repeated
+    unknown key the way it passes over the first one.
+    """
+    known = key in ("version", "volume_default", "shift.silence") or bool(
+        re.fullmatch(r"pad[1-8]\.(?:color|mode|gain)", key)
+    )
+    if not known:
+        return False
+    if key in seen:
+        return True
+    seen.add(key)
+    return False
+
+
+def _config_text(directory: pathlib.Path) -> str | None:
+    """The settings file as text, or None where the deck would not read it."""
+    try:
+        raw = (directory / CONFIG_NAME).read_bytes()
+    except OSError:
+        return None
+    if not raw or len(raw) > CONFIG_MAX_BYTES:
+        return None
+    try:
+        return raw.decode("ascii")
+    except UnicodeDecodeError:
+        return None
+
+
+def _pad_setting(key, value, colours, modes, gains, names) -> bool:
+    """One `padN.*` line applied to its pad, or False when the deck refuses it."""
+    pad, setting = int(key[3]) - 1, key[5:]
+    if setting == "color":
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            return False
+        colours[pad] = int(value[1:], 16)
+    elif setting == "mode":
+        # Derived from MODES rather than written out again: the deck reads
+        # one digit and this is the other side of that contract.
+        if value not in tuple(str(mode) for mode in MODES):
+            return False
+        modes[pad] = int(value)
+    elif setting == "gain":
+        if not value.isdigit() or len(value) > 3 or int(value) > GAIN_MAX:
+            return False
+        gains[pad] = int(value)
+    else:
+        names[pad] = value
+    return True
 
 
 def _clamp_volume(volume: int) -> int:
