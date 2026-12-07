@@ -613,15 +613,12 @@ run_hooks "$PREPARE_HOOKS" || exit 14
                 result = run_shell(
                     'module=' + module + '\n' + r'''
 CORE_OBJECT=$1
-module_disabled_by_switch() { return 1; }
 . "${1%/lib/module-api.sh}/modules/$module/module.sh"
 already_running=0
 rbp_environment_value() {
     [ "$already_running" = 1 ] || return 0
     case "$1" in
-        RX3_KEY_MATCH) printf '%s' "$RX3_KEY_MATCH" ;;
         RX3_KEY_MATCH_RULES) printf '%s' "$RX3_KEY_MATCH_RULES" ;;
-        RX3_BROWSE_COLUMNS) printf '%s' "$RX3_BROWSE_COLUMNS" ;;
         RX3_BROWSE_FIELD) printf '%s' "$RX3_BROWSE_FIELD" ;;
     esac
 }
@@ -631,8 +628,6 @@ already_running=1
 NEED_RBP_RESTART=0
 run_hooks "$PREPARE_HOOKS" || exit 12
 [ "$NEED_RBP_RESTART" = 0 ] || exit 13
-CORE_OBJECT=/nonexistent/rx3-missing-core.so
-run_hooks "$PREPARE_HOOKS" && exit 14
 exit 0
 '''
                 )
@@ -640,21 +635,45 @@ exit 0
 
     def test_stepping_aside_does_not_stop_the_session(self):
         # A prepare hook that returns non-zero stops the whole run and no
-        # guarded word is written. So a module with nothing to do, or one the
-        # operator has switched off, must return success: otherwise a switch
-        # meant to take out one module takes out every one of them. This
-        # shipped wrong once and cost a session on hardware.
-        result = run_shell(
-            r"""
-module_begin feature-a feature_a || exit 10
+        # guarded word is written. A core module switched off, or left without
+        # its core, must therefore never reach its hooks: a switch meant to
+        # take out one module once took out every one of them on hardware.
+        with tempfile.TemporaryDirectory() as directory:
+            core = Path(directory) / "core.so"
+            core.write_bytes(b"x")
+            (Path(directory) / "modules").mkdir()
+            (Path(directory) / "modules/utility").write_text(
+                "feature-a|FEATURE A|1\nfeature-b|FEATURE B|1\nplain|PLAIN|0\n", encoding="ascii")
+            result = run_shell(
+                f'RX3_ISO_ROOT={shlex.quote(directory)}\n'
+                f'CORE_OBJECT={shlex.quote(str(core))}\n'
+                r"""
+USB=/nonexistent
+for id in feature-a feature-b plain; do
+    module_begin $id $(printf %s $id | tr - _) || exit 10
+done
 switch=$(module_switch_path feature-a)
-trap 'rm -f "$switch"' EXIT
-: > "$switch"
-feature_a_prepare() { module_disabled_by_switch feature-a && return 0; exit 11; }
+plain_switch=$(module_switch_path plain)
+trap 'rm -f "$switch" "$plain_switch"' EXIT
+: > "$switch"; : > "$plain_switch"
+CURRENT_MODULE=feature-a CURRENT_NAMESPACE=feature_a
+feature_a_prepare() { exit 11; }
 register_prepare_hook feature_a_prepare || exit 12
+CURRENT_MODULE=plain CURRENT_NAMESPACE=plain
+plain_ran=0
+plain_prepare() { plain_ran=1; }
+register_prepare_hook plain_prepare || exit 12
+activate_modules
 run_hooks "$PREPARE_HOOKS" || exit 13
+[ "$plain_ran" = 1 ] || exit 14
+[ "$DISABLED_MODULES" = " feature-a" ] || exit 15
+CORE_OBJECT=/nonexistent/rx3-missing-core.so
+DISABLED_MODULES=
+activate_modules
+[ "$DISABLED_MODULES" = " feature-a feature-b" ] || exit 16
+run_hooks "$PREPARE_HOOKS" || exit 17
 """
-        )
+            )
         self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_a_hook_that_really_failed_still_stops_the_session(self):

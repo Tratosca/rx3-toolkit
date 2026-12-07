@@ -18,7 +18,8 @@ static int start(const struct rx3_services *services)
 }
 const struct rx3_module rx3_stemwave_module = {
     .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
-    .name = "stemwave", .configured = stemwave_feature_configured,
+    /* Stemwave belongs to the stems module: it starts while stems is on. */
+    .name = "stems", .configured = stemwave_feature_configured,
     .start = start, .stop = stemwave_feature_remove,
     .track_did_load = stemwave_feature_track_did_load, 0, 0, 0
 };

@@ -16,5 +16,5 @@ There is no added hardware-button shortcut.
 
 > Please don't, ever, become a DJ who deliberately guard the tracks they play like state secrets. Every mod of that project your DJ equipment is running exists because people gave away their work for free. Gatekeeping your tracklist with it would be a rather bold touch of irony.
 
-The module is optional and disabled by default. Its runtime switch is
-`RX3_ASSHOLE_MODE=1`; the shared core owns native rendering and touch handling.
+The module is optional and disabled by default. The shared core owns native
+rendering and touch handling.

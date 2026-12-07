@@ -157,12 +157,6 @@ static void light(unsigned int deck, unsigned int control, struct rx3_light *sta
                                                                                 : RX3_LIGHT_OFF;
 }
 
-static int configured(void)
-{
-    const char *value = getenv("RX3_BEATFX_EQ");
-    return value && value[0] == '1' && !value[1];
-}
-
 static void stop(void)
 {
     if (audio) audio->release_beat_fx(owner);
@@ -185,6 +179,6 @@ static int start(const struct rx3_services *services)
 }
 
 const struct rx3_module rx3_beatfx_eq_module = {
-    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), owner, configured, start, stop,
+    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), owner, 0, start, stop,
     0, 0, 0, 0, 0, 0
 };

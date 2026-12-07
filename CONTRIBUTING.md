@@ -107,7 +107,7 @@ make new-module ID=browse-lock CATEGORY=screen NAME="Browse lock"
 make new-module ID=browse-lock CATEGORY=screen NAME="Browse lock" CORE=1
 ```
 
-`CORE=1` is the first row above. It also writes a separate C module using the public framework API and the `module.sh` that declines when the core is not selected. The other two rows take the plain form.
+`CORE=1` is the first row above. It writes a separate C module using the public framework API, and no `module.sh`: the orchestrator switches a core module on and off from UTILITY, and the core starts it only while it is on. Add a `module.sh` only for settings or files to prepare. The other two rows take the plain form.
 
 It prints what to fill in and how to register the descriptor. New modules use the shared framework contract, never private core state. It refuses to touch a module that already exists, so if you picked the wrong shape before filling anything in, delete the directory and run it again.
 
@@ -115,7 +115,7 @@ Nothing else needs editing. The application, the CLI and the release packager al
 
 The generated files already follow the rules below. They are written down for when you change them.
 
-- A module lives in `mod/modules/<id>/`, where `<id>` is the `id` its `manifest.json` declares. The build derives the rest from that directory: the deck directory is the id, the shell namespace is the id with underscores, the packaged files are `module.sh` and `assets/*`, and the frozen app carries every `.c` and `.h`. A manifest names `files` only when that is not enough, such as an executable script.
+- A module lives in `mod/modules/<id>/`, where `<id>` is the `id` its `manifest.json` declares. The build derives the rest from that directory: the deck directory is the id, the shell namespace is the id with underscores, the packaged files are `module.sh` (when there is one) and `assets/*`, and the frozen app carries every `.c` and `.h`. A manifest names `files` only when that is not enough, such as an executable script.
 - Every `module.sh` starts with `module_begin <id> <namespace>`, and every lifecycle function name starts with that namespace. Sourcing a module may register contracts only; device mutation belongs in a registered lifecycle hook.
 - Dependencies belong in `requires`, and a dependency must carry a lower `order`. Feature code must never probe for a sibling module to create an implicit dependency. The build rejects missing modules, cycles and conflicts, then writes the resolved order to `modules/index`.
 - The performance core owns executable hook installation. Optional features own their state and hook group, depend only on core services, and must remove only their own hooks on failure.

@@ -183,6 +183,8 @@ register_lifecycle_hook()
             return 1
             ;;
     esac
+    # Each entry is module:hook, so run_hooks can skip a module switched off.
+    _rx3_hook="$CURRENT_MODULE:$_rx3_hook"
     case "$_rx3_phase" in
         prepare) PREPARE_HOOKS="$PREPARE_HOOKS $_rx3_hook" ;;
         after)   AFTER_LAUNCH_HOOKS="$AFTER_LAUNCH_HOOKS $_rx3_hook" ;;
@@ -485,8 +487,8 @@ reconcile_module_set()
     # Utility lists each loaded module as NAME|ON, rows joined by ";". The
     # build wrote the names; only the state is decided here. A row
     # the DJ can change adds |KEY|LIVE|VALUE|WORD=TEXT,...: a module that
-    # honours module_disabled_by_switch gets an ON/OFF row (next insertion),
-    # and an active module's declared options follow it, indented.
+    # runs in the core gets an ON/OFF row (next insertion), and an active
+    # module's declared options follow it, indented.
     _rx3_rows=
     _rx3_utility="${RX3_ISO_ROOT:-/mnt/iso}/modules/utility"
     _rx3_index="${RX3_ISO_ROOT:-/mnt/iso}/modules/settings"
@@ -545,11 +547,11 @@ module_switch_path() { printf '/tmp/rx3-%s.off' "$1"; }
 # constrained to lower case, digits and dashes, so no module can name a switch
 # outside /tmp or diverge from the shape.
 #
-# The caller must step aside with `return 0`, never `return 1`. A prepare hook
-# that returns non-zero stops the session and no guarded word is written at
-# all, so a switch meant to take out one module would take out every one of
-# them. That is the opposite of what it is for, and it is not hypothetical: it
-# shipped that way once and cost a session on hardware.
+# activate_modules asks it for every module that runs in the core, before any
+# prepare hook. It used to be each module's own prepare hook, and one of them
+# answered with `return 1`: that stops the session and no guarded word is
+# written, so a switch meant to take out one module took out every one of them.
+# It shipped that way once and cost a session on hardware.
 # A module that loaded but has nothing to do on this drive (Samples without a
 # bank). Utility then lists it as OFF rather than ON.
 module_inactive()
@@ -578,6 +580,27 @@ module_disabled_by_switch()
     esac
     say "$1 disabled: $_rx3_why"
     return 0
+}
+
+# A module that runs in the core is switched here, the same way for every one,
+# before any prepare hook: the DJ's switch, or a core left out of the image,
+# turns it off, its hooks never run, and the core does not start it (the core
+# reads the same list in RX3_RUNTIME_MODULE_SET). The build marks these
+# modules with a 1 in the third field of modules/utility.
+activate_modules()
+{
+    _rx3_utility="${RX3_ISO_ROOT:-/mnt/iso}/modules/utility"
+    [ -r "$_rx3_utility" ] || return 0
+    while IFS='|' read -r _rx3_id _ _rx3_core; do
+        [ "$_rx3_core" = 1 ] || continue
+        case " $LOADED_MODULES " in *" $_rx3_id "*) ;; *) continue ;; esac
+        if [ ! -r "$CORE_OBJECT" ]; then
+            DISABLED_MODULES="$DISABLED_MODULES $_rx3_id"
+            say "$_rx3_id disabled: the performance core is not selected"
+        else
+            module_disabled_by_switch "$_rx3_id" || :
+        fi
+    done < "$_rx3_utility"
 }
 
 # One small loop per insertion, for as long as the drive stays in. It saves
@@ -795,6 +818,8 @@ run_hooks()
     _rx3_hooks=$1
     _rx3_hook_failed=0
     for _rx3_hook in $_rx3_hooks; do
+        case " $DISABLED_MODULES " in *" ${_rx3_hook%%:*} "*) continue ;; esac
+        _rx3_hook=${_rx3_hook#*:}
         RUNNING_HOOK=$_rx3_hook
         "$_rx3_hook" || {
             say "FAILED: lifecycle hook $_rx3_hook"

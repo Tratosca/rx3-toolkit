@@ -2,6 +2,7 @@
 #ifndef RX3_MODULES_H
 #define RX3_MODULES_H
 unsigned int rx3_modules_start(void);
+int rx3_module_active(const char *id);
 unsigned int rx3_modules_failures(void);
 void rx3_modules_stop(void);
 void rx3_modules_track_did_load(unsigned int, void *, const void *);

@@ -4,8 +4,6 @@
 module_begin key-sync key_sync
 key_sync_prepare()
 {
-    [ -r "$CORE_OBJECT" ] || return 1
-    module_disabled_by_switch key-sync && return 0
     KEY_SYNC_RANGE=$(module_setting key-sync.range 1)
     case "$KEY_SYNC_RANGE" in
         [1-9]|10|11|12) ;;

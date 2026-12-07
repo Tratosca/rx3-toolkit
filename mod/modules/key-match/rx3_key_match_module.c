@@ -60,10 +60,6 @@ static unsigned category(unsigned reference,unsigned key,unsigned native)
     }
 }
 static const struct rx3_browse_marker markers={category};
-static int configured(void)
-{
-    const char *value=getenv("RX3_KEY_MATCH");return value && value[0]=='1';
-}
 static int start(const struct rx3_services *services)
 {
     framework=services;
@@ -106,5 +102,5 @@ static void tick(void)
 }
 const struct rx3_module rx3_key_match_module={
     .version=RX3_MODULE_API_VERSION,.size=sizeof(struct rx3_module),.name="key-match",
-    .configured=configured,.start=start,.stop=stop,.tick=tick
+    .start=start,.stop=stop,.tick=tick
 };

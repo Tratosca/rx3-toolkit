@@ -64,8 +64,6 @@ class BeatFxEqTests(unittest.TestCase):
     def test_keys_lights_and_start_failure(self):
         self.run_units(HARNESS + r'''
 int main(void) {
-    setenv("RX3_BEATFX_EQ", "1", 1); assert(rx3_beatfx_eq_module.configured());
-    setenv("RX3_BEATFX_EQ", "11", 1); assert(!rx3_beatfx_eq_module.configured());
     /* A refused service undoes the rest. */
     for (refuse = 1; refuse <= 3; refuse++) {
         assert(!rx3_beatfx_eq_module.start(&services));

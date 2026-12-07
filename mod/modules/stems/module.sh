@@ -18,12 +18,6 @@ STEMS_READY=0
 
 stems_prepare()
 {
-
-    [ -r "$CORE_OBJECT" ] || {
-        say "Stems disabled: the performance core is not selected"
-        return 1
-    }
-    module_disabled_by_switch stems && return 0
     # STEM PADS in Utility: bottom keeps the roles on pads 5 to 7, echo moves
     # them to pads 1 to 3 and echoes them out from pads 5 to 7.
     stems_pads=$(module_setting stems.pads bottom)

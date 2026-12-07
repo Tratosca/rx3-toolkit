@@ -134,12 +134,12 @@ static struct rx3_harmonic_reference reference(void) {
     return (struct rx3_harmonic_reference){1,14,(1u<<12)|(1u<<14)|(1u<<15)|(1u<<16)};
 }
 static const struct rx3_browse_service browse={.reference=reference};
+/* Key Sync and Key Match are on; Heard key is off. */
+static int module_on(const char *id){return id[0]=='k' && id[1]=='e' && id[2]=='y' && id[3]=='-';}
 static const struct rx3_services services={.browse=&browse,.install_hook=hook,.log_line=log_message,
-    .panels=&panels,.detach_hook=detach,.release_hook=release};
+    .panels=&panels,.detach_hook=detach,.release_hook=release,.module_active=module_on};
 int main(void) {
-    unsetenv("RX3_KEYSHIFT");assert(!rx3_keyshift_module.configured());
-    setenv("RX3_KEYSHIFT","1",1);assert(rx3_keyshift_module.configured());
-    setenv("RX3_KEY_SYNC","1",1);setenv("RX3_KEY_SYNC_RANGE","2",1);setenv("RX3_KEY_SYNC_MODE","harmonic",1);
+    setenv("RX3_KEY_SYNC_RANGE","2",1);setenv("RX3_KEY_SYNC_MODE","harmonic",1);
     setenv("RX3_KEY_MATCH_RULES","0",1);
     assert(rx3_keyshift_module.start(&services));
     assert(row && row->panel_id==1 && installs==1);
@@ -206,6 +206,7 @@ static void *shutdown_modules(void *unused){
     (void)unused;__atomic_store_n(&stopping,1,__ATOMIC_SEQ_CST);rx3_modules_stop();return 0;
 }
 int main(void){
+    setenv("RX3_RUNTIME_MODULE_SET","core observer|",1);
     struct rx3_text_observation t={.layer=42};
     rx3_modules_text_observed(&t);rx3_modules_report();assert(!texts && !reports);
     rx3_modules_track_will_load(1,0,0);assert(!loads);
@@ -262,6 +263,7 @@ int detach_hook(struct installed_hook *h) { (void)h; return 1; }
 int release_hook(struct installed_hook *h) { (void)h; return 1; }
 void log_line(const char *s) { assert(s); }
 int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a b|",1);
     assert(rx3_modules_start()==1 && started[0]==1 && started[1]==1);
     assert(stopped[0]==0 && stopped[1]==1);
     assert(rx3_modules_failures()==1);
@@ -270,6 +272,15 @@ int main(void) {
     rx3_modules_stop(); assert(stopped[1]==2 && stopped[0]==3);
     rx3_modules_stop(); assert(sequence==3);
     enabled=0; assert(rx3_modules_start()==0); rx3_modules_stop(); assert(sequence==3);
+    /* Only a module in the image and not switched off starts: whole ids, and
+       nothing without the set the orchestrator exports. */
+    enabled=1;
+    setenv("RX3_RUNTIME_MODULE_SET","core a b|b",1); assert(rx3_modules_start()==1 && started[0]==2);
+    rx3_modules_stop();
+    setenv("RX3_RUNTIME_MODULE_SET","core ab bb|",1); assert(rx3_modules_start()==0);
+    setenv("RX3_RUNTIME_MODULE_SET","core a b",1); assert(rx3_modules_start()==0);
+    unsetenv("RX3_RUNTIME_MODULE_SET"); assert(rx3_modules_start()==0);
+    assert(started[1]==2);
     return 0;
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
@@ -290,8 +301,6 @@ static int remove_hook(struct installed_hook *h) { assert(h); removed++; return 
 static void log_message(const char *s) { assert(s); }
 int main(void) {
     struct rx3_services services={.install_hook=install,.detach_hook=remove_hook,.release_hook=remove_hook,.log_line=log_message};
-    assert(!rx3_search_module.configured());
-    setenv("RX3_SEARCH_LATIN","1",1); assert(rx3_search_module.configured());
     assert(rx3_search_module.start(&services));
     uint16_t text[]={0x00e0,0x0178,0x00f7,0};
     shape(text,0,4); assert(calls==1 && text[0]=='E' && text[1]=='Y' && text[2]==0x00f7);
@@ -358,8 +367,8 @@ int main(void) {
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_now_playing_module, rx3_stemwave_module;
 int main(void) {
-    unsetenv("RX3_NOW_PLAYING");unsetenv("RX3_STEMS_DIR");
-    assert(!rx3_now_playing_module.configured());
+    unsetenv("RX3_STEMS_DIR");
+    assert(!rx3_now_playing_module.configured);
     assert(!rx3_stemwave_module.configured());
     setenv("RX3_STEMS_DIR", "/tmp/stems", 1);
     assert(rx3_stemwave_module.configured());

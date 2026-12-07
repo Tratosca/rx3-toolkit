@@ -1,16 +1,15 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #ifndef RX3_KEYSHIFT_FEATURE_H
 #define RX3_KEYSHIFT_FEATURE_H
-static int keyshift_feature_configured(void)
+/* KEY SYNC is Key Sync's, and needs Key Match to tell the keys apart. */
+static int keyshift_sync_on(const struct rx3_services *services)
 {
-    const char *value=getenv("RX3_KEYSHIFT");
-    return value && value[0]=='1';
+    return services->module_active("key-sync") && services->module_active("key-match");
 }
 static int keyshift_feature_install(const struct rx3_services *services)
 {
     framework=services;
-    const char *sync=getenv("RX3_KEY_SYNC");
-    keyshift_sync_enabled=sync && sync[0]=='1' && sync[1]==0;
+    keyshift_sync_enabled=keyshift_sync_on(services);
     keyshift_sync_range=keyshift_parse_sync_range(getenv("RX3_KEY_SYNC_RANGE"));
     keyshift_sync_harmonic=keyshift_parse_sync_mode(getenv("RX3_KEY_SYNC_MODE"));
     keyshift_match_rules=rx3_match_rules(getenv("RX3_KEY_MATCH_RULES"));

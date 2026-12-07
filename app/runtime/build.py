@@ -465,8 +465,13 @@ def _validate_arm_hook(patch: PatchDefinition) -> None:
 
 def _validate_module_script(patch: PatchDefinition) -> None:
     module_scripts = [item for item in patch.files if item.target == "module.sh"]
-    if len(module_scripts) != 1:
-        raise ValueError(f"{patch.patch_id}: exactly one module.sh contract is required")
+    if len(module_scripts) > 1:
+        raise ValueError(f"{patch.patch_id}: more than one module.sh contract")
+    if not module_scripts:
+        # The deck declares a module without module.sh from its directory name.
+        if (patch.runtime_directory, patch.namespace) != (patch.patch_id, patch.patch_id.replace("-", "_")):
+            raise ValueError(f"{patch.patch_id}: a module without module.sh keeps its id as directory and namespace")
+        return
     module_text = (patch.directory / module_scripts[0].source).read_text(encoding="utf-8")
     declaration = re.compile(
         rf"^module_begin[ \t]+{re.escape(patch.patch_id)}[ \t]+"
@@ -935,11 +940,12 @@ def build_runtime(
         (modules / "index").write_text(
             "".join(f"{item}\n" for item in module_index), encoding="ascii", newline="",
         )
-        # A module can be switched off from Utility only if its module.sh asks
-        # module_disabled_by_switch; the others keep a read-only row.
+        # A module that runs in the core is switched on and off by the
+        # orchestrator (activate_modules) and gets an ON/OFF row in Utility;
+        # the others keep a read-only row.
         (modules / "utility").write_text(
             "".join(f"{patch.patch_id}|{label}|"
-                    f"{int('module_disabled_by_switch' in (patch.directory / 'module.sh').read_text(encoding='utf-8'))}\n"
+                    f"{int('core' in required_closure(selected, [patch.patch_id]))}\n"
                     for patch, label in _utility_rows(selected)),
             encoding="ascii", newline="",
         )

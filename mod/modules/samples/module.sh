@@ -67,15 +67,6 @@ samples_repoint_live_link()
 
 samples_prepare()
 {
-
-    [ -r "$CORE_OBJECT" ] || {
-        say "Sample pads disabled: the performance core is not selected"
-        return 1
-    }
-    if [ -e "$(module_switch_path samples)" ]; then
-        samples_disable || say "Sample pads: disabled link could not be staged"
-    fi
-    module_disabled_by_switch samples && return 0
     stage_panel_asset samples samples-selected || return 1
     stage_panel_asset samples samples-none-selected || return 1
     stage_panel_asset samples samples-beatfx-selected || return 1

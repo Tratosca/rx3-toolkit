@@ -14,7 +14,7 @@ static struct rx3_services services = {
     install_hook, uninstall_hook, log_line, rx3_mix_read, &rx3_notices, &rx3_dsp, &rx3_panels, rx3_wave_read, detach_hook, release_hook, &rx3_images, &rx3_browse, &rx3_screen,
     &rx3_input, &rx3_audio, rx3_log_number, &rx3_memory, 0,
     rx3_mix_claim, rx3_mix_release, rx3_wave_claim, rx3_wave_release, &rx3_loader,
-    &rx3_text, 0
+    &rx3_text, 0, rx3_module_active
 };
 void rx3_modules_bind_settings(const struct rx3_settings_service *settings)
 {
@@ -25,6 +25,31 @@ void rx3_modules_bind_writer(int (*writer)(unsigned long, const void *, const vo
     services.write_guarded = writer;
 }
 static unsigned char active[RX3_MODULE_LIMIT];
+static int listed(const char *from, const char *to, const char *id)
+{
+    while (from < to) {
+        while (from < to && *from == ' ') from++;
+        const char *word = from;
+        while (from < to && *from != ' ') from++;
+        unsigned int i = 0;
+        while (word + i < from && id[i] && word[i] == id[i]) i++;
+        if (i && word + i == from && !id[i]) return 1;
+    }
+    return 0;
+}
+/* The orchestrator exports "<loaded ids>|<switched off ids>", spaces between
+   ids. Without it, or without the bar, nothing is on. */
+int rx3_module_active(const char *id)
+{
+    const char *set = getenv("RX3_RUNTIME_MODULE_SET");
+    if (!set || !id) return 0;
+    const char *bar = set;
+    while (*bar && *bar != '|') bar++;
+    if (!*bar) return 0;
+    const char *end = bar + 1;
+    while (*end) end++;
+    return listed(set, bar, id) && !listed(bar + 1, end, id);
+}
 static unsigned int failures;
 static unsigned int notifications_enabled, notifications_active;
 /* Stop closes admission before waiting. A late entrant sees the closed gate
@@ -55,7 +80,8 @@ unsigned int rx3_modules_start(void)
             log_line("module refused: incompatible descriptor");
             continue;
         }
-        if (module->configured && !module->configured()) continue;
+        if (!rx3_module_active(module->name) ||
+            (module->configured && !module->configured())) continue;
         log_line("module configured:");
         log_line(module->name);
         if (!module->start(&services)) {

@@ -198,15 +198,22 @@ load_module()
             return
             ;;
     esac
-    module=/mnt/iso/modules/$runtime_directory/module.sh
-    [ -r "$module" ] || {
+    [ -d "/mnt/iso/modules/$runtime_directory" ] || {
         say "FAILED: indexed module is missing: $runtime_directory"
         MODULE_LOAD_FAILED=1
         return
     }
     CURRENT_MODULE=""
     CURRENT_NAMESPACE=""
-    . "$module" || MODULE_LOAD_FAILED=1
+    module=/mnt/iso/modules/$runtime_directory/module.sh
+    # A module with nothing to prepare ships no module.sh; the build gives it
+    # its id as directory, and the orchestrator switches it on or off.
+    if [ -e "$module" ]; then
+        . "$module" || MODULE_LOAD_FAILED=1
+    else
+        module_begin "$runtime_directory" "$(printf '%s' "$runtime_directory" | tr - _)" ||
+            MODULE_LOAD_FAILED=1
+    fi
     [ -n "$CURRENT_MODULE" ] || {
         say "FAILED: $runtime_directory did not declare a module contract"
         MODULE_LOAD_FAILED=1
@@ -394,6 +401,7 @@ if defer_for_unsafe_media "$USB"; then
     exit 0
 fi
 
+activate_modules
 run_hooks "$PREPARE_HOOKS" || {
     say "STOP: a prepare hook failed; no guarded word was written."
     discard_runtime_stage

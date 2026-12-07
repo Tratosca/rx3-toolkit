@@ -5,16 +5,8 @@
 
 module_begin theme-white theme_white
 
-THEME_WHITE_READY=0
-
 theme_white_prepare()
 {
-    [ -r "$CORE_OBJECT" ] || {
-        say "Light theme disabled: the performance core is not selected"
-        return 1
-    }
-    module_disabled_by_switch theme-white && return 0
-
     # Which mode the deck starts in is the DJ's, kept on the drive. The older
     # one-word RX3_RUNTIME/display file still counts when settings.cfg is silent.
     mode=$(module_setting theme-white.mode "")
@@ -36,14 +28,12 @@ theme_white_prepare()
             ;;
     esac
 
-    THEME_WHITE_READY=1
     module_export RX3_THEME "$letter" "Light theme"
     say "Display mode prepared: $described"
 }
 
 theme_white_after_launch()
 {
-    [ "$THEME_WHITE_READY" = "1" ] || return 0
     say "DISPLAY MODE: Utility or SHIFT + SHORTCUT switches between DARK and LIGHT"
     say "Light images, waveform palette and Utility port: hardware validation pending"
 }

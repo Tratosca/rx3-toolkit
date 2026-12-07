@@ -4,7 +4,6 @@ static const struct rx3_services *framework;
 static const unsigned char owner;
 static const uint16_t bpm[]={'B','P','M',0},key[]={'K','E','Y',0},artist[]={'A','R','T','I','S','T',0},duration[]={'T','I','M','E',0},rating[]={'R','A','T','I','N','G',0};
 static struct rx3_browse_column selected;
-static int configured(void){const char *s=getenv("RX3_BROWSE_COLUMNS");return s && s[0]=='1';}
 static int start(const struct rx3_services *services)
 {
     framework=services;selected.field=13;selected.caption=bpm;
@@ -20,5 +19,5 @@ static int start(const struct rx3_services *services)
 static void stop(void){framework->browse->unregister_owner(&owner);}
 const struct rx3_module rx3_browse_columns_module={
     .version=RX3_MODULE_API_VERSION,.size=sizeof(struct rx3_module),.name="browse-columns",
-    .configured=configured,.start=start,.stop=stop
+    .start=start,.stop=stop
 };

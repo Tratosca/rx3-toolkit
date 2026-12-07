@@ -14,6 +14,8 @@ TOUCH CUE fait de la forme d'onde globale d'une platine en lecture une pré-éco
 3. Pendant la lecture, touchez la forme d'onde globale de la platine, celle qui montre tout le morceau. Le passage touché sort dans votre casque.
 4. Faites glisser le doigt pour avancer ou reculer dans le morceau. Levez-le pour arrêter la pré-écoute.
 
+Pour couper TOUCH CUE sans l'ordinateur, passez-le sur OFF dans le menu RX3 TOOLKIT (maintenez **MENU (UTILITY)**, descendez jusqu'en bas). Il s'arrête après avoir rebranché la clé.
+
 Deux usages :
 
 - **Préparer la sortie** : sur la platine à l'antenne, repérez où commence l'outro ou le prochain break, puis calez votre mix dessus.

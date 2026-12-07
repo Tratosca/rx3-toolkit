@@ -33,5 +33,5 @@ what its DJM mixers do. Band changes ramp over 3.0 ms, as on the AZ.
 While a band is dark, the dry part passes through the crossover even when
 BEAT FX is off: flat in level, with the crossover's phase.
 
-The module is optional and disabled by default. Its runtime switch is
-`RX3_BEATFX_EQ=1`; the shared core owns the key, LED and BEAT FX hooks.
+The module is optional and disabled by default. The shared core owns the key,
+LED and BEAT FX hooks.
