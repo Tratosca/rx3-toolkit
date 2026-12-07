@@ -49,7 +49,7 @@ def pcm(seconds, signal):
         output.byteswap()
     return output.tobytes()
 
-def main():  # noqa: C901
+def main():  # noqa: C901 - a straight run that writes the 0.6.0 fixture sets, one commented section each
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', required=True, type=Path)
     args = parser.parse_args()

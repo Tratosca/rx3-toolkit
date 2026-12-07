@@ -40,7 +40,7 @@ class Fixture:
         self._runtime_ready = False
         self._bank = 'Demo'
         self._bank_pads = [dict(present=True, path=f'/UI-fixture/pad{i}.wav', seconds=2.5, colour=c, name=f'Sample {i + 1}', mode=i % 4, gain=100) for i,c in enumerate(['#87A5FF','#E4A767','#9BD8C1','#C3ACE7']*2)]
-    def _reply(self, name, args):  # noqa: C901
+    def _reply(self, name, args):  # noqa: C901 - one branch per bridge operation: a reply table, not steps to split
         self._calls.append({'operation':name,'args':args})
         if self._fail == name:
             self._fail = None
