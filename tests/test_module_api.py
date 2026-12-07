@@ -39,13 +39,6 @@ RUNNING_HOOK=""
 '''
 
 
-def settings_reader() -> str:
-    """module_setting from module-api.sh, for module scripts tested alone."""
-    import re
-    text = MODULE_API.read_text(encoding="utf-8")
-    return re.search(r"^module_setting\(\)\n\{.*?^\}\n", text, re.S | re.M).group(0)
-
-
 def write_settings(usb, key, raw) -> None:
     """A drive whose settings file sets `key` to `raw`, or none when raw is None."""
     path = Path(usb) / "RX3_RUNTIME" / "settings.cfg"
@@ -154,11 +147,11 @@ class ModuleApiTests(unittest.TestCase):
                 encoding="ascii",
             )
             (Path(directory) / "modules/settings").write_text(
-                "key-sync|range|SYNC RANGE|1|RX3_KEY_SYNC_RANGE|1=1 SEMITONE,2=2 SEMITONES\n"
-                "key-sync|mode|SYNC MODE|1|PATH|harmonic=NEAREST MATCH\n"
-                "key-sync|gone|GONE|1|RX3_NOT_EXPORTED|1=ONE,2=TWO\n"
-                "key-sync|odd|ODD|2|RX3_KEY_SYNC_RANGE|1=ONE,2=TWO\n"
-                "browse-columns|column|THIRD COLUMN|0|RX3_BROWSE_FIELD|13=BPM,7=ARTIST\n",
+                "key-sync|range|SYNC RANGE|1|1|1=1 SEMITONE,2=2 SEMITONES\n"
+                "key-sync|Mode|SYNC MODE|1|harmonic|harmonic=NEAREST MATCH\n"
+                "key-sync|gone|GONE|1|1|1=ONE,2=TWO\n"
+                "key-sync|odd|ODD|2|1|1=ONE,2=TWO\n"
+                "browse-columns|column|THIRD COLUMN|0|13|13=BPM,7=ARTIST\n",
                 encoding="ascii",
             )
             result = run_shell(
@@ -166,14 +159,16 @@ class ModuleApiTests(unittest.TestCase):
                 'for m in core key-sync logo samples browse-columns; do module_begin $m x || exit 10; done\n'
                 'DISABLED_MODULES=" browse-columns"\n'
                 'module_inactive samples\n'
-                'export RX3_KEY_SYNC_RANGE=2 RX3_BROWSE_FIELD=13\n'
+                'export RX3_SETTING_KEY_SYNC__RANGE=2 RX3_SETTING_KEY_SYNC__MODE=harmonic\n'
+                'export RX3_SETTING_KEY_SYNC__ODD=1 RX3_SETTING_BROWSE_COLUMNS__COLUMN=13\n'
                 'rbp_environment_value() { :; }\n'
                 'reconcile_module_set || exit 14\n'
                 'printf "%s" "$RX3_UTILITY_ROWS"\n'
             )
             self.assertEqual(result.returncode, 0, result.stderr)
-            # An option follows its module only while the module runs; a name
-            # outside RX3_, an unset value or an odd field drops the option.
+            # An option follows its module only while the module runs; a key
+            # that cannot name a variable, an unset value or an odd field
+            # drops the option.
             self.assertEqual(result.stdout.splitlines()[-1].split(";"), [
                 "KEY SYNC||key-sync.enabled|0|on|on=ON,off=OFF",
                 "  SYNC RANGE||key-sync.range|1|2|1=1 SEMITONE,2=2 SEMITONES",
@@ -607,31 +602,32 @@ run_hooks "$PREPARE_HOOKS" || exit 14
         )
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_reapplying_browse_settings_succeeds_without_restart(self):
-        for module in ("key-match", "browse-columns"):
-            with self.subTest(module=module):
-                result = run_shell(
-                    'module=' + module + '\n' + r'''
-CORE_OBJECT=$1
-. "${1%/lib/module-api.sh}/modules/$module/module.sh"
+    def test_settings_follow_running_modules_and_reapplying_them_asks_no_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            (Path(directory) / "modules").mkdir()
+            (Path(directory) / "modules/settings").write_text(
+                "browse-columns|column|THIRD COLUMN|0|13|13=BPM,7=ARTIST\n"
+                "key-sync|range|SYNC RANGE|1|1|1=ONE,2=TWO\n"
+                "absent|x|X|1|1|1=ONE,2=TWO\n",
+                encoding="ascii")
+            result = run_shell(
+                f'RX3_ISO_ROOT={shlex.quote(directory)}\n' + r'''
+USB=/nonexistent
+LOADED_MODULES=" core browse-columns key-sync"
+DISABLED_MODULES=" key-sync"
 already_running=0
-rbp_environment_value() {
-    [ "$already_running" = 1 ] || return 0
-    case "$1" in
-        RX3_KEY_MATCH_RULES) printf '%s' "$RX3_KEY_MATCH_RULES" ;;
-        RX3_BROWSE_FIELD) printf '%s' "$RX3_BROWSE_FIELD" ;;
-    esac
-}
-run_hooks "$PREPARE_HOOKS" || exit 10
+rbp_environment_value() { [ "$already_running" = 1 ] && eval "printf '%s' \"\${$1-}\""; }
+export_settings || exit 10
 [ "$NEED_RBP_RESTART" = 1 ] || exit 11
+[ "$RX3_SETTING_BROWSE_COLUMNS__COLUMN" = 13 ] || exit 12
+[ -z "${RX3_SETTING_KEY_SYNC__RANGE+x}${RX3_SETTING_ABSENT__X+x}" ] || exit 13
 already_running=1
 NEED_RBP_RESTART=0
-run_hooks "$PREPARE_HOOKS" || exit 12
-[ "$NEED_RBP_RESTART" = 0 ] || exit 13
-exit 0
+export_settings || exit 14
+[ "$NEED_RBP_RESTART" = 0 ] || exit 15
 '''
-                )
-                self.assertEqual(result.returncode, 0, result.stderr)
+            )
+        self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_stepping_aside_does_not_stop_the_session(self):
         # A prepare hook that returns non-zero stops the whole run and no

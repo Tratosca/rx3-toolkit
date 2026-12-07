@@ -71,7 +71,7 @@ struct rx3_services {
     void (*withdraw_waveform)(unsigned int (*)(unsigned int deck, unsigned int mask,
                               unsigned int format, uint8_t *out, unsigned int count));    const struct rx3_loader_service *loader;
     const struct rx3_text_service *text;
-    /* Options a DJ changes in Utility; null when the core has none. */
+    /* The options a module declares in its manifest (rx3_settings_api.h). */
     const struct rx3_settings_service *settings;
     /* Whether the module with this id is on in this session: in the image and
        not switched off. The core starts a descriptor only when its name is. */

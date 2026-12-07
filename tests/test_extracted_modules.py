@@ -70,10 +70,13 @@ static const struct rx3_input_service input = {.register_pad = register_pad, .re
     .blink_on = blink_on, .blink_restart = blink_restart};
 static int deck_bpm(unsigned d) { (void)d; return 12000; }
 static const struct rx3_audio_service audio = {claim_stream, release_stream, claim_master, release_master, 0, 0, deck_bpm, 0};
+static const char *no_setting(const char *key) { (void)key; return 0; }
+static const struct rx3_settings_service settings = {no_setting};
 static const struct rx3_services services = {.log_line = quiet, .log_number = quiet_number,
     .panels = &panels, .input = &input, .audio = &audio, .memory = &memory_mock,
     .provide_mix = provide_mix, .withdraw_mix = withdraw_mix,
-    .provide_waveform = provide_wave, .withdraw_waveform = withdraw_wave, .loader = &loader};
+    .provide_waveform = provide_wave, .withdraw_waveform = withdraw_wave, .loader = &loader,
+    .settings = &settings};
 '''
 
 

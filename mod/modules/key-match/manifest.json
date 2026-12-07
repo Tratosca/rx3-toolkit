@@ -24,7 +24,6 @@
     {
       "key": "rules",
       "label": "ENERGY BOOST",
-      "environment": "RX3_KEY_MATCH_RULES",
       "live": true,
       "choices": [
         [

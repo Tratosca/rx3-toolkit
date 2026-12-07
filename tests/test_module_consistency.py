@@ -31,41 +31,51 @@ def modules_by_id():
 
 
 class UtilitySettingsTests(unittest.TestCase):
-    """An option declared in a manifest is shown in Utility from the value the
-    module's shell exported, and written back under the key that shell reads.
-    The declaration and the shell must name the same two things."""
+    """Every option declared in a manifest reaches the core under the name the
+    core reads, and a drive value that is not a declared choice reads as the
+    declared default. A mismatch would leave the module on its default with
+    nothing on screen to say so."""
 
-    def test_declared_options_match_what_the_module_reads_and_exports(self):
+    def test_every_declared_choice_reaches_the_core(self):
+        from app.runtime.build import settings_index
         from tests.test_module_api import run_shell, write_settings
+        patches = list(discover_patches())
         declared = 0
-        for patch in discover_patches():
-            for setting in patch.settings:
-                declared += 1
-                for word, _ in setting.choices:
-                    with self.subTest(module=patch.patch_id, key=setting.key, word=word), \
-                            tempfile.TemporaryDirectory() as usb:
-                        write_settings(usb, f"{patch.patch_id}.{setting.key}", word)
-                        core = Path(usb) / "core.so"
-                        core.write_bytes(b"")
-                        result = run_shell(
-                            f"USB='{usb}'\nCORE_OBJECT='{core}'\n"
-                            "module_export() { export \"$1=$2\"; }\n"
-                            # Panel images ship on the ISO, not in this checkout.
-                            "stage_panel_asset() { :; }\n"
-                            f". '{patch.directory / 'module.sh'}'\n"
-                            f"{patch.namespace}_prepare || exit 9\n"
-                            f'printf "%s" "${setting.environment}"\n')
-                        self.assertEqual((result.returncode, result.stdout), (0, word),
-                                         result.stderr)
+        with tempfile.TemporaryDirectory() as root:
+            (Path(root) / "modules").mkdir()
+            (Path(root) / "modules/settings").write_text(settings_index(patches), encoding="ascii")
+            for patch in patches:
+                for setting in patch.settings:
+                    declared += 1
+                    # The name rx3_modules.c builds: "key-sync.range" is
+                    # RX3_SETTING_KEY_SYNC__RANGE.
+                    name = f"RX3_SETTING_{patch.patch_id}__{setting.key}".upper().replace("-", "_")
+                    cases = [(word, word) for word, _ in setting.choices]
+                    cases += [(None, setting.default), ("not-a-choice", setting.default),
+                              (f"$(touch {root}/injected)", setting.default)]
+                    for raw, expected in cases:
+                        with self.subTest(module=patch.patch_id, key=setting.key, raw=raw), \
+                                tempfile.TemporaryDirectory() as usb:
+                            write_settings(usb, f"{patch.patch_id}.{setting.key}", raw)
+                            result = run_shell(
+                                f"RX3_ISO_ROOT='{root}'\nUSB='{usb}'\n"
+                                f"LOADED_MODULES=' core {patch.patch_id}'\n"
+                                "module_export() { export \"$1=$2\"; }\n"
+                                "export_settings || exit 9\n"
+                                f'printf "%s" "${name}"\n')
+                            self.assertEqual((result.returncode, result.stdout), (0, expected),
+                                             result.stderr)
+                            self.assertFalse((Path(root) / "injected").exists())
         self.assertGreaterEqual(declared, 4)
 
     def test_unsafe_declarations_are_refused(self):
         from app.runtime.build import _module_settings
-        good = {"key": "range", "label": "SYNC RANGE", "environment": "RX3_X",
+        good = {"key": "range", "label": "SYNC RANGE",
                 "live": True, "choices": [["1", "ONE"], ["2", "TWO"]]}
-        self.assertEqual(len(_module_settings(Path("m.json"), [good])), 1)
+        self.assertEqual(_module_settings(Path("m.json"), [good])[0].default, "1")
+        self.assertEqual(_module_settings(Path("m.json"), [{**good, "default": "2"}])[0].default, "2")
         for change in ({"key": "enabled"}, {"key": "Bad"}, {"label": "a|b"},
-                       {"label": "lower"}, {"environment": "PATH"}, {"live": 1},
+                       {"label": "lower"}, {"default": "3"}, {"environment": "RX3_X"}, {"live": 1},
                        {"choices": [["1", "ONE"]]}, {"choices": [["1", "ONE"], ["1", "TWO"]]},
                        {"choices": [["a=b", "ONE"], ["2", "TWO"]]},
                        {"choices": [["1", "ONE,TWO"], ["2", "TWO"]]}):

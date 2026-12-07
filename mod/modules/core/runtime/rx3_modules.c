@@ -8,17 +8,42 @@
 extern const struct rx3_module *const rx3_bundle[];
 extern const unsigned int rx3_bundle_count;
 #define RX3_MODULE_LIMIT 32u
+static const struct rx3_settings_service *live_settings;
+/* module-api.sh exports "key-sync.range" as RX3_SETTING_KEY_SYNC__RANGE. */
+static const char *session_setting(const char *key)
+{
+    static const char prefix[] = "RX3_SETTING_";
+    char name[128];
+    unsigned int n = 0;
+    for (; prefix[n]; n++) name[n] = prefix[n];
+    for (; *key; key++) {
+        if (n + 3u > sizeof(name)) return 0;
+        if (*key == '.') name[n++] = '_', name[n++] = '_';
+        else if (*key == '-') name[n++] = '_';
+        else name[n++] = *key >= 'a' && *key <= 'z' ? (char)(*key - 'a' + 'A') : *key;
+    }
+    name[n] = 0;
+    return getenv(name);
+}
+static const char *setting(const char *key)
+{
+    if (!key) return 0;
+    const char *value = live_settings ? live_settings->value(key) : 0;
+    return value ? value : session_setting(key);
+}
+static const struct rx3_settings_service settings = { setting };
 /* Not const: the firmware writer is bound by the core at startup, so host
    builds of this unit never link the ARM instruction adapter. */
 static struct rx3_services services = {
     install_hook, uninstall_hook, log_line, rx3_mix_read, &rx3_notices, &rx3_dsp, &rx3_panels, rx3_wave_read, detach_hook, release_hook, &rx3_images, &rx3_browse, &rx3_screen,
     &rx3_input, &rx3_audio, rx3_log_number, &rx3_memory, 0,
     rx3_mix_claim, rx3_mix_release, rx3_wave_claim, rx3_wave_release, &rx3_loader,
-    &rx3_text, 0, rx3_module_active
+    &rx3_text, &settings, rx3_module_active
 };
-void rx3_modules_bind_settings(const struct rx3_settings_service *settings)
+/* The core's Utility rows, which hold the live choices. */
+void rx3_modules_bind_settings(const struct rx3_settings_service *live)
 {
-    services.settings = settings;
+    live_settings = live;
 }
 void rx3_modules_bind_writer(int (*writer)(unsigned long, const void *, const void *, unsigned int))
 {

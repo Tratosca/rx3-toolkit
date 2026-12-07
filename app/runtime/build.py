@@ -74,11 +74,15 @@ class ArmHook:
 
 @dataclass(frozen=True)
 class ModuleSetting:
-    """One option a DJ can change in Utility: a closed list of choices."""
+    """One option a DJ can change in Utility: a closed list of choices.
+
+    The orchestrator validates the drive's value against `choices`, falls back
+    to `default`, and exports RX3_SETTING_<MODULE>__<KEY> for the core.
+    """
     key: str
     label: str
-    environment: str
     live: bool
+    default: str
     choices: tuple[tuple[str, str], ...]
 
 
@@ -384,16 +388,17 @@ def _module_settings(manifest_path: pathlib.Path, value: object) -> tuple[Module
     settings = []
     for item in value:
         try:
-            key, label, environment = item["key"], item["label"], item["environment"]
-            live, choices = item["live"], item["choices"]
+            key, label, live, choices = item["key"], item["label"], item["live"], item["choices"]
         except (TypeError, KeyError) as error:
             raise ValueError(f"{manifest_path}: incomplete setting {item!r}") from error
+        if "environment" in item:
+            # The C module would read a variable nobody exports, and run on its default.
+            raise ValueError(f"{manifest_path}: setting {key} names an environment; "
+                             "the core reads it with services->settings->value()")
         if not (isinstance(key, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,23}", key)) or key == "enabled":
             raise ValueError(f"{manifest_path}: unsafe setting key {key!r}")
         if not (isinstance(label, str) and re.fullmatch(_UTILITY_LABEL, label)):
             raise ValueError(f"{manifest_path}: setting {key} label cannot be shown in Utility")
-        if not (isinstance(environment, str) and re.fullmatch(r"RX3_[A-Z0-9_]{1,40}", environment)):
-            raise ValueError(f"{manifest_path}: setting {key} needs an RX3_ environment name")
         if type(live) is not bool or not isinstance(choices, list) or not 2 <= len(choices) <= 12:
             raise ValueError(f"{manifest_path}: setting {key} needs live and 2 to 12 choices")
         pairs = []
@@ -406,10 +411,22 @@ def _module_settings(manifest_path: pathlib.Path, value: object) -> tuple[Module
             pairs.append((choice[0], choice[1]))
         if len({word for word, _ in pairs}) != len(pairs):
             raise ValueError(f"{manifest_path}: setting {key} repeats a choice")
-        settings.append(ModuleSetting(key, label, environment, live, tuple(pairs)))
+        default = item.get("default", pairs[0][0])
+        if default not in {word for word, _ in pairs}:
+            raise ValueError(f"{manifest_path}: setting {key} default is not one of its choices")
+        settings.append(ModuleSetting(key, label, live, default, tuple(pairs)))
     if len({setting.key for setting in settings}) != len(settings):
         raise ValueError(f"{manifest_path}: duplicate setting key")
     return tuple(settings)
+
+
+def settings_index(patches: Iterable[PatchDefinition]) -> str:
+    """modules/settings: MODULE|KEY|LABEL|LIVE|DEFAULT|WORD=TEXT,... per option,
+    read by export_settings and the Utility rows in module-api.sh."""
+    return "".join(
+        f"{patch.patch_id}|{setting.key}|{setting.label}|{int(setting.live)}|{setting.default}|"
+        f"{','.join(f'{word}={text}' for word, text in setting.choices)}\n"
+        for patch in patches for setting in patch.settings)
 
 
 def _module_ids(manifest_path: pathlib.Path, value: object, field: str) -> tuple[str, ...]:
@@ -949,12 +966,7 @@ def build_runtime(
                     for patch, label in _utility_rows(selected)),
             encoding="ascii", newline="",
         )
-        (modules / "settings").write_text(
-            "".join(f"{patch.patch_id}|{setting.key}|{setting.label}|{int(setting.live)}|"
-                    f"{setting.environment}|{','.join(f'{word}={text}' for word, text in setting.choices)}\n"
-                    for patch in selected for setting in patch.settings),
-            encoding="ascii", newline="",
-        )
+        (modules / "settings").write_text(settings_index(selected), encoding="ascii", newline="")
         (staging / "autoexec.sh").chmod(0o755)
 
         # The last point where stopping costs nothing: past here the image is

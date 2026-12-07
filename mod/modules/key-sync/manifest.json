@@ -24,7 +24,6 @@
     {
       "key": "range",
       "label": "SYNC RANGE",
-      "environment": "RX3_KEY_SYNC_RANGE",
       "live": true,
       "choices": [
         [
@@ -80,7 +79,6 @@
     {
       "key": "mode",
       "label": "SYNC MODE",
-      "environment": "RX3_KEY_SYNC_MODE",
       "live": true,
       "choices": [
         [

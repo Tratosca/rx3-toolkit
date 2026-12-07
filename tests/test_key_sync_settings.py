@@ -13,7 +13,6 @@ from app.ui.bridge import Bridge
 from app.runtime import build
 from app.localization import LocalizedError
 from tests import test_framework
-from tests.test_module_api import settings_reader, write_settings
 
 class KeySyncSettingsTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node runs the UI event tests')
@@ -58,26 +57,3 @@ int main(void) {
     return 0;
 }
 ''', [], flags=('-Wno-unused-function',))
-
-    def test_module_exports_setting_and_defaults_without_executing_data(self):
-        import subprocess
-        script=pathlib.Path('mod/modules/key-sync/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
-            prefix=f'CORE_OBJECT="{core}"\nUSB="{temp}"\n' + settings_reader() + '''module_begin(){ :; }
-stage_panel_asset(){ :; }
-register_prepare_hook(){ :; }
-register_after_launch_hook(){ :; }
-say(){ :; }
-module_export(){ printf '%s=%s\\n' "$1" "$2"; }
-'''
-            for raw,expected in ((None,1),('4\n',4),('12\n',12),('0\n',1),('$(touch injected)\n',1)):
-                write_settings(temp,'key-sync.range',raw)
-                result=subprocess.run(['sh'],input=prefix+script+'\nkey_sync_prepare\n',text=True,capture_output=True,check=True,cwd=temp)
-                self.assertIn(f'RX3_KEY_SYNC_RANGE={expected}\n',result.stdout)
-                self.assertFalse((pathlib.Path(temp)/'injected').exists())
-            for raw,expected in ((None,'harmonic'),('harmonic','harmonic'),('identical','identical'),('$(touch injected)','harmonic')):
-                write_settings(temp,'key-sync.mode',raw)
-                result=subprocess.run(['sh'],input=prefix+script+'\nkey_sync_prepare\n',text=True,capture_output=True,check=True,cwd=temp)
-                self.assertIn(f'RX3_KEY_SYNC_MODE={expected}\n',result.stdout)
-                self.assertFalse((pathlib.Path(temp)/'injected').exists())

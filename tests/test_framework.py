@@ -136,11 +136,14 @@ static struct rx3_harmonic_reference reference(void) {
 static const struct rx3_browse_service browse={.reference=reference};
 /* Key Sync and Key Match are on; Heard key is off. */
 static int module_on(const char *id){return id[0]=='k' && id[1]=='e' && id[2]=='y' && id[3]=='-';}
+static const char *value(const char *key) {
+    return !strcmp(key,"key-sync.range") ? "2" : !strcmp(key,"key-sync.mode") ? "harmonic" :
+           !strcmp(key,"key-match.rules") ? "0" : 0;
+}
+static const struct rx3_settings_service settings={value};
 static const struct rx3_services services={.browse=&browse,.install_hook=hook,.log_line=log_message,
-    .panels=&panels,.detach_hook=detach,.release_hook=release,.module_active=module_on};
+    .panels=&panels,.detach_hook=detach,.release_hook=release,.module_active=module_on,.settings=&settings};
 int main(void) {
-    setenv("RX3_KEY_SYNC_RANGE","2",1);setenv("RX3_KEY_SYNC_MODE","harmonic",1);
-    setenv("RX3_KEY_MATCH_RULES","0",1);
     assert(rx3_keyshift_module.start(&services));
     assert(row && row->panel_id==1 && installs==1);
     assert(rx3_keyshift_module.audio_started && rx3_keyshift_module.text_observed);
@@ -281,6 +284,40 @@ int main(void) {
     setenv("RX3_RUNTIME_MODULE_SET","core a b",1); assert(rx3_modules_start()==0);
     unsetenv("RX3_RUNTIME_MODULE_SET"); assert(rx3_modules_start()==0);
     assert(started[1]==2);
+    return 0;
+}
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
+    def test_a_module_reads_the_live_choice_then_the_session_value(self):
+        self.run_units('''
+#include "core/api/rx3_module_api.h"
+#include "core/runtime/rx3_modules.h"
+#include "core/api/rx3_settings_api.h"
+static const struct rx3_services *seen;
+static int start(const struct rx3_services *s) { seen=s; return 1; }
+static void stop(void) {}
+const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};
+const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
+const unsigned int rx3_bundle_count=1;
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)h;(void)a;(void)g;(void)r;(void)o; return 0;}
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { (void)h; return 1; }
+int release_hook(struct installed_hook *h) { (void)h; return 1; }
+void log_line(const char *s) { assert(s); }
+static const char *utility(const char *key) { return strcmp(key,"key-sync.range") ? 0 : "7"; }
+static const struct rx3_settings_service live={utility};
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    /* The name module-api.sh exports, from setting_variable. */
+    setenv("RX3_SETTING_KEY_SYNC__RANGE","2",1);
+    setenv("RX3_SETTING_BROWSE_COLUMNS__COLUMN","15",1);
+    assert(rx3_modules_start()==1 && seen && seen->settings);
+    assert(!strcmp(seen->settings->value("key-sync.range"),"2"));
+    assert(!seen->settings->value("key-sync.mode") && !seen->settings->value(0));
+    rx3_modules_bind_settings(&live); /* Utility's choice wins while it has one */
+    assert(!strcmp(seen->settings->value("key-sync.range"),"7"));
+    assert(!strcmp(seen->settings->value("browse-columns.column"),"15"));
+    rx3_modules_stop();
     return 0;
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
