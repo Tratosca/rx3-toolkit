@@ -1,21 +1,27 @@
 # SPDX-License-Identifier: MPL-2.0
 """Configuration carried by the Key Shift module in the generated runtime."""
 from app.localization import LocalizedError
+from app.runtime.build import module_setting
+from app.services.key_match import DEFAULT_RULES, rules as validate_rules
+RANGE = module_setting("key-sync", "range")
+MODE = module_setting("key-sync", "mode")
+DEFAULT_RANGE = int(RANGE.default)
+DEFAULT_MODE = MODE.default
 
 
-def sync_range(value=1) -> int:
-    if type(value) is not int or not 1 <= value <= 12:
+def sync_range(value=DEFAULT_RANGE) -> int:
+    if type(value) is not int or str(value) not in dict(RANGE.choices):
         raise LocalizedError("error.keySyncRange")
     return value
 
 
-def sync_mode(value="harmonic") -> str:
-    if value not in ("identical", "harmonic"):
+def sync_mode(value=DEFAULT_MODE) -> str:
+    if type(value) is not str or value not in dict(MODE.choices):
         raise LocalizedError("error.keySyncMode")
     return value
 
 
-def settings(value=1, mode="harmonic") -> dict[str, str]:
+def settings(value=DEFAULT_RANGE, mode=DEFAULT_MODE) -> dict[str, str]:
     return {"key-sync.range": str(sync_range(value)), "key-sync.mode": sync_mode(mode)}
 
 
@@ -50,9 +56,8 @@ def preview_delta(source, reference, native_keys, rules, limit, mode, current_sh
     return 0
 
 
-def preview(limit=1, mode='harmonic', rules=0):
+def preview(limit=DEFAULT_RANGE, mode=DEFAULT_MODE, rules=DEFAULT_RULES):
     """Fictional BROWSE example; no device, library or filesystem access."""
-    from app.services.key_match import rules as validate_rules
     limit, mode, rules = sync_range(limit), sync_mode(mode), validate_rules(rules)
     reference, native_keys = 14, (12, 14, 15, 16)
     def camelot(key):

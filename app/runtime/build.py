@@ -429,6 +429,14 @@ def settings_index(patches: Iterable[PatchDefinition]) -> str:
         for patch in patches for setting in patch.settings)
 
 
+def module_setting(module_id: str, key: str) -> ModuleSetting:
+    """One option as its module's manifest declares it, for the app's own checks."""
+    for patch in discover_patches():
+        if patch.patch_id == module_id:
+            return next(setting for setting in patch.settings if setting.key == key)
+    raise KeyError(module_id)
+
+
 def _module_ids(manifest_path: pathlib.Path, value: object, field: str) -> tuple[str, ...]:
     if not isinstance(value, list) or not all(isinstance(item, str) for item in value):
         raise ValueError(f"{manifest_path}: {field} must be a list of module ids")

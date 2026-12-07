@@ -29,6 +29,20 @@ class KeySyncSettingsTests(unittest.TestCase):
         for value in (None, True, 0, 13, 1.5, "2", "$(id)"):
             with self.assertRaises(LocalizedError): keyshift.settings(value)
 
+    def test_app_services_take_choices_and_defaults_from_the_manifests(self):
+        from app.services import key_match, browse_columns, stem_pads
+        for module, key, check, default, parse in (
+                ('key-sync', 'range', keyshift.sync_range, keyshift.DEFAULT_RANGE, int),
+                ('key-sync', 'mode', keyshift.sync_mode, keyshift.DEFAULT_MODE, str),
+                ('key-match', 'rules', key_match.rules, key_match.DEFAULT_RULES, int),
+                ('browse-columns', 'column', browse_columns.field, browse_columns.DEFAULT_FIELD, int),
+                ('stems', 'pads', stem_pads.layout, stem_pads.DEFAULT_LAYOUT, str)):
+            setting = build.module_setting(module, key)
+            self.assertEqual(default, parse(setting.default))
+            for word, _ in setting.choices:
+                self.assertEqual(check(parse(word)), parse(word))
+        with self.assertRaises(KeyError): build.module_setting('no-such-module', 'range')
+
     def test_mode_validation(self):
         self.assertEqual(keyshift.settings(1, 'harmonic')['key-sync.mode'], 'harmonic')
         for value in (None, True, 1, 'bogus', '$(id)'):

@@ -395,7 +395,7 @@ class Bridge:
         ]
 
     @answered
-    def keyshift_preview(self, limit=1, mode="harmonic", rules=0) -> dict:
+    def keyshift_preview(self, limit=keyshift_service.DEFAULT_RANGE, mode=keyshift_service.DEFAULT_MODE, rules=key_match_service.DEFAULT_RULES) -> dict:
         return keyshift_service.preview(limit, mode, rules)
 
     @answered
@@ -507,7 +507,7 @@ class Bridge:
 
     @answered
     def mod_build(
-        self, firmware: str, selected: list, key: str, output: str, logo=None, key_sync_range=1, key_sync_mode="harmonic", key_match_rules=key_match_service.DEFAULT_RULES, browse_column=13, stem_pads=stem_pads_service.DEFAULT_LAYOUT
+        self, firmware: str, selected: list, key: str, output: str, logo=None, key_sync_range=keyshift_service.DEFAULT_RANGE, key_sync_mode=keyshift_service.DEFAULT_MODE, key_match_rules=key_match_service.DEFAULT_RULES, browse_column=browse_columns_service.DEFAULT_FIELD, stem_pads=stem_pads_service.DEFAULT_LAYOUT
     ) -> dict:
         """Start writing an autoexec.bin, and answer once it has started.
 
@@ -545,7 +545,7 @@ class Bridge:
         ).start()
         return {"started": True}
 
-    def _build(self, firmware, chosen, key_path, destination, frame, stop, key_sync_range=1, key_sync_mode="harmonic", key_match_rules=key_match_service.DEFAULT_RULES, browse_column=13, stem_pads=stem_pads_service.DEFAULT_LAYOUT) -> None:
+    def _build(self, firmware, chosen, key_path, destination, frame, stop, key_sync_range=keyshift_service.DEFAULT_RANGE, key_sync_mode=keyshift_service.DEFAULT_MODE, key_match_rules=key_match_service.DEFAULT_RULES, browse_column=browse_columns_service.DEFAULT_FIELD, stem_pads=stem_pads_service.DEFAULT_LAYOUT) -> None:
         """The build, off the calling thread. Every exit settles the slot."""
         try:
             resolved = {module.patch_id for module in build_module.resolve_patches(
