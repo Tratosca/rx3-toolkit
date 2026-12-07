@@ -40,7 +40,7 @@ class Fixture:
         self._runtime_ready = False
         self._bank = 'Demo'
         self._bank_pads = [dict(present=True, path=f'/UI-fixture/pad{i}.wav', seconds=2.5, colour=c, name=f'Sample {i + 1}', mode=i % 4, gain=100) for i,c in enumerate(['#87A5FF','#E4A767','#9BD8C1','#C3ACE7']*2)]
-    def _reply(self, name, args):  # noqa: C901
+    def _reply(self, name, args):  # noqa: C901 - one branch per bridge operation: a reply table, not steps to split
         self._calls.append({'operation':name,'args':args})
         if self._fail == name:
             self._fail = None
@@ -134,7 +134,69 @@ METRICS = r'''(()=>{
  return {width:innerWidth,height:innerHeight,screen:screen.id,language:i18n.current(),theme:document.documentElement.dataset.theme,overflow,smallTargets:targets,unlabeled:names,unresolved:text,horizontal:body.scrollWidth>body.clientWidth+1};
 })()'''
 
-def verify():  # noqa: C901
+def save_tutorial_frames():
+    """Save the actual canvas frames for local visual inspection."""
+    for kind in ('samples','stems'):
+        js('document.getElementById("module-tutorial-'+kind+'").open=true;')
+        for view in (('touch',) if kind == 'samples' else ('pads','touch')):
+            for step in (0,1,2,4):
+                encoded=js('(function(){var c=document.querySelector("#module-tutorial-'+kind+' canvas");c.dataset.view="'+view+'";delete c.dataset.manualTime;c.dataset.manualStep="'+str(step)+'";rx3mock.renderPadAccess(c,"'+kind+'");return c.toDataURL("image/png").split(",")[1];})()')
+                pathlib.Path('/tmp/rx3-guide-'+kind+'-'+view+'-'+str(step)+'.png').write_bytes(base64.b64decode(encoded))
+        js('document.getElementById("module-tutorial-'+kind+'").open=false;')
+
+def render_matrix():
+    """Measure every screen, guide and installation view at each size, language and theme."""
+    if '--flows-only' in sys.argv:
+        previous=json.loads(OUTPUT.read_text())
+        if previous.get('sourceHashes'): assert previous['sourceHashes']==source_hashes, 'UI changed since the retained render matrix'
+        results['matrix']=previous['matrix']
+        results['matrixReusedFromPreviousConfirmation']=True
+    for width,height in ([] if '--flows-only' in sys.argv else [(880,560),(1180,820),(1440,900)]):
+        window.resize(width,height)
+        wait(f'innerWidth==={width}')
+        for language in ['fr','en']:
+            js('i18n.setLanguage('+json.dumps(language)+');')
+            time.sleep(.25)
+            for theme in ['light','dark']:
+                js('ui.theme('+json.dumps(theme)+');')
+                for screen in ['drive','modules','samples','logo','stems','installation','settings']:
+                    js('show('+json.dumps(screen)+');')
+                    time.sleep(.06)
+                    results['matrix'].append(dict(requested=[width,height],**js(METRICS)))
+                    if screen=='modules':
+                        check('Sidebar fits with Tutorial '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#rail button")).every(e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1 && r.height>=28;})'))
+                        check('Module category content is not clipped '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#module-list > .category")).filter(e=>e.tagName!=="DETAILS" || e.open).every(e=>e.scrollHeight<=e.clientHeight+1)'))
+                        check('Module options remain visible '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#module-list .module input")).filter(e=>!e.hidden && !e.closest("details:not([open])")).every(e=>{const r=e.getBoundingClientRect(),c=e.closest(".category").getBoundingClientRect();return r.height>0 && r.top>=c.top && r.bottom<=c.bottom;})'))
+                js('show("modules");')
+                for module in GUIDES:
+                    js('(()=>{const d=document.getElementById("module-tutorial-'+module+'");const c=d.closest(".category");if(c.tagName==="DETAILS")c.open=true;d.open=true;})()')
+                    time.sleep(.08)
+                    results['matrix'].append(dict(requested=[width,height],variant='module-guide-'+module,**js(METRICS)))
+                    js('document.getElementById("module-tutorial-'+module+'").open=false;')
+                js('show("modules");openInstallation();')
+                check('Install confirmation stays in view '+str(width)+' '+language+' '+theme,js('(()=>{const r=document.getElementById("installation-confirm").getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;})()'))
+                js('document.getElementById("installation-options").open=true;')
+                results['matrix'].append(dict(requested=[width,height],variant='installation-options',**js(METRICS)))
+                js('document.getElementById("installation-options").open=false;show("modules");')
+
+def check_contrast():
+    """Contrast uses the final computed theme tokens on their intended surfaces."""
+    results['contrast']=[]
+    def luminance(value):
+        rgb=[int(value.lstrip('#')[i:i+2],16)/255 for i in (0,2,4)]
+        linear=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in rgb]
+        return sum(v*w for v,w in zip(linear,[.2126,.7152,.0722]))
+    for theme in ['light','dark']:
+        js('ui.theme('+json.dumps(theme)+');')
+        palette=js("Object.fromEntries(['text','muted','body','canvas','sidebar','raised','accent-soft','accent','on-accent','good','good-soft','warning','warning-soft','danger','danger-soft','danger-fill','on-danger','focus'].map(n=>[n,getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim()]))")
+        pairs=[(fg,bg) for fg in ['text','muted'] for bg in ['body','canvas','sidebar','raised','accent-soft']]+[('on-accent','accent'),('good','good-soft'),('warning','warning-soft'),('danger','danger-soft'),('on-danger','danger-fill')]
+        for fg,bg in pairs:
+            x,y=sorted([luminance(palette[fg]),luminance(palette[bg])])
+            ratio=(y+.05)/(x+.05)
+            results['contrast'].append(dict(theme=theme,foreground=fg,background=bg,ratio=round(ratio,3),passed=ratio>=4.5))
+    check('Text contrast on designed surfaces',all(x['passed'] for x in results['contrast']))
+
+def verify():
     try:
         wait('typeof ready!=="undefined" && ready')
         js('window.__errors=[]; window.addEventListener("error",e=>__errors.push(e.message)); window.addEventListener("unhandledrejection",e=>__errors.push(String(e.reason))); ')
@@ -178,14 +240,7 @@ def verify():  # noqa: C901
         # A hidden or occluded test window may never paint a frame, so this checks
         # that the animation loop is scheduled again rather than waiting for one.
         check('Module tutorial animation loop restarts',js('!!document.querySelector("#module-tutorial-samples canvas").accessFrame'))
-        # Save the actual canvas frames for local visual inspection.
-        for kind in ('samples','stems'):
-            js('document.getElementById("module-tutorial-'+kind+'").open=true;')
-            for view in (('touch',) if kind == 'samples' else ('pads','touch')):
-                for step in (0,1,2,4):
-                    encoded=js('(function(){var c=document.querySelector("#module-tutorial-'+kind+' canvas");c.dataset.view="'+view+'";delete c.dataset.manualTime;c.dataset.manualStep="'+str(step)+'";rx3mock.renderPadAccess(c,"'+kind+'");return c.toDataURL("image/png").split(",")[1];})()')
-                    pathlib.Path('/tmp/rx3-guide-'+kind+'-'+view+'-'+str(step)+'.png').write_bytes(base64.b64decode(encoded))
-            js('document.getElementById("module-tutorial-'+kind+'").open=false;')
+        save_tutorial_frames()
         js('document.getElementById("module-tutorial-samples").open=false;document.getElementById("module-tutorial-key-match").open=true;')
         wait('!document.getElementById("key-match-preview").hidden')
         check('Harmonic mock has no reveal button',js('!document.querySelector(".key-match-info") && !document.querySelector(".key-match-demo")'))
@@ -214,38 +269,7 @@ def verify():  # noqa: C901
         check('Stem preparation offers no format choice',js('!document.getElementById("roles-row")'))
         check('Preview contains the track picker',js('document.getElementById("stems-listen").contains(document.getElementById("stem-track"))'))
         check('No output chooser or waveform option in Stems',js('!document.getElementById("stems-output-choose") && !document.getElementById("stems-waveforms")'))
-        if '--flows-only' in sys.argv:
-            previous=json.loads(OUTPUT.read_text())
-            if previous.get('sourceHashes'): assert previous['sourceHashes']==source_hashes, 'UI changed since the retained render matrix'
-            results['matrix']=previous['matrix']
-            results['matrixReusedFromPreviousConfirmation']=True
-        for width,height in ([] if '--flows-only' in sys.argv else [(880,560),(1180,820),(1440,900)]):
-            window.resize(width,height)
-            wait(f'innerWidth==={width}')
-            for language in ['fr','en']:
-                js('i18n.setLanguage('+json.dumps(language)+');')
-                time.sleep(.25)
-                for theme in ['light','dark']:
-                    js('ui.theme('+json.dumps(theme)+');')
-                    for screen in ['drive','modules','samples','logo','stems','installation','settings']:
-                        js('show('+json.dumps(screen)+');')
-                        time.sleep(.06)
-                        results['matrix'].append(dict(requested=[width,height],**js(METRICS)))
-                        if screen=='modules':
-                            check('Sidebar fits with Tutorial '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#rail button")).every(e=>{const r=e.getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight+1 && r.height>=28;})'))
-                            check('Module category content is not clipped '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#module-list > .category")).filter(e=>e.tagName!=="DETAILS" || e.open).every(e=>e.scrollHeight<=e.clientHeight+1)'))
-                            check('Module options remain visible '+str(width)+' '+language+' '+theme,js('Array.from(document.querySelectorAll("#module-list .module input")).filter(e=>!e.hidden && !e.closest("details:not([open])")).every(e=>{const r=e.getBoundingClientRect(),c=e.closest(".category").getBoundingClientRect();return r.height>0 && r.top>=c.top && r.bottom<=c.bottom;})'))
-                    js('show("modules");')
-                    for module in GUIDES:
-                        js('(()=>{const d=document.getElementById("module-tutorial-'+module+'");const c=d.closest(".category");if(c.tagName==="DETAILS")c.open=true;d.open=true;})()')
-                        time.sleep(.08)
-                        results['matrix'].append(dict(requested=[width,height],variant='module-guide-'+module,**js(METRICS)))
-                        js('document.getElementById("module-tutorial-'+module+'").open=false;')
-                    js('show("modules");openInstallation();')
-                    check('Install confirmation stays in view '+str(width)+' '+language+' '+theme,js('(()=>{const r=document.getElementById("installation-confirm").getBoundingClientRect();return r.top>=0 && r.bottom<=innerHeight;})()'))
-                    js('document.getElementById("installation-options").open=true;')
-                    results['matrix'].append(dict(requested=[width,height],variant='installation-options',**js(METRICS)))
-                    js('document.getElementById("installation-options").open=false;show("modules");')
+        render_matrix()
         # Key failure, cancellation and completion use only fixture state.
         for state_name in ['failed','cancelled','done']:
             api._job=dict(state=state_name,kind='key',message={'key':'job.done'},progress=100,error={'key':'error.keyNetwork','params':{'name':'fixture.zip','reason':'offline fixture'}} if state_name=='failed' else '',result={'path':'/UI-fixture/key'} if state_name=='done' else None)
@@ -273,21 +297,7 @@ def verify():  # noqa: C901
         check('Next operation can show progress again',True)
 
         api._job=idle_job();action('await readJob();')
-        # Contrast uses the final computed theme tokens on their intended surfaces.
-        results['contrast']=[]
-        def luminance(value):
-            rgb=[int(value.lstrip('#')[i:i+2],16)/255 for i in (0,2,4)]
-            linear=[v/12.92 if v<=.04045 else ((v+.055)/1.055)**2.4 for v in rgb]
-            return sum(v*w for v,w in zip(linear,[.2126,.7152,.0722]))
-        for theme in ['light','dark']:
-            js('ui.theme('+json.dumps(theme)+');')
-            palette=js("Object.fromEntries(['text','muted','body','canvas','sidebar','raised','accent-soft','accent','on-accent','good','good-soft','warning','warning-soft','danger','danger-soft','danger-fill','on-danger','focus'].map(n=>[n,getComputedStyle(document.documentElement).getPropertyValue('--'+n).trim()]))")
-            pairs=[(fg,bg) for fg in ['text','muted'] for bg in ['body','canvas','sidebar','raised','accent-soft']]+[('on-accent','accent'),('good','good-soft'),('warning','warning-soft'),('danger','danger-soft'),('on-danger','danger-fill')]
-            for fg,bg in pairs:
-                x,y=sorted([luminance(palette[fg]),luminance(palette[bg])])
-                ratio=(y+.05)/(x+.05)
-                results['contrast'].append(dict(theme=theme,foreground=fg,background=bg,ratio=round(ratio,3),passed=ratio>=4.5))
-        check('Text contrast on designed surfaces',all(x['passed'] for x in results['contrast']))
+        check_contrast()
         check('Every screen, guide and size rendered',len(results['matrix'])==3*2*2*(7+len(GUIDES)+1))
         # Mod selection preserves keyboard focus across dependent re-rendering.
         js('show("modules");document.querySelector("#module-list input").focus();window.__focusId=document.activeElement.id;document.activeElement.click();')
