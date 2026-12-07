@@ -402,6 +402,7 @@ if defer_for_unsafe_media "$USB"; then
 fi
 
 activate_modules
+export_settings
 run_hooks "$PREPARE_HOOKS" || {
     say "STOP: a prepare hook failed; no guarded word was written."
     discard_runtime_stage

@@ -505,15 +505,13 @@ reconcile_module_set()
                    [ "$_rx3_state" = ON ] && echo on || echo off)|on=ON,off=OFF" ;;
         esac
         [ "$_rx3_state" = ON ] && [ -r "$_rx3_index" ] &&
-            while IFS='|' read -r _rx3_owner _rx3_key _rx3_text _rx3_live _rx3_env _rx3_choices; do
+            while IFS='|' read -r _rx3_owner _rx3_key _rx3_text _rx3_live _ _rx3_choices; do
                 [ "$_rx3_owner" = "$_rx3_id" ] || continue
                 case "$_rx3_key" in ""|*[!a-z0-9-]*) continue ;; esac
                 case "$_rx3_live" in 0|1) ;; *) continue ;; esac
-                case "$_rx3_env" in RX3_*) ;; *) continue ;; esac
-                case "$_rx3_env" in *[!A-Z0-9_]*) continue ;; esac
                 case "$_rx3_text$_rx3_choices" in ""|*[!A-Za-z0-9' ().+=,-']*) continue ;; esac
-                # The environment name was checked above: RX3_ and upper case.
-                eval "_rx3_value=\${$_rx3_env-}"
+                # The id and the key were checked: the name is RX3_ and upper case.
+                eval "_rx3_value=\${$(setting_variable "$_rx3_id" "$_rx3_key")-}"
                 case "$_rx3_value" in ""|*[!A-Za-z0-9.+-]*) continue ;; esac
                 _rx3_rows="$_rx3_rows;  $_rx3_text||$_rx3_id.$_rx3_key|$_rx3_live|$_rx3_value|$_rx3_choices"
             done < "$_rx3_index"
@@ -601,6 +599,37 @@ activate_modules()
             module_disabled_by_switch "$_rx3_id" || :
         fi
     done < "$_rx3_utility"
+}
+
+# Where the core finds a declared option: "key-sync.range" is
+# RX3_SETTING_KEY_SYNC__RANGE. Ids and keys hold no "_", so no two options
+# share a name.
+setting_variable() { printf 'RX3_SETTING_%s__%s' "$1" "$2" | tr 'a-z-' 'A-Z_'; }
+
+# Every option a running module declares in its manifest (the build's
+# modules/settings: MODULE|KEY|LABEL|LIVE|DEFAULT|WORD=TEXT,...) is exported
+# here, the same way for all of them: the drive's value when it is one of the
+# declared choices, the declared default otherwise.
+export_settings()
+{
+    _rx3_index="${RX3_ISO_ROOT:-/mnt/iso}/modules/settings"
+    [ -r "$_rx3_index" ] || return 0
+    RUNNING_HOOK=settings
+    while IFS='|' read -r _rx3_owner _rx3_key _ _ _rx3_default _rx3_choices; do
+        case " $LOADED_MODULES " in *" $_rx3_owner "*) ;; *) continue ;; esac
+        case " $DISABLED_MODULES " in *" $_rx3_owner "*) continue ;; esac
+        case "$_rx3_key" in ""|*[!a-z0-9-]*) continue ;; esac
+        _rx3_value=$(module_setting "$_rx3_owner.$_rx3_key" "$_rx3_default")
+        case "$_rx3_value" in ""|*[!A-Za-z0-9.+-]*) _rx3_value= ;; esac
+        case ",$_rx3_choices" in
+            *,"$_rx3_value"=*) ;;
+            *)
+                say "$_rx3_owner.$_rx3_key: [$_rx3_value] is not one of its choices; using $_rx3_default"
+                _rx3_value=$_rx3_default
+                ;;
+        esac
+        module_export "$(setting_variable "$_rx3_owner" "$_rx3_key")" "$_rx3_value" "$_rx3_owner" || :
+    done < "$_rx3_index"
 }
 
 # One small loop per insertion, for as long as the drive stays in. It saves

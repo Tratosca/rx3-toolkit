@@ -23,7 +23,6 @@
     {
       "key": "pads",
       "label": "STEM PADS",
-      "environment": "RX3_STEMS_PADS",
       "live": false,
       "choices": [
         [

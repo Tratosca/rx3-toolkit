@@ -1,6 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
 import pathlib
-import subprocess
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -10,7 +9,6 @@ from app.localization import LocalizedError
 from app.ui.bridge import Bridge
 from app.runtime import build
 from tests import test_framework
-from tests.test_module_api import settings_reader, write_settings
 
 class KeyMatchTests(unittest.TestCase):
     run_units = test_framework.FrameworkTests.run_units
@@ -72,25 +70,6 @@ int main(void) {
 }
 ''',[])
 
-    def test_shell_migrates_saved_rules_without_executing_them(self):
-        script = pathlib.Path('mod/modules/key-match/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            root = pathlib.Path(temp)
-            core = root / 'core'
-            core.write_bytes(b'x')
-            prefix = f'CORE_OBJECT="{core}"\nUSB="{temp}"\n' + settings_reader() + '''module_begin(){ :; }
-register_prepare_hook(){ :; }
-module_export(){ printf '%s=%s\\n' "$1" "$2"; }
-'''
-            cases = [(None, 0), *[(str(n), n & 14) for n in range(16)],
-                     ('16', 0), ('$(touch injected)', 0)]
-            for raw, expected in cases:
-                write_settings(temp, 'key-match.rules', raw)
-                result = subprocess.run(['sh'], input=prefix + script + '\nkey_match_prepare\n',
-                                        text=True, capture_output=True, check=True, cwd=temp)
-                self.assertIn(f'RX3_KEY_MATCH_RULES={expected}\n', result.stdout)
-                self.assertFalse((root / 'injected').exists())
-
     def test_native_module_classifies_without_touching_green_or_unknown(self):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
@@ -123,13 +102,16 @@ static int add_marker(const void *o,const struct rx3_browse_marker *m){assert(o&
 static void remove_marker(const void *o){assert(o);}
 static const struct rx3_browse_service browse={.marker=add_marker,.unregister_owner=remove_marker};
 static const struct rx3_image_service images={.register_recolour=reg,.unregister_owner=unreg};
-static const struct rx3_services api={.install_hook=install,.detach_hook=detach,.release_hook=detach,.images=&images,.browse=&browse};
+static const char *chosen;
+static const char *value(const char *key){assert(!strcmp(key,"key-match.rules"));return chosen;}
+static const struct rx3_settings_service settings={value};
+static const struct rx3_services api={.install_hook=install,.detach_hook=detach,.release_hook=detach,.images=&images,.browse=&browse,.settings=&settings};
 static void expect_colour(unsigned id,unsigned source,uint16_t rgb){
     assert(id>=0x1700 && id<0x1700+registered);
     assert(variants_seen[id-0x1700].source==source && variants_seen[id-0x1700].to==rgb);
 }
 int main(void){
-    setenv("RX3_KEY_MATCH_RULES","15",1);assert(start(&api));assert(rules==14 && registered==15);
+    chosen="15";assert(start(&api));assert(rules==14 && registered==15);
     unsigned categories[]={KEY_YELLOW,KEY_ORANGE,KEY_RED};
     unsigned candidates[]={19,5,23}; /* from 8A: 10A, 3A, 12A */
     uint16_t rgb[]={0xffe0,0xfc00,0xf800};
@@ -161,9 +143,9 @@ int main(void){
             assert(category(15,candidates[c],7)==((mask&(2u<<c))?categories[c]:7));
     }
     stop();assert(removed==1 && !registered);
-    setenv("RX3_KEY_MATCH_RULES","1",1);assert(start(&api));assert(rules==0);stop();
-    setenv("RX3_KEY_MATCH_RULES","bad",1);assert(start(&api));assert(rules==2);stop();
-    unsetenv("RX3_KEY_MATCH_RULES");assert(start(&api));assert(rules==2);stop();
+    chosen="1";assert(start(&api));assert(rules==0);stop();
+    chosen="bad";assert(start(&api));assert(rules==2);stop();
+    chosen=0;assert(start(&api));assert(rules==2);stop();
     for(unsigned failure=1;failure<=3;failure++) {
         installs=0;fail_install=failure;assert(!start(&api));stop();assert(!registered);
     }

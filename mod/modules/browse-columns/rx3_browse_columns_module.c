@@ -7,7 +7,7 @@ static struct rx3_browse_column selected;
 static int start(const struct rx3_services *services)
 {
     framework=services;selected.field=13;selected.caption=bpm;
-    const char *s=getenv("RX3_BROWSE_FIELD");
+    const char *s=framework->settings->value("browse-columns.column");
     if(s && s[0]=='7' && !s[1]){selected.field=7;selected.caption=artist;}
     else if(s && s[0]=='1' && s[1] && !s[2]) {
         if(s[1]=='0'){selected.field=10;selected.caption=rating;}
