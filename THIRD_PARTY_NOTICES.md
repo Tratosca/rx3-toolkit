@@ -19,7 +19,7 @@ PyInstaller is a release build tool. Its exception permits applications built wi
 
 ## Fonts
 
-The Dual Waveform module's CDJ-3000X design embeds glyph bitmaps rendered from Barlow Semi Condensed (Medium and SemiBold, Copyright 2017 The Barlow Project Authors) by `scripts/gen_dual_waveform_glyphs.py`. They are in `mod/modules/dual-waveform/rx3_dual_waveform_glyphs.h` under the SIL Open Font License 1.1, whose text is in `mod/modules/dual-waveform/OFL.txt`. The font files themselves are not stored in this repository.
+The Dual Waveform module's Modern design embeds glyph bitmaps rendered from Barlow Semi Condensed (Medium and SemiBold, Copyright 2017 The Barlow Project Authors) by `scripts/gen_dual_waveform_glyphs.py`. They are in `mod/modules/dual-waveform/rx3_dual_waveform_glyphs.h` under the SIL Open Font License 1.1, whose text is in `mod/modules/dual-waveform/OFL.txt`. The font files themselves are not stored in this repository.
 
 ## Separation runtime
 

@@ -12,6 +12,7 @@ from app.runtime import build
 from app.services import dual_waveform
 from app.ui.bridge import Bridge
 from tests import test_framework
+from tests.test_module_api import settings_reader
 
 MODULE = pathlib.Path('mod/modules/dual-waveform')
 WEB = pathlib.Path('app/ui/web')
@@ -56,10 +57,9 @@ class DualWaveformTests(unittest.TestCase):
             ids = [p.patch_id for p in build.resolve_patches(definitions, ['dual-waveform'])]
             self.assertEqual(ids, ['core', 'dual-waveform'])
 
-    def test_core_sources_include_the_module(self):
-        core = json.loads(pathlib.Path('mod/modules/core/manifest.json').read_text())
-        self.assertIn('dual-waveform/rx3_dual_waveform_module.c',
-                      json.dumps(core['arm_hook']))
+    def test_core_bundle_lists_the_module(self):
+        bundle = pathlib.Path('mod/modules/core/runtime/rx3_composition.c').read_text()
+        self.assertIn('&rx3_dual_waveform_module', bundle)
 
     def test_decks_are_composed_side_by_side_at_native_height(self):
         self.run_units(PRELUDE + r'''
@@ -145,52 +145,84 @@ class DualWaveformSettingsTests(unittest.TestCase):
     run_units = test_framework.FrameworkTests.run_units
 
     def test_service_accepts_only_known_words(self):
-        self.assertEqual(dual_waveform.files(), {'settings.txt': b'3000x remain\n'})
-        self.assertEqual(dual_waveform.files('classic', 'elapsed'),
-                         {'settings.txt': b'classic elapsed\n'})
-        for bad in (None, 1, '', '3000X', 'classic ', '$(id)', ['3000x']):
+        self.assertEqual(dual_waveform.settings(),
+                         {'dual-waveform.style': 'modern', 'dual-waveform.time': 'remain'})
+        self.assertEqual(dual_waveform.settings('classic', 'elapsed'),
+                         {'dual-waveform.style': 'classic', 'dual-waveform.time': 'elapsed'})
+        for bad in (None, 1, '', 'Modern', 'classic ', '$(id)', ['modern']):
             with self.assertRaises(LocalizedError):
                 dual_waveform.style(bad)
             with self.assertRaises(LocalizedError):
                 dual_waveform.time_mode(bad)
 
-    def test_bridge_supplies_settings_only_for_the_module(self):
+    def test_manifest_settings_match_the_service(self):
+        settings = {item['key']: item for item in json.loads((MODULE / 'manifest.json').read_text())['settings']}
+        self.assertEqual([word for word, _ in settings['style']['choices']], list(dual_waveform.STYLES))
+        self.assertEqual([word for word, _ in settings['time']['choices']], list(dual_waveform.TIMES))
+        self.assertEqual(settings['style']['environment'], 'RX3_DUAL_WAVEFORM_STYLE')
+        self.assertEqual(settings['time']['environment'], 'RX3_DUAL_WAVEFORM_TIME')
+        self.assertFalse(settings['style']['live'] or settings['time']['live'])
+
+    def test_bridge_writes_settings_only_for_the_module(self):
         result = SimpleNamespace(output='autoexec.bin', size=1, sha256='x', patches=('dual-waveform',))
         bridge = Bridge()
-        for chosen, expected in ((['dual-waveform'], {'dual-waveform': {'settings.txt': b'classic elapsed\n'}}),
-                                 (['beatjump-32bars'], {})):
-            with patch('app.ui.bridge.build_module.build_runtime', return_value=result) as writer, \
-                    patch.object(bridge, '_settle'):
-                bridge._build('1.20', chosen, pathlib.Path('key'), pathlib.Path('.'), None,
-                              build.Cancellation(), 1, 'harmonic', 0, 13, 'classic', 'elapsed')
-            self.assertEqual(writer.call_args.kwargs['supplied_files'], expected)
+        for chosen, expected in ((['dual-waveform'], True), (['beatjump-32bars'], False)):
+            with tempfile.TemporaryDirectory() as drive:
+                with patch('app.ui.bridge.build_module.build_runtime', return_value=result) as writer, \
+                        patch.object(bridge, '_settle'):
+                    bridge._build('1.20', chosen, pathlib.Path('key'), pathlib.Path(drive), None,
+                                  build.Cancellation(), 1, 'harmonic', 0, 13, 'bottom', 'classic', 'elapsed')
+                self.assertEqual(writer.call_args.kwargs['supplied_files'], {})
+                config = pathlib.Path(drive) / 'RX3_RUNTIME' / 'settings.cfg'
+                text = config.read_text() if config.exists() else ''
+                self.assertEqual('dual-waveform.style = classic\n' in text, expected)
+                self.assertEqual('dual-waveform.time = elapsed\n' in text, expected)
 
     def test_shell_exports_validated_settings_without_executing_them(self):
         script = (MODULE / 'module.sh').read_text()
         with tempfile.TemporaryDirectory() as temp:
             root = pathlib.Path(temp)
-            config = root / 'settings.txt'
             core = root / 'core'
             core.write_bytes(b'x')
-            script = script.replace('/mnt/iso/modules/dual-waveform/settings.txt', str(config))
-            prefix = f'CORE_OBJECT="{core}"\n' + '''module_begin(){ :; }
+            prefix = f'CORE_OBJECT="{core}"\nUSB="{temp}"\n' + settings_reader() + '''module_begin(){ :; }
 register_prepare_hook(){ :; }
-register_after_launch_hook(){ :; }
-say(){ :; }
+module_disabled_by_switch(){ return 1; }
 module_export(){ printf '%s=%s\\n' "$1" "$2"; }
 '''
-            cases = [(None, '3000x', 'remain'), ('classic elapsed', 'classic', 'elapsed'),
-                     ('3000x elapsed', '3000x', 'elapsed'), ('classic', 'classic', 'remain'),
-                     ('neon remain', '3000x', 'remain'), ('$(touch injected) `touch injected`', '3000x', 'remain')]
-            for raw, style, time in cases:
-                if raw is not None:
-                    config.write_text(raw + '\n')
+            cases = [(None, None, 'modern', 'remain'), ('classic', 'elapsed', 'classic', 'elapsed'),
+                     ('modern', 'elapsed', 'modern', 'elapsed'), ('classic', None, 'classic', 'remain'),
+                     ('neon', 'later', 'modern', 'remain'),
+                     ('$(touch injected)', '`touch injected`', 'modern', 'remain')]
+            runtime = root / 'RX3_RUNTIME'
+            for raw_style, raw_time, style, time in cases:
+                runtime.mkdir(exist_ok=True)
+                lines = ['version = 1']
+                if raw_style is not None:
+                    lines.append(f'dual-waveform.style = {raw_style}')
+                if raw_time is not None:
+                    lines.append(f'dual-waveform.time = {raw_time}')
+                (runtime / 'settings.cfg').write_text('\n'.join(lines) + '\n')
                 result = subprocess.run(['sh'], input=prefix + script + '\ndual_waveform_prepare\n',
                                         text=True, capture_output=True, check=True, cwd=temp)
                 self.assertIn('RX3_DUAL_WAVEFORM=1\n', result.stdout)
                 self.assertIn(f'RX3_DUAL_WAVEFORM_STYLE={style}\n', result.stdout)
                 self.assertIn(f'RX3_DUAL_WAVEFORM_TIME={time}\n', result.stdout)
                 self.assertFalse((root / 'injected').exists())
+
+    def test_shell_respects_the_utility_switch(self):
+        script = (MODULE / 'module.sh').read_text()
+        with tempfile.TemporaryDirectory() as temp:
+            core = pathlib.Path(temp) / 'core'
+            core.write_bytes(b'x')
+            prefix = f'CORE_OBJECT="{core}"\n' + '''module_begin(){ :; }
+register_prepare_hook(){ :; }
+module_disabled_by_switch(){ [ "$1" = dual-waveform ]; }
+module_setting(){ printf '%s' "$2"; }
+module_export(){ printf '%s=%s\\n' "$1" "$2"; }
+'''
+            result = subprocess.run(['sh'], input=prefix + script + '\ndual_waveform_prepare\n',
+                                    text=True, capture_output=True, check=True, cwd=temp)
+            self.assertEqual(result.stdout, '')
 
     def test_previews_exist_for_every_combination(self):
         for style in dual_waveform.STYLES:

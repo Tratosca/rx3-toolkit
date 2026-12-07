@@ -1,9 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 /* Dual Waveform — side-by-side zoomed waveforms.
  *
- * Registers a STATUS panel ("DUAL WAVE"; any panel also makes the core install
- * the track-load hook) and, when every guard matches, recomposes the native
- * zoomed-waveform window so deck 1 sits left and deck 2 right
+ * When every guard matches, recomposes the native zoomed-waveform window so deck 1 sits left and deck 2 right
  * (rx3_dual_waveform_compose.h). Any refused hook leaves the stock layout.
  * Reversible per the orchestrator contract: stop() removes every hook.
  */
@@ -74,7 +72,8 @@ static int hooked_create_window(uint32_t *handle_out, const uint32_t *info)
 static int dw_capture_install(const struct rx3_services *services)
 {
     original_create_window = (dw_create_fn)services->install_hook(
-        &dw_create_hook, DW_CREATE_WINDOW, dw_create_guard, (void *)hooked_create_window);
+        &dw_create_hook, DW_CREATE_WINDOW, dw_create_guard, (void *)hooked_create_window,
+        (void **)&original_create_window);
     if (!original_create_window) {
         services->log_line("dual-waveform: CreateWindow hook refused, layout unchanged");
         return 0;
@@ -88,35 +87,6 @@ static void dw_capture_remove(void)
         original_create_window = 0;
 }
 
-/* "DUAL WAVE" as explicit UTF-16 units (no host encoding assumption). */
-static const uint16_t dual_waveform_label[] = {
-    'D', 'U', 'A', 'L', ' ', 'W', 'A', 'V', 'E', 0
-};
-
-/* One informational widget, one row across the screen, on the STATUS tab
-   (panel 3). A STATUS widget shows a caption and consumes touch without
-   firing, so no fire/is_on callbacks are needed. */
-static const struct rx3_pad_widget dual_waveform_widgets[] = {
-    { .kind = RX3_PAD_STATUS, .weight = 1u },
-};
-
-static const uint16_t *dual_waveform_caption(unsigned int deck,
-                                             unsigned int widget,
-                                             unsigned int part)
-{
-    (void)deck; (void)widget; (void)part;
-    return dual_waveform_label;
-}
-
-static const struct rx3_pad_row dual_waveform_row = {
-    .panel_id = 3u,
-    .tab_image = 0u,
-    .scope = RX3_PAD_SCOPE_SCREEN,
-    .count = 1u,
-    .widgets = dual_waveform_widgets,
-    .caption = dual_waveform_caption,
-};
-
 static int configured(void)
 {
     const char *value = getenv("RX3_DUAL_WAVEFORM");
@@ -126,24 +96,19 @@ static int configured(void)
 static int start(const struct rx3_services *services)
 {
     framework = services;
-    if (!services->panels)
+    if (!services->install_hook || !services->uninstall_hook)
         return 0;
-    /* Registering the panel both shows a visible element and makes the core
-       install the track-load hook. Refuse cleanly so the orchestrator rolls
-       back if the panel slot is taken. */
-    if (!services->panels->register_row(&dual_waveform_row)) {
-        services->log_line("dual-waveform: STATUS panel slot refused");
-        return 0;
-    }
-    services->log_line("dual-waveform: started, STATUS panel registered");
     dw_settings_load();
     services->log_line(dw_style == DW_STYLE_CLASSIC ? "dual-waveform: style classic"
-                                                    : "dual-waveform: style cdj-3000x");
-    /* The layout change is optional: without every hook the native stacked
-       layout stays and the STATUS panel keeps working. */
-    if (services->install_hook && services->uninstall_hook &&
-        dw_capture_install(services) && !dw_compose_install(services))
+                                                    : "dual-waveform: style modern");
+    /* All-or-nothing: without every hook the native stacked layout stays. */
+    if (!dw_capture_install(services))
+        return 0;
+    if (!dw_compose_install(services)) {
         dw_capture_remove();
+        return 0;
+    }
+    services->log_line("dual-waveform: started");
     return 1;
 }
 
@@ -153,38 +118,10 @@ static void stop(void)
         return;
     dw_compose_remove();
     dw_capture_remove();
-    if (framework->panels)
-        framework->panels->unregister_row(&dual_waveform_row);
-}
-
-/* On the native load thread, after the original load and the providers. */
-static void track_did_load(unsigned int deck, void *reader, const void *track_info)
-{
-    (void)reader;
-    (void)track_info;
-    if (!framework || !dw_info_enabled || deck >= 2u)
-        return;
-    /* Layout work happens in the PLAYMODE hook, not on load. One set of raw
-       values per load lets the info-band units be checked against the deck. */
-    struct dw_deck_info info;
-    unsigned int beats = 0;
-    const struct dw_beat *grid = dw_beat_grid(deck, &beats);
-    dw_read_deck(deck, &info);
-    framework->log_number("dual-waveform: loaded deck", deck);
-    framework->log_number("dual-waveform: total ms", info.total_ms);
-    framework->log_number("dual-waveform: bpm x100", (unsigned long)info.bpm_x100);
-    framework->log_number("dual-waveform: tempo raw", (unsigned long)info.tempo_x100);
-    framework->log_number("dual-waveform: grid beats", beats);
-    if (grid) {
-        framework->log_number("dual-waveform: beat0 number", grid[0].number);
-        framework->log_number("dual-waveform: beat0 bpm x100", grid[0].bpm_x100);
-        framework->log_number("dual-waveform: beat0 ms", grid[0].time_ms);
-    }
 }
 
 const struct rx3_module rx3_dual_waveform_module = {
     .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
     .name = "dual-waveform", .configured = configured,
-    .start = start, .stop = stop,
-    .track_did_load = track_did_load
+    .start = start, .stop = stop
 };

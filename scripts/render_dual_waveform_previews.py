@@ -18,7 +18,7 @@ from PIL import Image
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 MODULES = ROOT / "mod" / "modules"
 OUTPUT = ROOT / "app" / "ui" / "web"
-STYLES = ("3000x", "classic")
+STYLES = ("modern", "classic")
 TIMES = ("remain", "elapsed")
 PREVIEW_WIDTH = 446  # half size keeps the assets small; the UI shows them scaled
 
@@ -34,7 +34,7 @@ HARNESS = r'''
 struct installed_hook { void *record; };
 struct rx3_services {
     void (*log_number)(const char *, unsigned long); void (*log_line)(const char *);
-    void *(*install_hook)(struct installed_hook *, unsigned long, const uint8_t[8], void *);
+    void *(*install_hook)(struct installed_hook *, unsigned long, const uint8_t[8], void *, void **);
     int (*uninstall_hook)(struct installed_hook *);
 };
 static const struct rx3_services *framework;
@@ -70,7 +70,7 @@ static void strip(uint16_t *window, unsigned stride, unsigned deck)
 int main(int argc, char **argv)
 {
     if (argc != 3) return 2;
-    dw_style = !strcmp(argv[1], "classic") ? DW_STYLE_CLASSIC : DW_STYLE_3000X;
+    dw_style = !strcmp(argv[1], "classic") ? DW_STYLE_CLASSIC : DW_STYLE_MODERN;
     dw_time_elapsed = !strcmp(argv[2], "elapsed");
     static uint16_t window[DW_WAVE_HEIGHT * DW_WAVE_WIDTH];
     strip(window, DW_WAVE_WIDTH, 0);

@@ -25,7 +25,7 @@ class ModuleBoundaryTests(unittest.TestCase):
         ('runtime/rx3_composition.c', 'keyshift'), ('runtime/rx3_composition.c', 'key-match'),
         ('runtime/rx3_composition.c', 'logo'), ('runtime/rx3_composition.c', 'now-playing'),
         ('runtime/rx3_composition.c', 'samples'), ('runtime/rx3_composition.c', 'stems'),
-        ('runtime/rx3_composition.c', 'touch-cue'),
+        ('runtime/rx3_composition.c', 'touch-cue'), ('runtime/rx3_composition.c', 'dual-waveform'),
         # The core's log still has the name of the stems prototype it grew from.
         ('module.sh', 'stems'), ('rx3_core_hook.c', 'stems'), ('services/rx3_log.c', 'stems'),
         # The word, in a log line, not the logging module.

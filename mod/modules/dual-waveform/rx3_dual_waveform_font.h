@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #ifndef RX3_DUAL_WAVEFORM_FONT_H
 #define RX3_DUAL_WAVEFORM_FONT_H
-/* Minimal 5x7 bitmap font and RGB565 primitives for the CDJ-style info bands.
+/* Minimal 5x7 bitmap font and RGB565 primitives for the info bands.
  * Self-contained: no native text service, no allocation, clipped to the
  * 892x444 waveform window. Each row byte holds 5 pixels, bit 4 = leftmost. */
 

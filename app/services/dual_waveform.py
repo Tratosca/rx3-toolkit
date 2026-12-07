@@ -3,9 +3,9 @@
 from app.localization import LocalizedError
 
 MODULE_ID = "dual-waveform"
-STYLES = ("3000x", "classic")
+STYLES = ("modern", "classic")
 TIMES = ("remain", "elapsed")
-DEFAULT_STYLE = "3000x"
+DEFAULT_STYLE = "modern"
 DEFAULT_TIME = "remain"
 
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MPL-2.0
-"""Generate the anti-aliased glyph header used by the Dual Waveform CDJ-3000X style.
+"""Generate the anti-aliased glyph header used by the Dual Waveform Modern design.
 
 The glyphs are rendered from Barlow Semi Condensed (SIL Open Font License 1.1,
 see mod/modules/dual-waveform/OFL.txt). The font files are not stored in the

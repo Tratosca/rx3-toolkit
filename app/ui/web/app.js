@@ -24,7 +24,7 @@ var state = {
   keyMatchRules: savedKeyMatchRules(),
   browseColumn: savedBrowseColumn(),
   stemPads: savedStemPads(),
-  dualWaveformStyle: savedChoice("rx3.dualWaveformStyle", ["3000x","classic"]),
+  dualWaveformStyle: savedChoice("rx3.dualWaveformStyle", ["modern","classic"]),
   dualWaveformTime: savedChoice("rx3.dualWaveformTime", ["remain","elapsed"]),
 };
 
@@ -71,7 +71,7 @@ function dualWaveformCard(tile, on) {
     try {window.localStorage.setItem(name,value);} catch (_) {}
     refresh();
   }
-  var design=dualWaveformSelect("dual-waveform-style","dualWaveform.design",["3000x","classic"],
+  var design=dualWaveformSelect("dual-waveform-style","dualWaveform.design",["modern","classic"],
     state.dualWaveformStyle,!on,function(value){remember("dualWaveformStyle","rx3.dualWaveformStyle",value);});
   var time=dualWaveformSelect("dual-waveform-time","dualWaveform.time",["remain","elapsed"],
     state.dualWaveformTime,!on,function(value){remember("dualWaveformTime","rx3.dualWaveformTime",value);});

@@ -33,6 +33,7 @@ NO_GUIDE = {
     "asshole-mode": "one line in the README says it all",
     "theme-white": "one line in the README says it all",
     "beatjump-32bars": "one line in the README says it all",
+    "dual-waveform": "nothing to press: the card preview and one line in the README show it",
     "beatjump-no-quantize": "one line in the README says it all",
     "decoder-sleep": "comes with the Beat Jump modules, nothing to use on its own",
     "logging": "a troubleshooting aid, covered by the README's FAQ",

@@ -3,7 +3,7 @@
 
 A CDJ-style performance screen: both decks' zoomed waveforms **side by side**
 (deck 1 left, deck 2 right), each centred on its own playhead, with the
-classic CDJ readouts around them.
+usual deck readouts around them.
 
 ```
 ┌──────────────────────┬──────────────────────┐
@@ -23,13 +23,14 @@ the module's own renderer:
 
 | Setting | Choices | Default |
 | --- | --- | --- |
-| Design | **CDJ-3000X** (anti-aliased type, slim beat segments, progress bar that turns red in the last 30 s) or **Classic** (CDJ-2000-like pixel type, beat boxes) | CDJ-3000X |
+| Design | **Modern** (anti-aliased type, slim beat segments, progress bar that turns red in the last 30 s) or **Classic** (pixel type, beat boxes) | Modern |
 | Large time display | Remaining time or elapsed time | Remaining |
 
 Install the mod; the zoomed-waveform area changes as soon as the player
-restarts. A changed setting restarts the player once when the drive is
-inserted. Remove the drive and restart for the stock layout. The command-line
-build uses the defaults.
+restarts. The settings are stored in `RX3_RUNTIME/settings.cfg`; a changed
+setting restarts the player once when the drive is inserted. On the deck,
+**UTILITY > RX3 TOOLKIT** has an ON/OFF row for Dual Waveform; OFF keeps the
+stock layout from the next start. The command-line build uses the defaults.
 
 ## How it works
 
@@ -44,7 +45,7 @@ build uses the defaults.
 - The readouts come from native getters (called, never hooked): BPM, tempo
   rate, position and length, and the track's beat grid (beat in bar 1–4 and
   bar count from the first downbeat). Missing or implausible values show `--`.
-- Text: the CDJ-3000X design uses glyphs pre-rendered from Barlow Semi Condensed
+- Text: the Modern design uses glyphs pre-rendered from Barlow Semi Condensed
   (SIL Open Font License 1.1, `OFL.txt`) by `scripts/gen_dual_waveform_glyphs.py`;
   Classic uses a built-in 5×7 bitmap font. No native text service is used.
 - BPM shows one truncated decimal, as the player does (130.05 → 130.0).
@@ -61,9 +62,10 @@ does not match, the bands show `--`.
   waveform reads as more zoomed in than stock.
 - Tempo is shown as the native rate in 0.01 % steps; bar counting assumes the
   rekordbox beat grid's 4/4 numbering.
-- Conflicts with **Samples** (both own the STATUS panel slot).
 - Validated on an RX3 with FW 1.20: the side-by-side layout and the Classic
-  info bands. The CDJ-3000X design and the two settings are host-tested
+  info bands. The Modern design and the two settings are host-tested
   (layout, beat lookup, formatting, clipping) and pending their first hardware
-  run. FW 1.19 is not verified and not offered; `scripts/check_addresses.py`
-  against a 1.19 rbp is the first step to add it.
+  run. FW 1.19 is offered, because the Toolkit builds one image for both
+  versions, but it is not verified: the addresses were found on 1.20. If they
+  differ on 1.19, the guards refuse the hooks and the stock layout stays.
+  `scripts/check_addresses.py` against a 1.19 rbp settles it.

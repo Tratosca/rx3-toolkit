@@ -110,6 +110,7 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 | **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX ([guide](docs/guides/fr/fx-frequency.md)). Les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH. |
 | **Morceau en cours** | Envoie à un ordinateur branché sur le port USB-B arrière le titre, le BPM, le tempo et l'état à l'antenne de chaque deck ([guide](docs/guides/fr/now-playing.md)). |
 | **TOUCH CUE** | Avec NEEDLE LOCK activé, touchez la forme d'onde d'un deck en lecture : ce passage sort au casque, et la salle entend toujours le deck ([guide](docs/guides/fr/touch-cue.md)). |
+| **Dual Waveform** | Les formes d'onde zoomées des deux decks côte à côte, deck 1 à gauche et deck 2 à droite, avec BPM, tempo, compteur de temps et durée autour. Deux designs, Moderne et Classique. Testé sur FW 1.20. |
 
 ## Le menu RX3 TOOLKIT
 

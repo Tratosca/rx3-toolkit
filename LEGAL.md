@@ -18,7 +18,7 @@ Nothing in this repository, its history, or its releases contains:
 - any encryption key, or material from which one can be derived;
 - any firmware image, update package, or filesystem image of the device;
 - any binary authored by the manufacturer;
-- any font, typeface, or other licensed resource belonging to a third party.
+- any font, typeface, or other licensed resource belonging to a third party, except fonts under the SIL Open Font License listed in THIRD_PARTY_NOTICES.md.
 
 Where the device runs software covered by the GPL or LGPL, this project relies on the sources the manufacturer publishes itself in satisfaction of those licences, and on nothing else.
 

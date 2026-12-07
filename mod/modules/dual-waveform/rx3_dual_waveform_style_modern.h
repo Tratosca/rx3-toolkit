@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
-#ifndef RX3_DUAL_WAVEFORM_STYLE3000_H
-#define RX3_DUAL_WAVEFORM_STYLE3000_H
-/* CDJ-3000X-inspired info bands: anti-aliased Barlow Semi Condensed glyphs
+#ifndef RX3_DUAL_WAVEFORM_STYLE_MODERN_H
+#define RX3_DUAL_WAVEFORM_STYLE_MODERN_H
+/* Modern info bands: anti-aliased Barlow Semi Condensed glyphs
  * (rx3_dual_waveform_glyphs.h), dark panels, thin separators, slim beat
  * segments and a track progress bar that turns red near the end.
  * Original artwork; no Pioneer assets are used. */
@@ -190,11 +190,11 @@ static void dw3_bottom(const struct dw_canvas *canvas, int x0, const struct dw_d
     }
 }
 
-static void dw_draw_deck_3000x(const struct dw_canvas *canvas, int x0, unsigned int deck,
+static void dw_draw_deck_modern(const struct dw_canvas *canvas, int x0, unsigned int deck,
                                const struct dw_deck_info *info)
 {
     dw3_top(canvas, x0, deck, info);
     dw3_bottom(canvas, x0, info);
 }
 
-#endif /* RX3_DUAL_WAVEFORM_STYLE3000_H */
+#endif /* RX3_DUAL_WAVEFORM_STYLE_MODERN_H */

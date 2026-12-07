@@ -9,8 +9,8 @@
  *
  * After the native call has redrawn that window, the deck strips are
  * snapshotted (centre 446 columns only) and recomposed in place:
- *   left half  = deck 1 centre crop, native height, CDJ info above/below
- *   right half = deck 2 centre crop, native height, CDJ info above/below
+ *   left half  = deck 1 centre crop, native height, info above/below
+ *   right half = deck 2 centre crop, native height, info above/below
  * Each deck keeps its playhead centred in its own half. Colours, cues and the
  * beat grid are native pixels, so nothing is re-rendered. Info bands:
  * rx3_dual_waveform_info.h.
@@ -82,7 +82,7 @@ static void dw_snapshot_strips(const uint16_t *pixels, uint32_t stride)
 
 #include "rx3_dual_waveform_info.h"
 
-/* Waveforms at native height (1:1, rows DW_WAVE_TOP..+221), CDJ info bands
+/* Waveforms at native height (1:1, rows DW_WAVE_TOP..+221), info bands
    above and below, a divider between the decks over the full height. */
 static void dw_compose(uint16_t *pixels, uint32_t stride)
 {
@@ -137,13 +137,15 @@ static int dw_compose_install(const struct rx3_services *services)
         return 0;
     }
     original_unlock_window = (dw_unlock_fn)services->install_hook(
-        &dw_unlock_hook, DW_UNLOCK_WINDOW, dw_unlock_guard, (void *)hooked_unlock_window);
+        &dw_unlock_hook, DW_UNLOCK_WINDOW, dw_unlock_guard, (void *)hooked_unlock_window,
+        (void **)&original_unlock_window);
     if (!original_unlock_window) {
         services->log_line("dual-waveform: UnlockWindow hook refused, layout unchanged");
         return 0;
     }
     original_playmode_set = (dw_playmode_fn)services->install_hook(
-        &dw_playmode_hook, DW_PLAYMODE_SET, dw_playmode_guard, (void *)hooked_playmode_set);
+        &dw_playmode_hook, DW_PLAYMODE_SET, dw_playmode_guard, (void *)hooked_playmode_set,
+        (void **)&original_playmode_set);
     if (!original_playmode_set) {
         services->log_line("dual-waveform: PLAYMODE_Set hook refused, layout unchanged");
         if (services->uninstall_hook(&dw_unlock_hook))

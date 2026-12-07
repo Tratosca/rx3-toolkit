@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #ifndef RX3_DUAL_WAVEFORM_INFO_H
 #define RX3_DUAL_WAVEFORM_INFO_H
-/* CDJ-style info bands above and below each deck's waveform.
+/* info bands above and below each deck's waveform.
  *
  * Data comes only from native getters, called (never hooked) after their
  * guard bytes matched at install time (FW 1.20, rbp SHA-1 3513d34b…):
@@ -51,8 +51,8 @@ struct dw_deck_info {
 static int dw_info_enabled;
 
 /* User settings from the toolkit (module.sh exports them; read once in start). */
-enum dw_style { DW_STYLE_3000X = 0, DW_STYLE_CLASSIC = 1 };
-static int dw_style = DW_STYLE_3000X;
+enum dw_style { DW_STYLE_MODERN = 0, DW_STYLE_CLASSIC = 1 };
+static int dw_style = DW_STYLE_MODERN;
 static int dw_time_elapsed; /* 0 = remaining time large (default), 1 = elapsed */
 
 static int dw_equals(const char *a, const char *b)
@@ -70,7 +70,7 @@ static void dw_settings_load(void)
 {
     const char *style = getenv("RX3_DUAL_WAVEFORM_STYLE");
     const char *time = getenv("RX3_DUAL_WAVEFORM_TIME");
-    dw_style = dw_equals(style, "classic") ? DW_STYLE_CLASSIC : DW_STYLE_3000X;
+    dw_style = dw_equals(style, "classic") ? DW_STYLE_CLASSIC : DW_STYLE_MODERN;
     dw_time_elapsed = dw_equals(time, "elapsed");
 }
 
@@ -96,7 +96,7 @@ static int dw_info_install(const struct rx3_services *services)
         !memcmp((const void *)DW_UI_GET_PLAY_BPM, dw_ui_get_play_bpm_guard, 8u) &&
         !memcmp((const void *)DW_UI_GET_PLAY_TEMPO_RATE, dw_ui_get_play_tempo_rate_guard, 8u) &&
         !memcmp((const void *)DW_PLAYENGINE_BEATPOS, dw_playengine_beatpos_guard, 8u);
-    services->log_line(dw_info_enabled ? "dual-waveform: CDJ info bands enabled"
+    services->log_line(dw_info_enabled ? "dual-waveform: info bands enabled"
                                        : "dual-waveform: info getter guard mismatch, bands blank");
     return dw_info_enabled;
 }
@@ -171,7 +171,7 @@ static void dw_read_deck(unsigned int deck, struct dw_deck_info *info)
     dw_locate_beat(grid, count, info->time_ms, &info->beat, &info->bar);
 }
 
-/* ---- classic (CDJ-2000-like) drawing ---- */
+/* ---- classic drawing ---- */
 static void dw_draw_top_band(const struct dw_canvas *canvas, int x0, unsigned int deck,
                              const struct dw_deck_info *info)
 {
@@ -208,7 +208,7 @@ static void dw_draw_bottom_band(const struct dw_canvas *canvas, int x0,
     char text[24];
     const int top = DW_BOTTOM_TOP;
     dw_fill_rect(canvas, x0, top, (int)DW_HALF_WIDTH, (int)DW_WAVE_HEIGHT - top, DW_RGB_BLACK);
-    /* Four beat boxes, CDJ style: downbeat red, others white. */
+    /* Four beat boxes: downbeat red, others white. */
     for (int i = 0; i < 4; i++) {
         int bx = x0 + DW_MARGIN + i * 50;
         uint16_t lit = i == 0 ? DW_RGB_RED : DW_RGB_WHITE;
@@ -241,7 +241,7 @@ static void dw_draw_bottom_band(const struct dw_canvas *canvas, int x0,
                  top + 60, text, 4, DW_RGB_WHITE);
 }
 
-#include "rx3_dual_waveform_style3000.h"
+#include "rx3_dual_waveform_style_modern.h"
 
 static void dw_draw_deck(const struct dw_canvas *canvas, unsigned int deck,
                          const struct dw_deck_info *info)
@@ -251,7 +251,7 @@ static void dw_draw_deck(const struct dw_canvas *canvas, unsigned int deck,
         dw_draw_top_band(canvas, x0, deck, info);
         dw_draw_bottom_band(canvas, x0, info);
     } else {
-        dw_draw_deck_3000x(canvas, x0, deck, info);
+        dw_draw_deck_modern(canvas, x0, deck, info);
     }
 }
 
