@@ -519,11 +519,10 @@ int main(void){
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_browse_columns_module;
-static unsigned expected,registered,removed;
-static int add(const void *owner,const struct rx3_browse_column *c){assert(owner&&c&&c->caption&&c->field==expected);
+static unsigned expected,registered;
+static int add(const struct rx3_browse_column *c){assert(c&&c->caption&&c->field==expected);
 if(expected==10){const uint16_t rating[]={'R','A','T','I','N','G',0};assert(!memcmp(c->caption,rating,sizeof(rating)));}registered++;return 1;}
-static void remove_owner(const void *owner){assert(owner);removed++;}
-static const struct rx3_browse_service browse={.column=add,.unregister_owner=remove_owner};
+static const struct rx3_browse_service browse={.add_column=add};
 static const char *chosen;
 static const char *value(const char *key){assert(!strcmp(key,"browse-columns.column"));return chosen;}
 static const struct rx3_settings_service settings={value};
@@ -532,8 +531,8 @@ int main(void){
     const char *choices[]={"13","15","7","11","10","14","15junk",0};unsigned fields[]={13,15,7,11,10,13,13,13};
     for(unsigned i=0;i<8;i++) {
         chosen=choices[i];expected=fields[i];
-        assert(rx3_browse_columns_module.start(&api));rx3_browse_columns_module.stop();
+        assert(rx3_browse_columns_module.start(&api));
     }
-    assert(registered==8&&removed==8);return 0;
+    assert(registered==8 && !rx3_browse_columns_module.stop);return 0;
 }
 ''',['browse-columns/rx3_browse_columns_module.c'])
