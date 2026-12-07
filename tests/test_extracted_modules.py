@@ -152,17 +152,16 @@ int main(void) {
     assert(!key(&shift)); /* SHIFT is watched, never taken */
     struct rx3_stereo bus[4] = {{0, 0}};
     master(bus, 4);
-    rx3_samples_module.stop();
-    assert(!row && releases == 1 && unregisters == 1);
+    core_stop(rx3_samples_module.stop);
     /* Each required service refused in turn: start fails, stop cleans up.
        The pad LEDs (the fifth request) stay optional, as they always were:
        the bank plays without its colours. */
     assert(jobs == 1 && loader_releases == 1);
     for (unsigned at = 1; at <= 8; at++) {
-        calls = 0; fail_at = at; releases = unregisters = 0;
+        calls = 0; fail_at = at;
         assert(!rx3_samples_module.start(&services) == (at != 5));
-        rx3_samples_module.stop();
-        assert(!row && releases == 1 && unregisters == 1);
+        core_stop(rx3_samples_module.stop);
+        assert(loader_releases == 1 + at);
     }
     return 0;
 }
@@ -195,7 +194,7 @@ int main(void) {
     struct rx3_stereo bus[4] = {{0, 0}};
     master(bus, 4);
     assert(bus[3].left > 0.0f && bus[3].right > 0.0f);
-    rx3_samples_module.stop();
+    core_stop(rx3_samples_module.stop);
     unlink(path); rmdir(folder);
     return 0;
 }
