@@ -14,6 +14,10 @@
 - **FX FREQUENCY**: the bands split like on Pioneer's XDJ-AZ. HIGH now starts at about 3.1 kHz instead of 4.6 kHz. With HELIX and ROLL, a band you turn dark is cut at once, tail included. The other effects keep their tail.
 - **Heard key**: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did.
 
+### 🐛 Fixed
+
+- **Stems**: in the colour waveform of a stem mix, the loudest moment no longer drops to an empty column. It now reaches full height.
+
 ### 🔧 Under the hood
 
 - README and guides: typos are fixed, and the sentences are clearer and shorter, without semicolons. The stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab are corrected.

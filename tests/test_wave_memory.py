@@ -26,6 +26,21 @@ class BankTests(unittest.TestCase):
         columns = wave_memory.columns_from_blocks([noise], frames)
         self.assertEqual(sorted(columns), [b"PWV3", b"PWV5", b"PWV7"])
 
+    def test_rgb_peak_excluded_from_normalizer_saturates_like_the_fallback(self):
+        sys.path.insert(0, str(ROOT / "app/stems"))
+        self.addCleanup(sys.path.remove, str(ROOT / "app/stems"))
+        import wave_memory
+        from app.stems import wave_dsp
+
+        # The loudest column of a selection must show at full height, not wrap to 0.
+        bands = ([9000] * 14, [5000] * 14, [3000] * 14)
+        for peak in (32592, 32767):
+            full = [31840] * 14
+            full[6] = peak  # Last millisecond of the first column is excluded.
+            data = wave_memory.encode([], [], full, *bands, 2, b"PWV5")
+            self.assertEqual((int.from_bytes(data[:2], "big") >> 2) & 31, 31)
+            self.assertEqual(data, wave_dsp.encode([], [], full, *bands, 2, b"PWV5"))
+
 
 if __name__ == "__main__":
     unittest.main()
