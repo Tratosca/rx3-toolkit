@@ -59,6 +59,12 @@ struct rx3_image_service {
     /* Render thread, at a render-pass boundary. */
     void (*select_variant)(int light);
     int (*light_active)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    unsigned int (*recolour)(unsigned int source, uint16_t from, uint16_t to);
+    unsigned int (*bitmap)(unsigned int source, const uint16_t *pixels,
+                           unsigned int width, unsigned int height);
+    int (*use_variants)(const struct rx3_image_policy *);
 };
 extern const struct rx3_image_service rx3_images;
 #endif

@@ -17,7 +17,7 @@
 #include "rx3_loader_api.h"
 #include "rx3_settings_api.h"
 #include "rx3_utility_api.h"
-#define RX3_MODULE_API_VERSION 27u
+#define RX3_MODULE_API_VERSION 28u
 /* Static composition contract, not a promise of a stable dynamic ABI.
  * All descriptors have process lifetime. Startup is serial and explicit.
  * A failed start is followed by stop, including partial installation.
@@ -64,7 +64,8 @@ struct rx3_services {
                          const void *replacement, unsigned int length);
     /* The single provider behind mix_state() and waveform(). A second
        provider is refused; only the current one can withdraw. Readers run on
-       render and waveform threads: no allocation, I/O or waiting. */
+       render and waveform threads: no allocation, I/O or waiting. Provide
+       from start(): the provider is withdrawn when its module stops. */
     int (*provide_mix)(struct rx3_mix_state (*)(unsigned int deck));
     void (*withdraw_mix)(struct rx3_mix_state (*)(unsigned int deck));
     int (*provide_waveform)(unsigned int (*)(unsigned int deck, unsigned int mask,
@@ -79,6 +80,13 @@ struct rx3_services {
     int (*module_active)(const char *id);
     /* Rows a module adds among UTILITY's own (rx3_utility_api.h). */
     const struct rx3_utility_service *utility;
+    /* install_hook for the module that is starting, only from start(). When
+       the module stops, the core detaches its hooks before anything else,
+       calls stop() so the module can wait for its own callbacks in flight,
+       then releases them. A hook that cannot be detached leaves the whole
+       module in place. */
+    void *(*hook)(struct installed_hook *, unsigned long,
+                  const uint8_t[8], void *, void **);
 };
 struct rx3_module {
     unsigned int version;

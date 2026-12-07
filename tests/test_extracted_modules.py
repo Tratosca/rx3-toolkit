@@ -69,7 +69,8 @@ static const struct rx3_input_service input = {.register_pad = register_pad, .re
     .unregister_owner = unregister_owner, .shift_held = shift_held,
     .blink_on = blink_on, .blink_restart = blink_restart};
 static int deck_bpm(unsigned d) { (void)d; return 12000; }
-static const struct rx3_audio_service audio = {claim_stream, release_stream, claim_master, release_master, 0, 0, deck_bpm, 0};
+static const struct rx3_audio_service audio = {.claim_deck_stream = claim_stream, .release_deck_stream = release_stream,
+    .claim_master = claim_master, .release_master = release_master, .deck_bpm = deck_bpm};
 static const char *no_setting(const char *key) { (void)key; return 0; }
 static const struct rx3_settings_service settings = {no_setting};
 static const struct rx3_services services = {.log_line = quiet, .log_number = quiet_number,

@@ -288,6 +288,76 @@ int main(void) {
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
+    def test_the_core_releases_what_a_module_registered_in_start(self):
+        self.run_units('''
+#include "core/api/rx3_module_api.h"
+#include "core/runtime/rx3_modules.h"
+#include "core/services/rx3_images.h"
+#include "core/services/rx3_panels.h"
+#include "core/services/rx3_mix_state.h"
+static struct installed_hook first, second;
+static char trace[64]; static unsigned traced, stuck;
+static void note(char c) { trace[traced++]=c; }
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
+    (void)a;(void)g;(void)o; note(h==&first?'I':'i'); return r;
+}
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { note(h==&first?'D':'d'); return !(stuck && h==&second); }
+int release_hook(struct installed_hook *h) { note(h==&first?'R':'r'); return 1; }
+void log_line(const char *s) { assert(s); }
+static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
+static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
+static const struct rx3_utility_service utility={added,removed};
+static const struct rx3_services *framework;
+static struct rx3_mix_state mix(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
+static struct rx3_mix_state other(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
+static const struct rx3_pad_widget widgets[1]={{RX3_PAD_BUTTON,1}};
+static const struct rx3_pad_row row={.panel_id=5,.count=1,.widgets=widgets};
+static const uint16_t label[]={'X',0},dark[]={'D',0},light[]={'L',0};
+static const uint16_t *const choices[]={dark,light};
+static unsigned current(void) { return 0; }
+static void chosen(unsigned c) { (void)c; }
+static const struct rx3_utility_choice choice={label,choices,2u,28u,current,chosen};
+static void replacement(void) {}
+static unsigned fail, stops;
+static int start(const struct rx3_services *s) {
+    framework=s;
+    return s->hook(&first,0x1000,0,(void *)replacement,0) &&
+           s->hook(&second,0x2000,0,(void *)replacement,0) &&
+           s->images->recolour(0xa0fu,1,2) && s->panels->register_row(&row) &&
+           s->utility->add_row(&choice) && s->provide_mix(mix) && !fail;
+}
+/* Everything but the trampolines is gone when stop() runs. */
+static void stop(void) {
+    note('S'); stops++;
+    assert(!rx3_image_count() && !rx3_panel_find(5));
+    assert(rx3_mix_claim(other)); rx3_mix_release(other);
+}
+const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};
+const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
+const unsigned int rx3_bundle_count=1;
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    rx3_modules_bind_utility(&utility);
+    /* A start that fails halfway: hooks detached newest first, the rest
+       released, stop(), then the trampolines. */
+    fail=1; assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
+    assert(!strcmp(trace,"IiUdDuSrR"));
+    /* Outside start() nothing registers: there is no module to own it. */
+    assert(!framework->hook(&first,0x1000,0,(void *)replacement,0) &&
+           !framework->images->recolour(0xa0fu,1,2) && !framework->panels->register_row(&row));
+    /* A module that started is released the same way when it stops. */
+    memset(trace,0,sizeof(trace)); traced=0; fail=0;
+    assert(rx3_modules_start()==1 && rx3_image_count()==1 && rx3_panel_find(5));
+    rx3_modules_stop(); assert(!strcmp(trace,"IiUdDuSrR") && stops==2);
+    /* A hook that stays attached keeps the whole module, its state included. */
+    memset(trace,0,sizeof(trace)); traced=0; stuck=1;
+    assert(rx3_modules_start()==1); rx3_modules_stop();
+    assert(!strcmp(trace,"IiUdD") && stops==2 && rx3_image_count()==1 && rx3_panel_find(5));
+    return 0;
+}
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
     def test_a_module_reads_the_live_choice_then_the_session_value(self):
         self.run_units('''
 #include "core/api/rx3_module_api.h"

@@ -19,6 +19,10 @@ struct rx3_browse_service {
     void (*unregister_owner)(const void *owner);
     struct rx3_harmonic_reference (*reference)(void);
     void (*deck_key)(unsigned int deck,int source_key,int semitones);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*add_column)(const struct rx3_browse_column *);
+    int (*add_marker)(const struct rx3_browse_marker *);
 };
 extern const struct rx3_browse_service rx3_browse;
 #endif

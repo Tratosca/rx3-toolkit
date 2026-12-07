@@ -23,6 +23,7 @@ struct rx3_screen_client {
     int (*touch)(int x, int y, int pressed);
 };
 struct rx3_screen_service {
+    /* Only from start(); the client is released when its module stops. */
     int (*claim)(const struct rx3_screen_client *);
     void (*release)(const struct rx3_screen_client *);
     /* UI thread: draw `image_id` over x1,y1..x2,y2, in the window and layer

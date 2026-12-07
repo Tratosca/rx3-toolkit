@@ -85,6 +85,12 @@ struct rx3_input_service {
        lights and on-screen controls share it, so they cannot drift apart. */
     int (*blink_on)(void);
     void (*blink_restart)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*on_pad)(unsigned int priority, rx3_pad_handler);
+    int (*on_key)(unsigned int priority, rx3_key_handler);
+    int (*on_lights)(unsigned int refresh, rx3_light_fn);
+    int (*close_panels_on_mode_keys)(void);
 };
 extern const struct rx3_input_service rx3_input;
 #endif

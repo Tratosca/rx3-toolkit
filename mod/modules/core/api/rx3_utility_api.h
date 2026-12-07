@@ -5,7 +5,8 @@
  * choice rows. The core builds the one table the firmware reads and is the
  * only writer of its references to it; the module only answers.
  * Add the row from start(): the core builds the table once modules have
- * started, and keeps these pointers for the life of the process.
+ * started, keeps these pointers for the life of the process, and removes the
+ * row's link to its module when that module stops.
  */
 struct rx3_utility_choice {
     const uint16_t *label;           /* indented like the stock rows */

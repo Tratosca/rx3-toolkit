@@ -27,7 +27,8 @@ static void invalidate(void)
     }
 #endif
 }
-const struct rx3_text_service rx3_text = {claim, release, invalidate};
+/* The owner-less entries are the module runtime's, filled where it builds the services. */
+const struct rx3_text_service rx3_text = {claim, release, invalidate, 0};
 
 void rx3_text_draw_native(void *render, void *glyph,
                           void (*native_draw)(void *, void *))

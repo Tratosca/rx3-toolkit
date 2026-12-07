@@ -452,5 +452,6 @@ void rx3_input_trace_keys(unsigned int limit)
 
 const struct rx3_input_service rx3_input = {
     register_pad, register_key, register_lights, claim_mode_keys,
-    unregister_owner, shift_is_held, blink_on, blink_restart
+    unregister_owner, shift_is_held, blink_on, blink_restart,
+    0, 0, 0, 0 /* on_pad, on_key, on_lights, close_panels_on_mode_keys: the module runtime's */
 };

@@ -28,6 +28,9 @@ struct rx3_text_service {
     void (*release)(const void *owner);
     /* Render thread at the mode-switch boundary. Queues native text redraw. */
     void (*invalidate)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*use_policy)(const struct rx3_text_policy *);
 };
 extern const struct rx3_text_service rx3_text;
 #endif

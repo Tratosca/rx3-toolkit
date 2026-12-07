@@ -53,6 +53,11 @@ struct rx3_audio_service {
     /* The rx3_beat_fx_type running on the block in flight, read just before
        capture() and before send(). Only from those callbacks and ret(). */
     unsigned int (*beat_fx_type)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*on_deck_stream)(rx3_deck_stream_fn);
+    int (*on_master)(rx3_master_fn);
+    int (*on_beat_fx)(const struct rx3_beat_fx_client *);
 };
 extern const struct rx3_audio_service rx3_audio;
 #endif
