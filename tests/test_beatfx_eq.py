@@ -18,20 +18,16 @@ static double sine(double x) {
 }
 #include "beatfx-eq/rx3_beatfx_eq_module.c"
 static rx3_key_handler key_handler; static rx3_light_fn mixer_lights;
-static const struct rx3_beat_fx_client *fx; static unsigned refuse, released, unregistered;
-static int reg_key(const void *o, unsigned p, rx3_key_handler h) { (void)o; (void)p; key_handler = h; return refuse != 1; }
-static int reg_lights(const void *o, unsigned r, rx3_light_fn f) {
-    (void)o; assert(r == RX3_LIGHTS_MIXER); mixer_lights = f; return refuse != 2;
+static const struct rx3_beat_fx_client *fx; static unsigned refuse;
+static int reg_key(unsigned p, rx3_key_handler h) { (void)p; key_handler = h; return refuse != 1; }
+static int reg_lights(unsigned r, rx3_light_fn f) {
+    assert(r == RX3_LIGHTS_MIXER); mixer_lights = f; return refuse != 2;
 }
-static void unreg(const void *o) { (void)o; unregistered++; key_handler = 0; mixer_lights = 0; }
-static int claim(const void *o, const struct rx3_beat_fx_client *c) { (void)o; fx = c; return refuse != 3; }
-static void release(const void *o) { (void)o; released++; fx = 0; }
-static const struct rx3_input_service fake_input = {.register_key = reg_key,
-    .register_lights = reg_lights, .unregister_owner = unreg};
+static int claim(const struct rx3_beat_fx_client *c) { fx = c; return refuse != 3; }
+static const struct rx3_input_service fake_input = {.on_key = reg_key, .on_lights = reg_lights};
 static unsigned fx_type = RX3_BEAT_FX_ECHO;
 static unsigned type_now(void) { return fx_type; }
-static const struct rx3_audio_service fake_audio = {.claim_beat_fx = claim, .release_beat_fx = release,
-    .beat_fx_type = type_now};
+static const struct rx3_audio_service fake_audio = {.on_beat_fx = claim, .beat_fx_type = type_now};
 static const struct rx3_services services = {.input = &fake_input, .audio = &fake_audio};
 
 static int press(unsigned key, unsigned channel) {
@@ -64,13 +60,10 @@ class BeatFxEqTests(unittest.TestCase):
     def test_keys_lights_and_start_failure(self):
         self.run_units(HARNESS + r'''
 int main(void) {
-    /* A refused service undoes the rest. */
-    for (refuse = 1; refuse <= 3; refuse++) {
-        assert(!rx3_beatfx_eq_module.start(&services));
-        assert(!input && !audio);
-    }
-    refuse = 0; unregistered = released = 0;
-    assert(rx3_beatfx_eq_module.start(&services));
+    /* A refused service fails the start; the core releases the rest. */
+    for (refuse = 1; refuse <= 3; refuse++) assert(!rx3_beatfx_eq_module.start(&services));
+    refuse = 0;
+    assert(rx3_beatfx_eq_module.start(&services) && !rx3_beatfx_eq_module.stop);
     /* All three lit at start; NOISE, CRUSH, FILTER stay native. */
     for (unsigned c = 0; c < 3; c++) assert(lit(c) == RX3_LIGHT_ON);
     for (unsigned c = 3; c < 6; c++) assert(lit(c) == RX3_LIGHT_NATIVE);
@@ -82,7 +75,6 @@ int main(void) {
     assert(press(RX3_KEY_COLOR_FX_SPACE, 1) && press(RX3_KEY_COLOR_FX_SPACE, 2) && bands == (BAND_LOW | BAND_MID));
     /* Other COLOR FX keys reach the player. */
     assert(!press(0x50a4u, 1) && !press(0x50a6u, 1));
-    rx3_beatfx_eq_module.stop(); assert(unregistered == 1 && released == 1);
     return 0;
 }
 ''', [], ['-D_DEFAULT_SOURCE', '-Wno-unused-function'])

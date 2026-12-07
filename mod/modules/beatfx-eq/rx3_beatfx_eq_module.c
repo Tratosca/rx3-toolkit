@@ -8,7 +8,6 @@
  * (C674x, FX FREQUENCY routine), read from its firmware. */
 #include "../core/api/rx3_module_api.h"
 
-static const char owner[] = "beatfx-eq";
 static const struct rx3_input_service *input;
 static const struct rx3_audio_service *audio;
 
@@ -157,13 +156,6 @@ static void light(unsigned int deck, unsigned int control, struct rx3_light *sta
                                                                                 : RX3_LIGHT_OFF;
 }
 
-static void stop(void)
-{
-    if (audio) audio->release_beat_fx(owner);
-    if (input) input->unregister_owner(owner);
-    audio = 0; input = 0;
-}
-
 static int start(const struct rx3_services *services)
 {
     input = services->input; audio = services->audio;
@@ -171,14 +163,12 @@ static int start(const struct rx3_services *services)
     __atomic_store_n(&bands, BAND_ALL, __ATOMIC_SEQ_CST);
     neutral(&effect_path); neutral(&capture_path); neutral(&output_path);
     dry_frames = output_split = 0;
-    if (input->register_key(owner, 10u, on_key) &&
-        input->register_lights(owner, RX3_LIGHTS_MIXER, light) &&
-        audio->claim_beat_fx(owner, &client)) return 1;
-    stop();
-    return 0;
+    /* What these register goes when the module stops, or if one is refused. */
+    return input->on_key(10u, on_key) && input->on_lights(RX3_LIGHTS_MIXER, light) &&
+           audio->on_beat_fx(&client);
 }
 
 const struct rx3_module rx3_beatfx_eq_module = {
-    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), owner, 0, start, stop,
+    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), "beatfx-eq", 0, start, 0,
     0, 0, 0, 0, 0, 0
 };
