@@ -81,6 +81,13 @@ class SampleBankTests(unittest.TestCase):
             self.written(pads=[{"keep": True}, {"keep": True}])
         self.assertEqual(samples_service.read(self.drive).names, ("live",))
 
+    def test_settings_missing_or_outside_ascii_are_unreadable(self):
+        bank = self.root / "bank"
+        bank.mkdir()
+        self.assertIsNone(bank_module.read_settings(bank))
+        (bank / bank_module.CONFIG_NAME).write_bytes("version=1\npad1.name=Café\n".encode())
+        self.assertIsNone(bank_module.read_settings(bank))
+
     def test_a_bank_being_assembled_is_not_a_bank(self):
         self.written()
         # The shape the swap leaves behind if the power goes while it runs.
