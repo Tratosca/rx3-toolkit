@@ -19,6 +19,10 @@ class Element {
   addEventListener(name, callback) { this.events[name]=callback; }
 }
 const storage=new Map();
+// Real manifests, through the bridge: the options' choices and defaults come from them.
+const real=JSON.parse(execFileSync(python,['-c',
+  "import json;from app.localization import catalogs;from app.ui.bridge import Bridge;print(json.dumps({'catalogs':catalogs(),'modules':Bridge().mod_modules('1.19')['value']}))"],{encoding:'utf8'}));
+const realModule=id=>real.modules.find(item=>item.id===id);
 function load() {
   const elements=new Map();
   const document={createElement:tag=>new Element(tag), querySelectorAll:()=>[], querySelector:()=>new Element(), getElementById(id) {
@@ -31,6 +35,7 @@ function load() {
   window.localStorage={getItem:key=>storage.get(key)??null,setItem:(key,value)=>storage.set(key,value)};
   const context=vm.createContext({window,document,console,setTimeout,clearTimeout,navigator:{language:"en"}});
   vm.runInContext(fs.readFileSync('app/ui/web/app.js','utf8'),context);
+  context.state.modules=real.modules;context.restoreOptions();
   context.ask=async (name,...args)=>{
     assert.equal(name,'keyshift_preview');
     return JSON.parse(execFileSync(python,['-c',
@@ -43,8 +48,8 @@ function find(node,id) {
  for(const child of node.children||[]) {const hit=find(child,id);if(hit)return hit;}
 }
 (async()=>{
-const item={id:'key-sync',requires:[],conflicts:[],selectable:true};
-const matchItem={id:'key-match',requires:['core'],conflicts:[],selectable:true};
+const item=realModule('key-sync');
+const matchItem=realModule('key-match');
 let ui=load();ui.state.modules=[item,matchItem];ui.state.selected=['key-sync','key-match'];
 assert.equal(ui.state.keySyncRange,1);assert.equal(ui.state.keySyncMode,'harmonic');assert.equal(ui.state.keyMatchRules,0);
 let tile=ui.moduleTile(item),settings=tile.children[1];
@@ -99,8 +104,10 @@ for(let saved=0;saved<16;saved++) {storage.set('rx3.keyMatchRules',String(saved)
 for(const invalid of ['-1','16','oops','1.5']) {storage.set('rx3.keyMatchRules',invalid);assert.equal(load().state.keyMatchRules,0);}
 for(const invalid of ['0','13','oops','1.5']) {storage.set('rx3.keySyncRange',invalid);assert.equal(load().state.keySyncRange,1);}
 storage.set('rx3.keySyncMode','bad');assert.equal(load().state.keySyncMode,'harmonic');
+// Without the module, its options stay unset rather than guessed.
+ui=load();ui.state.modules=[];ui.restoreOptions();assert.equal(ui.state.keySyncRange,null);assert.equal(ui.state.stemPads,null);
 
-const browseItem={id:'browse-columns',requires:[],conflicts:[],selectable:true};
+const browseItem=realModule('browse-columns');
 ui=load();ui.state.modules=[browseItem];ui.state.selected=['browse-columns'];
 assert.equal(ui.state.browseColumn,13);
 let browseSelect=ui.moduleTile(browseItem).children[1].children[1];
@@ -116,7 +123,7 @@ for(const invalid of ['0','14','oops','1.5']) {
  storage.set('rx3.browseColumn',invalid);assert.equal(load().state.browseColumn,13);
 }
 
-const stemsItem={id:'stems',requires:[],conflicts:[],selectable:true};
+const stemsItem=realModule('stems');
 ui=load();ui.state.modules=[stemsItem];ui.state.selected=['stems'];
 assert.equal(ui.state.stemPads,'bottom');
 let padsSelect=ui.moduleTile(stemsItem).children[1].children[1];
@@ -166,8 +173,7 @@ for (const language of ['en', 'fr']) {
 
 // Real manifests and the bridge drive categories and both UI languages.
 {
-  const data=JSON.parse(execFileSync(python,['-c',
-    "import json;from app.localization import catalogs;from app.ui.bridge import Bridge;print(json.dumps({'catalogs':catalogs(),'modules':Bridge().mod_modules('1.19')['value']}))"],{encoding:'utf8'}));
+  const data=real;
   for (const language of ['en','fr']) {
     ui=load();ui.renderSummary=()=>{};ui.state.modules=data.modules;
     ui.t=(key,params={})=>{

@@ -34,6 +34,7 @@
 - A module option is declared once, in its manifest, with its default. The orchestrator checks every option the same way, and a C module reads it through `services->settings`. Key Sync, Key Match and the third BROWSE column no longer ship a `module.sh`.
 - The core builds the one UTILITY table the deck reads. The light theme adds its DISPLAY MODE row through the core (`services->utility`, module API 27) instead of rewriting the table itself, so only one writer touches it.
 - The Toolkit takes the choices and defaults of SYNC RANGE, SYNC MODE, ENERGY BOOST, THIRD COLUMN and STEM PADS from the module manifests, so an option changes in one place.
+- The Toolkit screen builds the lists of these options from the manifests too, and checks the saved choices against them. SYNC MODE now lists Nearest compatible key first, in the same order as UTILITY.
 - Stem preparation, the OverCue export, the samples settings reader and the UI check are split into named steps under the ruff complexity ceiling, and what they produce does not change. Two functions keep their exemption on purpose, with the reason on the same line: the UI check's table of synthetic bridge replies and the 0.6.0 fixture generator.
 
 ## 1.1.1

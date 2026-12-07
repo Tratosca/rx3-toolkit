@@ -390,6 +390,9 @@ class Bridge:
                 "advanced": patch.advanced,
                 "requires": list(patch.requires),
                 "conflicts": list(patch.conflicts),
+                "settings": {setting.key: {"default": setting.default,
+                                           "choices": [list(choice) for choice in setting.choices]}
+                             for setting in patch.settings},
             }
             for patch in build_module.discover_patches(None, firmware)
         ]

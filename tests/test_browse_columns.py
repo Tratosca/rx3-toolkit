@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import pathlib
 import json
-import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -244,11 +243,9 @@ int main(void) {
         self.assertIn(['10','RATING'],choices)
         for locale,label in (('en','Rating'),('fr','Note')):
             self.assertEqual(manifest['messages'][locale]['browseColumn.rating'],label)
-        source=pathlib.Path('app/ui/web/app.js').read_text()
-        fields=re.search(r'\[([\d,\s]+)\]\.indexOf\(value\)',source)
-        self.assertIsNotNone(fields)
-        self.assertEqual({int(value) for value in fields[1].split(',')},set(browse_columns.FIELDS))
-        self.assertIn('[10,"rating"]',source)
+            # The Toolkit names each choice after its deck text.
+            for value,text in choices:
+                self.assertIn('browseColumn.'+text.lower(),manifest['messages'][locale])
 
     def test_row_extension_survives_native_utf16_strings_and_capacity(self):
         self.run_units(r'''
