@@ -605,6 +605,16 @@ int main(void) {
             ("version=1\nshift.silence=1\n", (50, 1, default, (0,) * 8, (100,) * 8)),
             ("version=1\nshift.silence=2\n", None),
             ("version=1\nshift.silence=0\nshift.silence=0\n", None),
+            ("version=1\npad3.gain=200\n", (50, 0, default, (0,) * 8, (100, 100, 200) + (100,) * 5)),
+            ("version=1\npad1.gain=0\n", (50, 0, default, (0,) * 8, (0,) + (100,) * 7)),
+            ("version=1\npad1.gain=201\n", None),
+            ("version=1\npad1.gain=0050\n", None),
+            ("version=1\npad1.gain=\n", None),
+            ("version=1\npad1.gain=-1\n", None),
+            ("version=1\npad1.gain=50\npad1.gain=50\n", None),
+            ("", None),
+            ("version=1\n" + "#" * 4085 + "\n", (50, 0, default, (0,) * 8, (100,) * 8)),
+            ("version=1\n" + "#" * 4086 + "\n", None),
             # The deck strips one carriage return per line and nothing else.
             ("version=1\r\nvolume_default=30\r\n", (30, 0, default, (0,) * 8, (100,) * 8)),
         ]
