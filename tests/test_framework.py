@@ -396,22 +396,21 @@ int main(void) {
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_search_module;
 static void (*shape)(uint16_t *,void *,int);
-static unsigned int calls, removed;
+static unsigned int calls;
 static void original(uint16_t *text,void *context,int length) {
     (void)context; calls++; if(text && length) text[0]=0x00e9;
 }
 static void *install(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
     assert(h && a==0x001644fc && g[0]==0x18); shape=r; return original;
 }
-static int remove_hook(struct installed_hook *h) { assert(h); removed++; return 1; }
 static void log_message(const char *s) { assert(s); }
 int main(void) {
-    struct rx3_services services={.install_hook=install,.detach_hook=remove_hook,.release_hook=remove_hook,.log_line=log_message};
+    struct rx3_services services={.hook=install,.log_line=log_message};
     assert(rx3_search_module.start(&services));
     uint16_t text[]={0x00e0,0x0178,0x00f7,0};
     shape(text,0,4); assert(calls==1 && text[0]=='E' && text[1]=='Y' && text[2]==0x00f7);
     shape(0,0,0); assert(calls==2);
-    rx3_search_module.stop(); assert(removed==2);
+    rx3_search_module.stop();
     return 0;
 }
 ''', ['search-latin/rx3_search_module.c'], ['-D_POSIX_C_SOURCE=200809L'])

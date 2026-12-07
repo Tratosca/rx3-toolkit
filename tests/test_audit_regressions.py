@@ -317,30 +317,28 @@ int main(void){
 }
 ''', [], ['-Wno-unused-function'])
 
-    def test_search_stop_waits_for_native_callback_before_release(self):
+    def test_search_stop_waits_for_native_callback(self):
         self.run_units(r'''
 #include "search-latin/rx3_search_module.c"
-static unsigned entered,allow_exit,detached,released;
+static unsigned entered,allow_exit,removed;
 static void original(uint16_t *text,void *context,int length){
  (void)text;(void)context;(void)length;
  __atomic_store_n(&entered,1,__ATOMIC_SEQ_CST);
  while(!__atomic_load_n(&allow_exit,__ATOMIC_SEQ_CST))usleep(1000);
 }
-static int detach(struct installed_hook *h){(void)h;__atomic_store_n(&detached,1,__ATOMIC_SEQ_CST);return 1;}
-static int release(struct installed_hook *h){(void)h;assert(!search_callbacks);released++;return 1;}
-static const struct rx3_services services={.detach_hook=detach,.release_hook=release};
 static void *callback(void *arg){(void)arg;hooked_search_shape(0,0,0);return 0;}
-static void *stop(void *arg){(void)arg;search_latin_feature_remove();return 0;}
+static void *stop(void *arg){(void)arg;search_latin_feature_remove();__atomic_store_n(&removed,1,__ATOMIC_SEQ_CST);return 0;}
 int main(void){
- framework=&services;original_search_shape=original;pthread_t a,b;
+ /* The core has detached the hook; a native call is still inside it. */
+ original_search_shape=original;pthread_t a,b;
  assert(!pthread_create(&a,0,callback,0));
  while(!__atomic_load_n(&entered,__ATOMIC_SEQ_CST))usleep(1000);
  assert(!pthread_create(&b,0,stop,0));
- while(!__atomic_load_n(&detached,__ATOMIC_SEQ_CST))usleep(1000);
- assert(original_search_shape==original);
+ usleep(50000);
+ assert(!__atomic_load_n(&removed,__ATOMIC_SEQ_CST) && original_search_shape==original);
  __atomic_store_n(&allow_exit,1,__ATOMIC_SEQ_CST);
  pthread_join(a,0);pthread_join(b,0);
- assert(released==1 && !original_search_shape && !search_callbacks);return 0;
+ assert(removed && !original_search_shape && !search_callbacks);return 0;
 }
 ''', [], ['-pthread'])
 
