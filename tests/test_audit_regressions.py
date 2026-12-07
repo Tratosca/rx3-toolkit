@@ -425,33 +425,31 @@ int main(void){
 }
 ''', [])
 
-    def test_now_playing_retains_live_hooks_and_drains_before_release(self):
+    def test_now_playing_drains_callbacks_before_closing_its_descriptors(self):
         remove = function(MODULES / 'now-playing/rx3_now_playing_feature.h', 'now_playing_feature_remove')
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
-static unsigned now_playing_callbacks,detached,released,fail;
+static unsigned now_playing_callbacks,closed,removed;
 static int now_playing_running,now_playing_thread_started;
 static pthread_t now_playing_thread;
 static int now_playing_wake[2]={-1,-1},now_playing_socket=-1;
-static struct installed_hook now_playing_mixer_hook,now_playing_unload_hook,now_playing_load_hook,now_playing_status_hook;
 static void *original_now_playing_mixer,*original_now_playing_unload,*original_now_playing_load,*original_now_playing_status;
 #define NOW_PLAYING_DONTWAIT 0
 static int send(int fd,const void *data,size_t n,int flags){(void)fd;(void)data;(void)n;(void)flags;return 1;}
-static int detach(struct installed_hook *h){(void)h;__atomic_add_fetch(&detached,1,__ATOMIC_SEQ_CST);return !fail;}
-static int release(struct installed_hook *h){(void)h;assert(!now_playing_callbacks);released++;return 1;}
-static const struct rx3_services services={.detach_hook=detach,.release_hook=release};
-static const struct rx3_services *framework=&services;
+static int fake_close(int fd){(void)fd;assert(!now_playing_callbacks);closed++;return 0;}
+#define close fake_close
 ''' + remove + r'''
-static void *stop(void *arg){(void)arg;now_playing_feature_remove();return 0;}
+static void *stop(void *arg){(void)arg;now_playing_feature_remove();__atomic_store_n(&removed,1,__ATOMIC_SEQ_CST);return 0;}
 int main(void){
+ /* The core has detached the hooks; one callback is still running. */
  original_now_playing_mixer=original_now_playing_unload=original_now_playing_load=original_now_playing_status=(void *)1;
- fail=1;now_playing_feature_remove();assert(!released && original_now_playing_load);
- fail=0;detached=0;now_playing_callbacks=1;pthread_t thread;
- assert(!pthread_create(&thread,0,stop,0));
- while(__atomic_load_n(&detached,__ATOMIC_SEQ_CST)<4)usleep(1000);
- assert(original_now_playing_load);
+ now_playing_wake[0]=3;now_playing_wake[1]=4;now_playing_socket=5;now_playing_callbacks=1;
+ pthread_t thread;assert(!pthread_create(&thread,0,stop,0));
+ usleep(50000);
+ assert(!__atomic_load_n(&removed,__ATOMIC_SEQ_CST) && original_now_playing_load && !closed);
  __atomic_store_n(&now_playing_callbacks,0,__ATOMIC_SEQ_CST);pthread_join(thread,0);
- assert(released==4 && !original_now_playing_load && !original_now_playing_mixer);
+ assert(closed==3 && now_playing_socket==-1 && now_playing_wake[1]==-1);
+ assert(!original_now_playing_load && !original_now_playing_mixer);
  return 0;
 }
 ''', [], ['-pthread'])
