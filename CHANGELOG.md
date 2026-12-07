@@ -32,6 +32,7 @@
 - `scripts/generate_sample_tabs.py` derives the light SAMPLES tabs from the dark ones, so it rebuilds the shipped files exactly.
 - Every feature of the performance core is switched on and off the same way, from UTILITY or `/tmp/rx3-<id>.off`. The orchestrator decides it before any preparation runs, so a missing core no longer stops the whole session, and the core starts only the modules left on (`RX3_RUNTIME_MODULE_SET`, module API 26). Each `module.sh` keeps only its own settings and messages, and TOUCH CUE ships none.
 - A module option is declared once, in its manifest, with its default. The orchestrator checks every option the same way, and a C module reads it through `services->settings`. Key Sync, Key Match and the third BROWSE column no longer ship a `module.sh`.
+- The core builds the one UTILITY table the deck reads. The light theme adds its DISPLAY MODE row through the core (`services->utility`, module API 27) instead of rewriting the table itself, so only one writer touches it.
 
 ## 1.1.1
 

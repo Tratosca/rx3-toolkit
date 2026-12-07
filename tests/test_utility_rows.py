@@ -55,8 +55,61 @@ static const char *pending_file(void)
     return saved;
 }
 
+static unsigned int shown_choice, chosen_calls, chosen_last;
+static unsigned int current(void) { return shown_choice; }
+static void chosen(unsigned int choice) { chosen_calls++; chosen_last = choice; }
+static const uint16_t mode[] = {'M', 'O', 'D', 'E', 0}, dark[] = {'D', 0}, light[] = {'L', 0};
+static const uint16_t *const modes[] = {dark, light};
+
+/* Rows a module adds among the stock ones: taken before the table exists,
+   answered through the module, inert once removed. */
+static void added_rows(void)
+{
+    const struct rx3_utility_choice row = {mode, modes, 2u, 28u, current, chosen};
+    struct rx3_utility_choice bad = row;
+    bad.count = 1u; assert(!rx3_utility_add(&bad));
+    bad = row; bad.before = 0u; assert(!rx3_utility_add(&bad));
+    bad = row; bad.before = RX3_UTILITY_STOCK_COUNT; assert(!rx3_utility_add(&bad));
+    bad = row; bad.chosen = 0; assert(!rx3_utility_add(&bad));
+    assert(!rx3_utility_add(0));
+    assert(rx3_utility_add(&row));
+    assert(rx3_utility_added_row((uint32_t)(unsigned long)mode) == &row);
+    assert(!rx3_utility_added_row((uint32_t)(unsigned long)dark));
+
+    uint32_t words[14] = {0};
+    words[2] = 2u; words[3] = RX3_UTILITY_NONE; words[4] = RX3_UTILITY_NONE;
+    shown_choice = 1u;
+    assert(rx3_utility_added_shown(&row, words) == 1u && words[3] == 1u && !chosen_calls);
+    words[4] = 0u; /* committed DARK while LIGHT shows: the module hears it */
+    assert(rx3_utility_added_shown(&row, words) == 0u && chosen_calls == 1u && !chosen_last);
+    rx3_utility_added_take(&row, words);
+    assert(words[4] == RX3_UTILITY_NONE && words[3] == 0u && chosen_calls == 2u);
+    rx3_utility_added_take(&row, words); /* nothing committed: nothing heard */
+    assert(chosen_calls == 2u);
+    words[4] = 1u; rx3_utility_added_take(&row, words); /* already shown */
+    assert(chosen_calls == 2u && words[3] == 1u);
+    words[4] = 5u; rx3_utility_added_take(&row, words); /* out of range */
+    assert(words[4] == 5u && chosen_calls == 2u);
+
+    rx3_utility_drop(&row);
+    assert(!rx3_utility_added_row((uint32_t)(unsigned long)mode));
+    words[4] = 0u; words[3] = 1u;
+    assert(rx3_utility_added_shown(0, words) == 0u && chosen_calls == 2u);
+    words[4] = RX3_UTILITY_NONE; /* removed: the last choice stays on screen */
+    assert(rx3_utility_added_shown(0, words) == 1u);
+
+    const struct rx3_utility_choice second = row;
+    assert(rx3_utility_add(&second));
+    assert(!rx3_utility_add(&row)); /* RX3_UTILITY_ADDED_ROWS taken */
+    rx3_utility_added_count = 0;
+    rx3_utility_table = (uint8_t *)1; /* built: too late to add */
+    assert(!rx3_utility_add(&row));
+    rx3_utility_table = 0;
+}
+
 int main(void)
 {
+    added_rows();
     static const uint16_t child[] = {' ', ' ', 'V', 0};
     setenv("RX3_TOOLKIT_VERSION", "0.5.2-117-g8351ffc-dirty", 1);
     setenv("RX3_UTILITY_ROWS",

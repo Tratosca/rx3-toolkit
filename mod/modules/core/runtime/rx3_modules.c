@@ -38,8 +38,12 @@ static struct rx3_services services = {
     install_hook, uninstall_hook, log_line, rx3_mix_read, &rx3_notices, &rx3_dsp, &rx3_panels, rx3_wave_read, detach_hook, release_hook, &rx3_images, &rx3_browse, &rx3_screen,
     &rx3_input, &rx3_audio, rx3_log_number, &rx3_memory, 0,
     rx3_mix_claim, rx3_mix_release, rx3_wave_claim, rx3_wave_release, &rx3_loader,
-    &rx3_text, &settings, rx3_module_active
+    &rx3_text, &settings, rx3_module_active, 0
 };
+void rx3_modules_bind_utility(const struct rx3_utility_service *utility)
+{
+    services.utility = utility;
+}
 /* The core's Utility rows, which hold the live choices. */
 void rx3_modules_bind_settings(const struct rx3_settings_service *live)
 {

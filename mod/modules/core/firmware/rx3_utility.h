@@ -6,6 +6,9 @@
  * the stock choice rows DISPLAY MODE already uses when the DJ can change one.
  * Firmware 1.19 table; the table and all seven literal references are guarded.
  *
+ * Rows a module adds (rx3_utility_api.h) go among the stock rows of this same
+ * table: the core is the only writer of the seven references to it.
+ *
  * A choice committed in Utility is picked up by the core's watcher thread.
  * A live option is served at once to its module through value(); every change
  * is left in RAM (RX3_SETTINGS_PENDING) two seconds after the last one, for
@@ -13,6 +16,7 @@
  */
 #ifndef RX3_UTILITY_H
 #define RX3_UTILITY_H
+#include "../api/rx3_utility_api.h"
 
 #define RX3_UTILITY_STOCK_TABLE 0x005140b8u
 #define RX3_UTILITY_STOCK_COUNT 33u
@@ -20,8 +24,13 @@
 #define RX3_UTILITY_SPACER 24u
 #define RX3_UTILITY_HEADING 25u
 #define RX3_UTILITY_VERSION_NO 32u
-/* VERSION plus module rows; theme-white adds one more, the total stays < 64. */
+/* VERSION plus module rows. With the stock rows, the rows modules add, the
+   spacer and the heading, the table stays within what the poll reads. */
 #define RX3_UTILITY_MAX_ROWS 25u
+#define RX3_UTILITY_ADDED_ROWS 2u
+#define RX3_UTILITY_TABLE_LIMIT 64u
+_Static_assert(RX3_UTILITY_STOCK_COUNT + RX3_UTILITY_ADDED_ROWS + 2u + RX3_UTILITY_MAX_ROWS <=
+               RX3_UTILITY_TABLE_LIMIT, "Utility table too long");
 #define RX3_UTILITY_LABEL 56u
 #define RX3_UTILITY_VALUE 52u /* a toolkit version is up to 48 characters */
 #define RX3_UTILITY_CHOICES 12u
@@ -54,6 +63,8 @@ static uint32_t rx3_utility_bytes;
 static struct rx3_utility_row rx3_utility_rows[RX3_UTILITY_MAX_ROWS];
 static unsigned rx3_utility_row_count;
 static uint16_t rx3_utility_heading[RX3_UTILITY_LABEL];
+static const struct rx3_utility_choice *rx3_utility_added[RX3_UTILITY_ADDED_ROWS];
+static unsigned rx3_utility_added_count;
 static unsigned rx3_utility_dirty;
 static uint64_t rx3_utility_changed_at;
 
@@ -66,8 +77,8 @@ static void rx3_utility_copy_line(uint8_t *line, const uint16_t *text)
     memcpy(line + 0x22u, text, length * 2u);
 }
 
-/* Rows are found by label pointer, so a table copied by another module (the
-   DISPLAY MODE row of theme-white) still works. */
+/* The firmware hands back a row, not its index: rows are found by label
+   pointer, wherever the rows a module adds have moved them. */
 static struct rx3_utility_row *rx3_utility_find(uint32_t label)
 {
     for (unsigned i = 0; i < rx3_utility_row_count; i++)
@@ -102,6 +113,70 @@ static const uint16_t *rx3_utility_shown(struct rx3_utility_row *own, uint32_t *
         rx3_utility_append(own->shown, &length, own->value, 0);
     }
     return own->shown;
+}
+
+/* A module's row is taken only before the table is built; a removed row stays
+   in the table, showing its last choice and calling nobody. */
+static int rx3_utility_add(const struct rx3_utility_choice *row)
+{
+    if (rx3_utility_table || rx3_utility_added_count >= RX3_UTILITY_ADDED_ROWS || !row ||
+        !row->label || !row->choices || row->count < 2u || !row->current || !row->chosen ||
+        row->before < 1u || row->before >= RX3_UTILITY_STOCK_COUNT)
+        return 0;
+    rx3_utility_added[rx3_utility_added_count++] = row;
+    return 1;
+}
+
+static void rx3_utility_drop(const struct rx3_utility_choice *row)
+{
+    for (unsigned i = 0; i < rx3_utility_added_count; i++)
+        if (__atomic_load_n(&rx3_utility_added[i], __ATOMIC_SEQ_CST) == row)
+            __atomic_store_n(&rx3_utility_added[i], 0, __ATOMIC_SEQ_CST);
+}
+
+static const struct rx3_utility_choice *rx3_utility_added_row(uint32_t label)
+{
+    for (unsigned i = 0; i < rx3_utility_added_count; i++) {
+        const struct rx3_utility_choice *row =
+            __atomic_load_n(&rx3_utility_added[i], __ATOMIC_SEQ_CST);
+        if (row && label == (uint32_t)(unsigned long)row->label) return row;
+    }
+    return 0;
+}
+
+/* The choice an added row shows. A choice the DJ committed (word 4) goes to
+   its module, which applies it in its own time; the row keeps showing it. */
+static unsigned int rx3_utility_added_shown(const struct rx3_utility_choice *own, uint32_t *row)
+{
+    unsigned int choice = row[4];
+    if (choice >= row[2]) {
+        choice = own ? own->current() : row[3];
+        if (choice >= row[2]) choice = 0;
+        row[3] = choice;
+    } else if (own && choice != own->current()) {
+        own->chosen(choice);
+    }
+    return choice;
+}
+
+/* Utility can commit a choice without redrawing the row: consume it here. */
+static void rx3_utility_added_take(const struct rx3_utility_choice *own, uint32_t *row)
+{
+    unsigned int choice = __atomic_load_n(&row[4], __ATOMIC_SEQ_CST);
+    if (choice >= row[2]) return;
+    __atomic_store_n(&row[4], RX3_UTILITY_NONE, __ATOMIC_SEQ_CST);
+    row[3] = choice;
+    if (choice != own->current()) own->chosen(choice);
+}
+
+static int rx3_utility_added_set_line(uint32_t *row, uint8_t **lines)
+{
+    if (!row || !lines || !lines[0] || !lines[1]) return 0;
+    unsigned int choice = rx3_utility_added_shown(rx3_utility_added_row(row[0]), row);
+    const uint16_t *const *choices = (const uint16_t *const *)(unsigned long)row[1];
+    rx3_utility_copy_line(lines[0], (const uint16_t *)(unsigned long)row[0]);
+    rx3_utility_copy_line(lines[1], choices[choice]);
+    return 0;
 }
 
 /* Same two line buffers as Util_SetLine_VersionNo at 0x0013abd0. */
@@ -288,16 +363,20 @@ static void rx3_utility_flush(uint64_t now_us)
         rx3_utility_dirty = 0;
 }
 
-/* Utility commits a choice into word 4 of the row it shows, which may sit in
-   a copy of our table; consume it like utility_poll_theme_row does. */
+/* Utility commits a choice into word 4 of the row it shows. */
 static void rx3_utility_poll(uint64_t now_us)
 {
     if (!rx3_utility_table) return;
     uint32_t table = *(const uint32_t *)rx3_utility_count_literals[0];
     if (!table) return;
     uint32_t count = *(const uint32_t *)(unsigned long)table;
-    for (uint32_t i = RX3_UTILITY_STOCK_COUNT; i < count && i < 64u; i++) {
+    for (uint32_t i = 0; i < count && i < RX3_UTILITY_TABLE_LIMIT; i++) {
         uint32_t *row = (uint32_t *)(unsigned long)(table + 4u + i * RX3_UTILITY_ROW_BYTES);
+        const struct rx3_utility_choice *added = rx3_utility_added_row(row[0]);
+        if (added) {
+            rx3_utility_added_take(added, row);
+            continue;
+        }
         struct rx3_utility_row *own = rx3_utility_find(row[0]);
         if (!own || !own->key[0]) continue;
         unsigned int choice = __atomic_load_n(&row[4], __ATOMIC_SEQ_CST);
@@ -332,15 +411,38 @@ static void rx3_utility_remove(void)
     }
     munmap(rx3_utility_table, rx3_utility_bytes);
     rx3_utility_table = 0;
+    rx3_utility_added_count = 0;
 }
 
-/* The stock choice row DISPLAY MODE is built from (theme-white), checked the
-   same way; without it every toolkit row stays read-only. */
+/* The stock choice row every choice row is built from, checked the same way;
+   without it every toolkit row stays read-only and no module row is added. */
 static int rx3_utility_choice_rows_known(void)
 {
     return *(const uint32_t *)0x0051410cu == 0x0013a924u &&
            *(const uint32_t *)0x00514118u == 0x0013c360u &&
            *(const uint32_t *)0x00514128u == 0x0013a99cu;
+}
+
+/* A row shaped like the stock choice rows: label, choice list, count. */
+static void rx3_utility_put_choice(uint8_t *row, const void *label, const void *list,
+                                   unsigned int count,
+                                   int (*set_line)(uint32_t *, uint8_t **))
+{
+    const uint32_t choice_row[14] = {
+        (uint32_t)(unsigned long)label, (uint32_t)(unsigned long)list,
+        count, RX3_UTILITY_NONE, RX3_UTILITY_NONE, 1u, 0x0013a924u,
+        (uint32_t)(unsigned long)set_line,
+        0x0013a928u, 0x0013c360u, 0x0013a958u, 0x0013a984u,
+        0x0013a98cu, 0x0013a99cu
+    };
+    memcpy(row, choice_row, sizeof(choice_row));
+}
+
+/* An added row goes after a stock choice row, as DISPLAY MODE always has. */
+static int rx3_utility_added_fits(const uint32_t *stock, const struct rx3_utility_choice *row)
+{
+    const uint32_t *before = stock + (row->before - 1u) * (RX3_UTILITY_ROW_BYTES / 4u);
+    return before[1] && before[2] >= 2u;
 }
 
 static void rx3_utility_install(void)
@@ -367,16 +469,33 @@ static void rx3_utility_install(void)
                      "RX3 TOOLKIT", 0);
     int choices = rx3_utility_choice_rows_known();
     if (!choices) log_line("toolkit: Utility choice rows unknown, toolkit rows read-only");
+    unsigned added = 0;
+    for (unsigned a = 0; a < rx3_utility_added_count; a++) {
+        if (choices && rx3_utility_added_fits(stock, rx3_utility_added[a])) added++;
+        else {
+            rx3_utility_added[a] = 0;
+            log_line("toolkit: a module's Utility row was left out");
+        }
+    }
 
-    uint32_t count = RX3_UTILITY_STOCK_COUNT + 2u + rx3_utility_row_count;
+    uint32_t count = RX3_UTILITY_STOCK_COUNT + added + 2u + rx3_utility_row_count;
     uint32_t bytes = 4u + count * RX3_UTILITY_ROW_BYTES;
     uint8_t *table = mmap(0, bytes, PROT_READ | PROT_WRITE,
                           MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (table == MAP_FAILED) return;
     *(uint32_t *)table = count;
     uint8_t *row = table + 4u;
-    memcpy(row, stock, RX3_UTILITY_STOCK_COUNT * RX3_UTILITY_ROW_BYTES);
-    row += RX3_UTILITY_STOCK_COUNT * RX3_UTILITY_ROW_BYTES;
+    for (unsigned i = 0; i < RX3_UTILITY_STOCK_COUNT; i++) {
+        for (unsigned a = 0; a < rx3_utility_added_count; a++) {
+            const struct rx3_utility_choice *own = rx3_utility_added[a];
+            if (!own || own->before != i) continue;
+            rx3_utility_put_choice(row, own->label, own->choices, own->count,
+                                   rx3_utility_added_set_line);
+            row += RX3_UTILITY_ROW_BYTES;
+        }
+        memcpy(row, stock + i * words, RX3_UTILITY_ROW_BYTES);
+        row += RX3_UTILITY_ROW_BYTES;
+    }
     memcpy(row, stock + RX3_UTILITY_SPACER * words, RX3_UTILITY_ROW_BYTES);
     row += RX3_UTILITY_ROW_BYTES;
     memcpy(row, stock + RX3_UTILITY_HEADING * words, RX3_UTILITY_ROW_BYTES);
@@ -387,15 +506,8 @@ static void rx3_utility_install(void)
         row += RX3_UTILITY_ROW_BYTES;
         if (!choices) own->key[0] = 0;
         if (own->key[0]) {
-            const uint32_t choice_row[14] = {
-                (uint32_t)(unsigned long)own->label,
-                (uint32_t)(unsigned long)own->choice_list,
-                own->count, RX3_UTILITY_NONE, RX3_UTILITY_NONE, 1u, 0x0013a924u,
-                (uint32_t)(unsigned long)rx3_utility_set_line,
-                0x0013a928u, 0x0013c360u, 0x0013a958u, 0x0013a984u,
-                0x0013a98cu, 0x0013a99cu
-            };
-            memcpy(row, choice_row, sizeof(choice_row));
+            rx3_utility_put_choice(row, own->label, own->choice_list, own->count,
+                                   rx3_utility_set_line);
             continue;
         }
         memcpy(row, stock + RX3_UTILITY_VERSION_NO * words, RX3_UTILITY_ROW_BYTES);

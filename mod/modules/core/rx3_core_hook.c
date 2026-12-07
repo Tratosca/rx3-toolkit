@@ -403,6 +403,7 @@ static unsigned int performance_refresh_reported;
 #include "firmware/rx3_message.h"
 #include "firmware/rx3_utility.h"
 static const struct rx3_settings_service rx3_settings_service = { rx3_utility_setting };
+static const struct rx3_utility_service rx3_utility_service = { rx3_utility_add, rx3_utility_drop };
 
 /* 1 read, 0 not named or not staged, -1 staged but unreadable. The path is
    the one module.sh published for this launch under `prefix` and the name in
@@ -1843,15 +1844,17 @@ __attribute__((constructor)) static void initialize(void)
     rx3_screen_bind(screen_draw_image, performance_overlay_is_visible);
     rx3_message_refresh=refresh_message_header;
     rx3_modules_bind_writer(rx3_write_guarded);
-    rx3_utility_install();
     rx3_modules_bind_settings(&rx3_settings_service);
+    rx3_modules_bind_utility(&rx3_utility_service);
 
     /* Each feature is a module of its own and announces itself through the
        environment its module.sh exports. Modules start first: they register
        rows, images and handlers, and the shared services install their own
        native hooks as clients arrive. */
     unsigned int started = rx3_modules_start();
-    if (rx3_modules_failures()) { rx3_modules_stop(); rx3_utility_remove(); return; }
+    if (rx3_modules_failures()) { rx3_modules_stop(); return; }
+    /* After the modules: the table carries the rows they added. */
+    rx3_utility_install();
     if (!rx3_panel_count() && !rx3_image_contributions() && !rx3_browse_count() &&
         !rx3_screen_clients()) {
         if (started) {
