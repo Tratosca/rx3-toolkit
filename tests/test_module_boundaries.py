@@ -114,36 +114,32 @@ class ModuleBoundaryTests(unittest.TestCase):
                 self.assertIn(sizes, ({180*50*2}, {90*50*2}))
         self.assertEqual(len(names), 12)
 
-    def test_asshole_module_links_alone_and_releases_partial_artwork(self):
+    def test_asshole_module_links_alone_and_fails_a_partial_start(self):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_asshole_module;
 static const struct rx3_screen_client *claimed;
-static unsigned registrations, removals, releases, fail_at, reject;
-static unsigned bitmap(const void *who,unsigned source,const uint16_t *pixels,unsigned w,unsigned h) {
- assert(who && source==0xbf3 && pixels && w==26 && h==24);
+static unsigned registrations, fail_at, reject;
+static unsigned bitmap(unsigned source,const uint16_t *pixels,unsigned w,unsigned h) {
+ assert(source==0xbf3 && pixels && w==26 && h==24);
  registrations++;return registrations==fail_at?0:0x1700+registrations;
 }
-static void remove_images(const void *who){assert(who);removals++;}
 static int light(void){return 0;}
 static int claim(const struct rx3_screen_client *c) {
  assert(c && c->pending && c->draw_image && c->hide_text && c->touch);
  if(reject)return 0;claimed=c;return 1;
 }
-static void release(const struct rx3_screen_client *c){releases++;if(c==claimed)claimed=0;}
 static void quiet(const char *s){(void)s;}
 static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
-static const struct rx3_image_service images={.register_bitmap=bitmap,
- .unregister_owner=remove_images,.light_active=light};
-static const struct rx3_screen_service screen={.claim=claim,.release=release};
+static const struct rx3_image_service images={.bitmap=bitmap,.light_active=light};
+static const struct rx3_screen_service screen={.claim=claim};
 int main(void) {
  struct rx3_services s={.images=&images,.screen=&screen,.log_line=quiet,.log_number=quiet_number};
+ /* The core releases the artwork and the client; a refusal only fails the start. */
  assert(rx3_asshole_module.start(&s));assert(registrations==4 && claimed);
- rx3_asshole_module.stop();assert(!claimed && removals==1 && releases==1);
- fail_at=registrations+2;assert(!rx3_asshole_module.start(&s));
- rx3_asshole_module.stop();assert(!claimed && removals==2 && releases==2);
- fail_at=0;reject=1;assert(!rx3_asshole_module.start(&s));
- rx3_asshole_module.stop();assert(!claimed && removals==3);
+ rx3_asshole_module.stop();claimed=0;
+ fail_at=registrations+2;assert(!rx3_asshole_module.start(&s) && !claimed);
+ fail_at=0;reject=1;assert(!rx3_asshole_module.start(&s) && !claimed);
  reject=0;assert(rx3_asshole_module.start(&s));assert(claimed);
  rx3_asshole_module.stop();return 0;
 }
