@@ -114,22 +114,21 @@ int main(void) {
 }
 ''', [], flags=('-Wno-unused-function',))
 
-    def test_keyshift_links_without_core_and_owns_its_panel(self):
+    def test_keyshift_links_without_core_and_registers_its_panel(self):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_keyshift_module;
 static const struct rx3_pad_row *row;
-static unsigned installs, detached, released, reject, reject_row;
+static unsigned installs, reject, reject_row;
 static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
     (void)h; (void)g; assert(a==0x000a0e54 && r); installs++;
     return reject ? 0 : (void *)1;
 }
-static int detach(struct installed_hook *h){(void)h;detached++;return 1;}
-static int release(struct installed_hook *h){(void)h;released++;return 1;}
 static void log_message(const char *s){assert(s);}
 static int add(const struct rx3_pad_row *r){if(reject_row)return 0;row=r;return 1;}
-static void remove_row(const struct rx3_pad_row *r){if(row==r)row=0;}
-static const struct rx3_panel_service panels={add,remove_row,0,0};
+static const struct rx3_panel_service panels={.register_row=add};
+/* The core detaches the hook and drops the row before stop, and releases the hook after. */
+static void core_stop(void){row=0;rx3_keyshift_module.stop();}
 static struct rx3_harmonic_reference reference(void) {
     return (struct rx3_harmonic_reference){1,14,(1u<<12)|(1u<<14)|(1u<<15)|(1u<<16)};
 }
@@ -141,8 +140,8 @@ static const char *value(const char *key) {
            !strcmp(key,"key-match.rules") ? "0" : 0;
 }
 static const struct rx3_settings_service settings={value};
-static const struct rx3_services services={.browse=&browse,.install_hook=hook,.log_line=log_message,
-    .panels=&panels,.detach_hook=detach,.release_hook=release,.module_active=module_on,.settings=&settings};
+static const struct rx3_services services={.browse=&browse,.hook=hook,.log_line=log_message,
+    .panels=&panels,.module_active=module_on,.settings=&settings};
 int main(void) {
     assert(rx3_keyshift_module.start(&services));
     assert(row && row->panel_id==1 && installs==1);
@@ -167,11 +166,11 @@ int main(void) {
     rx3_keyshift_module.text_observed(&text);
     if(rx3_keyshift_module.track_did_load)rx3_keyshift_module.track_did_load(0,0,0);
     assert(row->caption(0,0,1)[0]=='8' && row->caption(0,0,1)[1]=='A');
-    rx3_keyshift_module.stop();assert(!row && detached==1 && released==1);
+    core_stop();
     reject=1;assert(!rx3_keyshift_module.start(&services));
-    rx3_keyshift_module.stop();assert(!row);
+    core_stop();
     reject=0;reject_row=1;assert(!rx3_keyshift_module.start(&services));
-    rx3_keyshift_module.stop();assert(!row && installs==3);
+    core_stop();assert(installs==3);
     return 0;
 }
 ''', ['keyshift/rx3_keyshift_module.c'], flags=('-Wno-unused-function',))

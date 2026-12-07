@@ -128,9 +128,8 @@ static void keyshift_effective_poll(void)
 }
 static void keyshift_effective_remove(void)
 {
-    int hooked=effective_original_gui && detach_hook(&effective_gui_hook);
     rx3_wait_idle(&effective_callbacks);
-    if(hooked){release_hook(&effective_gui_hook);effective_original_gui=0;}
+    effective_original_gui=0;
     effective_enabled=0;
     __atomic_store_n(&effective_state[0],0u,__ATOMIC_SEQ_CST);
     __atomic_store_n(&effective_state[1],0u,__ATOMIC_SEQ_CST);

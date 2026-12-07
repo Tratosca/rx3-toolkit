@@ -33,7 +33,6 @@ static void keyshift_feature_remove(void)
 {
     keyshift_effective_remove();
     keyshift_metadata_remove();
-    framework->panels->unregister_row(&keyshift_row);
     if(framework->browse && framework->browse->deck_key) {
         framework->browse->deck_key(0,-1,0);framework->browse->deck_key(1,-1,0);
     }

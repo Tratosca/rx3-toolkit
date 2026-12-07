@@ -354,17 +354,15 @@ static int rx3_keyshift_ready(void)
     return original_timestretch_manager != 0;
 }
 
+/* The core has detached the hook; wait for the callbacks still in flight. */
 static void rx3_keyshift_remove(void)
 {
     __atomic_store_n(&keyshift_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
-    if (!detach_hook(&timestretch_manager_hook))
-        return;
     for (;;) {
         while (__atomic_load_n(&keyshift_callbacks_active, __ATOMIC_SEQ_CST)) usleep(10000u);
         usleep(10000u);
         if (!__atomic_load_n(&keyshift_callbacks_active, __ATOMIC_SEQ_CST)) break;
     }
-    (void)release_hook(&timestretch_manager_hook);
     original_timestretch_manager = 0;
     for (unsigned int deck = 0; deck < 2u; deck++) destroy_pitch(&keyshift_decks[deck]);
 }
