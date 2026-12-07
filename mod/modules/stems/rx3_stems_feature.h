@@ -194,9 +194,9 @@ static int stems_feature_install(void)
         stems_decks[i].selection = 0u;
         stems_decks[i].transition_cursor = TRANSITION_FRAMES;
     }
-    if (!framework->audio->claim_deck_stream(&stems_decks, stems_stream) ||
-        !framework->input->register_pad(&stems_decks, 20u, stems_pad) ||
-        !framework->input->register_lights(&stems_decks, RX3_LIGHTS_SLIP_LOOP, stems_light) ||
+    if (!framework->audio->on_deck_stream(stems_stream) ||
+        !framework->input->on_pad(20u, stems_pad) ||
+        !framework->input->on_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
         !framework->loader->claim(&stems_decks)) return 0;
     if (!framework->provide_mix(stems_mix_state) ||
         !framework->provide_waveform(stems_waveform)) return 0;
@@ -204,16 +204,12 @@ static int stems_feature_install(void)
     return framework->panels->register_row(&stems_row);
 }
 
-/* The core detaches and drains the shared stream, pad and LED hooks before
-   these calls return; the deck drains below cover the waveform readers. */
+/* The core has already withdrawn the providers and the row, and drained the
+   stream, pad and LED callbacks; the deck drains below cover the waveform
+   readers. */
 static void stems_feature_remove(void)
 {
-    framework->withdraw_waveform(stems_waveform);
-    framework->withdraw_mix(stems_mix_state);
     __atomic_store_n(&stems_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
-    framework->panels->unregister_row(&stems_row);
-    framework->audio->release_deck_stream(&stems_decks);
-    framework->input->unregister_owner(&stems_decks);
     /* Queued loads are dropped and a running one finishes before this
        returns; pending requests are released below. */
     framework->loader->release(&stems_decks);

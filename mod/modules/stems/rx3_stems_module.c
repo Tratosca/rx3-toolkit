@@ -160,8 +160,7 @@ static int stems_start(const struct rx3_services *services)
 
 static void stems_stop(void)
 {
-    if (!framework || !framework->audio || !framework->input || !framework->panels ||
-        !framework->withdraw_mix || !framework->withdraw_waveform || !framework->loader) return;
+    if (!framework || !framework->loader) return;
     stems_feature_remove();
 }
 
