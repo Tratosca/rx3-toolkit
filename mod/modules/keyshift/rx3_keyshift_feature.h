@@ -1,35 +1,32 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #ifndef RX3_KEYSHIFT_FEATURE_H
 #define RX3_KEYSHIFT_FEATURE_H
-static int keyshift_feature_configured(void)
+/* KEY SYNC is Key Sync's, and needs Key Match to tell the keys apart. */
+static int keyshift_sync_on(const struct rx3_services *services)
 {
-    const char *value=getenv("RX3_KEYSHIFT");
-    return value && value[0]=='1';
+    return services->module_active("key-sync") && services->module_active("key-match");
+}
+/* KEY SYNC and KEY MATCH options. Read again on the watcher thread, so a
+   choice the DJ makes in Utility applies within one tick. */
+static void keyshift_read_settings(void)
+{
+    const struct rx3_settings_service *settings=framework->settings;
+    keyshift_sync_range=keyshift_parse_sync_range(settings->value("key-sync.range"));
+    keyshift_sync_harmonic=keyshift_parse_sync_mode(settings->value("key-sync.mode"));
+    keyshift_match_rules=rx3_match_rules(settings->value("key-match.rules"));
 }
 static int keyshift_feature_install(const struct rx3_services *services)
 {
     framework=services;
-    const char *sync=getenv("RX3_KEY_SYNC");
-    keyshift_sync_enabled=sync && sync[0]=='1' && sync[1]==0;
-    keyshift_sync_range=keyshift_parse_sync_range(getenv("RX3_KEY_SYNC_RANGE"));
-    keyshift_sync_harmonic=keyshift_parse_sync_mode(getenv("RX3_KEY_SYNC_MODE"));
-    keyshift_match_rules=rx3_match_rules(getenv("RX3_KEY_MATCH_RULES"));
+    keyshift_sync_enabled=keyshift_sync_on(services);
+    keyshift_read_settings();
     rx3_keyshift_install();
     if(rx3_keyshift_ready()){keyshift_metadata_install();keyshift_effective_install();}
     return rx3_keyshift_ready() && framework->panels->register_row(&keyshift_row);
 }
-/* KEY SYNC and KEY MATCH options the DJ changes in Utility apply here, on
-   the watcher thread, within one tick. */
 static void keyshift_feature_tick(void)
 {
-    const struct rx3_settings_service *settings=framework->settings;
-    const char *value;
-    if(settings && (value=settings->value("key-sync.range")))
-        keyshift_sync_range=keyshift_parse_sync_range(value);
-    if(settings && (value=settings->value("key-sync.mode")))
-        keyshift_sync_harmonic=keyshift_parse_sync_mode(value);
-    if(settings && (value=settings->value("key-match.rules")))
-        keyshift_match_rules=rx3_match_rules(value);
+    keyshift_read_settings();
     keyshift_effective_poll();
 }
 static void keyshift_feature_remove(void)

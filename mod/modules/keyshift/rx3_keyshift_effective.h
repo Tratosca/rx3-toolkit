@@ -137,8 +137,7 @@ static void keyshift_effective_remove(void)
 }
 static int keyshift_effective_install(void)
 {
-    const char *value=getenv("RX3_EFFECTIVE_KEY");
-    if(!value || value[0]!='1' || value[1])return 0;
+    if(!framework->module_active("effective-key"))return 0;
 #if defined(__arm__)
     if(memcmp((const void *)EFFECTIVE_TEMPO_RATE,effective_tempo_rate_guard,8) ||
        memcmp((const void *)EFFECTIVE_TEMPO_RANGE,effective_tempo_range_guard,8) ||

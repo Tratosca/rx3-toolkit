@@ -184,7 +184,9 @@ static int stems_setting_is(const char *value, const char *word)
 
 static int stems_feature_install(void)
 {
-    stems_echo_pads = (unsigned int)stems_setting_is(getenv("RX3_STEMS_PADS"), "echo");
+    /* STEM PADS: bottom keeps the roles on pads 5 to 7, echo moves them to
+       pads 1 to 3 and echoes them out from pads 5 to 7. */
+    stems_echo_pads = (unsigned int)stems_setting_is(framework->settings->value("stems.pads"), "echo");
 #ifdef RX3_OVERCUE_PROTOTYPE
     if(getenv("RX3_OVERCUE_ROOT")&&!rx3_overcue_start())return 0;
 #endif

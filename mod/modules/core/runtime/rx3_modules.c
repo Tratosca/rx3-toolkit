@@ -8,23 +8,77 @@
 extern const struct rx3_module *const rx3_bundle[];
 extern const unsigned int rx3_bundle_count;
 #define RX3_MODULE_LIMIT 32u
+static const struct rx3_settings_service *live_settings;
+/* module-api.sh exports "key-sync.range" as RX3_SETTING_KEY_SYNC__RANGE. */
+static const char *session_setting(const char *key)
+{
+    static const char prefix[] = "RX3_SETTING_";
+    char name[128];
+    unsigned int n = 0;
+    for (; prefix[n]; n++) name[n] = prefix[n];
+    for (; *key; key++) {
+        if (n + 3u > sizeof(name)) return 0;
+        if (*key == '.') name[n++] = '_', name[n++] = '_';
+        else if (*key == '-') name[n++] = '_';
+        else name[n++] = *key >= 'a' && *key <= 'z' ? (char)(*key - 'a' + 'A') : *key;
+    }
+    name[n] = 0;
+    return getenv(name);
+}
+static const char *setting(const char *key)
+{
+    if (!key) return 0;
+    const char *value = live_settings ? live_settings->value(key) : 0;
+    return value ? value : session_setting(key);
+}
+static const struct rx3_settings_service settings = { setting };
 /* Not const: the firmware writer is bound by the core at startup, so host
    builds of this unit never link the ARM instruction adapter. */
 static struct rx3_services services = {
     install_hook, uninstall_hook, log_line, rx3_mix_read, &rx3_notices, &rx3_dsp, &rx3_panels, rx3_wave_read, detach_hook, release_hook, &rx3_images, &rx3_browse, &rx3_screen,
     &rx3_input, &rx3_audio, rx3_log_number, &rx3_memory, 0,
     rx3_mix_claim, rx3_mix_release, rx3_wave_claim, rx3_wave_release, &rx3_loader,
-    &rx3_text, 0
+    &rx3_text, &settings, rx3_module_active, 0
 };
-void rx3_modules_bind_settings(const struct rx3_settings_service *settings)
+void rx3_modules_bind_utility(const struct rx3_utility_service *utility)
 {
-    services.settings = settings;
+    services.utility = utility;
+}
+/* The core's Utility rows, which hold the live choices. */
+void rx3_modules_bind_settings(const struct rx3_settings_service *live)
+{
+    live_settings = live;
 }
 void rx3_modules_bind_writer(int (*writer)(unsigned long, const void *, const void *, unsigned int))
 {
     services.write_guarded = writer;
 }
 static unsigned char active[RX3_MODULE_LIMIT];
+static int listed(const char *from, const char *to, const char *id)
+{
+    while (from < to) {
+        while (from < to && *from == ' ') from++;
+        const char *word = from;
+        while (from < to && *from != ' ') from++;
+        unsigned int i = 0;
+        while (word + i < from && id[i] && word[i] == id[i]) i++;
+        if (i && word + i == from && !id[i]) return 1;
+    }
+    return 0;
+}
+/* The orchestrator exports "<loaded ids>|<switched off ids>", spaces between
+   ids. Without it, or without the bar, nothing is on. */
+int rx3_module_active(const char *id)
+{
+    const char *set = getenv("RX3_RUNTIME_MODULE_SET");
+    if (!set || !id) return 0;
+    const char *bar = set;
+    while (*bar && *bar != '|') bar++;
+    if (!*bar) return 0;
+    const char *end = bar + 1;
+    while (*end) end++;
+    return listed(set, bar, id) && !listed(bar + 1, end, id);
+}
 static unsigned int failures;
 static unsigned int notifications_enabled, notifications_active;
 /* Stop closes admission before waiting. A late entrant sees the closed gate
@@ -55,7 +109,8 @@ unsigned int rx3_modules_start(void)
             log_line("module refused: incompatible descriptor");
             continue;
         }
-        if (module->configured && !module->configured()) continue;
+        if (!rx3_module_active(module->name) ||
+            (module->configured && !module->configured())) continue;
         log_line("module configured:");
         log_line(module->name);
         if (!module->start(&services)) {

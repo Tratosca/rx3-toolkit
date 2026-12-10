@@ -74,11 +74,15 @@ class ArmHook:
 
 @dataclass(frozen=True)
 class ModuleSetting:
-    """One option a DJ can change in Utility: a closed list of choices."""
+    """One option a DJ can change in Utility: a closed list of choices.
+
+    The orchestrator validates the drive's value against `choices`, falls back
+    to `default`, and exports RX3_SETTING_<MODULE>__<KEY> for the core.
+    """
     key: str
     label: str
-    environment: str
     live: bool
+    default: str
     choices: tuple[tuple[str, str], ...]
 
 
@@ -211,7 +215,7 @@ def install_durably(temporary: pathlib.Path, final: pathlib.Path) -> str:
     return written
 
 
-def discover_patches(root: pathlib.Path | None = None, firmware: str | None = None) -> list[PatchDefinition]:  # noqa: C901
+def discover_patches(root: pathlib.Path | None = None, firmware: str | None = None) -> list[PatchDefinition]:
     """Discover and validate the modules built for one firmware version.
 
     A module says which versions it is built against, because that is a fact
@@ -226,17 +230,8 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
     runtime_directories = set()
     category_definitions = categories(root)
     for manifest_path in sorted((root / "mod/modules").glob("**/manifest.json")):
-        data = json.loads(manifest_path.read_text(encoding="utf-8"))
-        required = {"id", "name", "description", "firmwares"}
-        missing = required.difference(data)
-        if missing:
-            raise ValueError(f"{manifest_path}: missing {', '.join(sorted(missing))}")
-        if manifest_path.parent.name != data["id"]:
-            raise ValueError(f"{manifest_path}: directory and module id differ")
-        firmwares = data["firmwares"]
-        if not isinstance(firmwares, list) or not firmwares:
-            raise ValueError(f"{manifest_path}: firmwares must be a non-empty list")
-        if firmware is not None and firmware not in firmwares:
+        data = _read_manifest(manifest_path)
+        if firmware is not None and firmware not in data["firmwares"]:
             continue
         identity = data["id"]
         if not re.fullmatch(r"[a-z0-9][a-z0-9-]*", data["id"]):
@@ -244,76 +239,106 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
         if identity in seen:
             raise ValueError(f"duplicate patch id {data['id']!r}")
         seen.add(identity)
-        # What the build can see on disk is not written in the manifest: the
-        # deck directory is the id, the shell namespace is the id in snake
-        # case, and the files are the module's own. A manifest still names
-        # them where it means something else (decoder-sleep's executable).
-        data.setdefault("runtime_directory", identity)
-        data.setdefault("namespace", identity.replace("-", "_"))
-        data.setdefault("files", _module_files(manifest_path.parent))
+        _derive_manifest_fields(manifest_path, data)
         runtime_identity = data["runtime_directory"]
-        runtime_path = pathlib.PurePosixPath(data["runtime_directory"])
-        if (
-            runtime_path.is_absolute()
-            or len(runtime_path.parts) != 1
-            or ".." in runtime_path.parts
-            or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", data["runtime_directory"])
-        ):
-            raise ValueError(f"{manifest_path}: unsafe runtime directory")
         if runtime_identity in runtime_directories:
             raise ValueError(f"duplicate runtime directory {data['runtime_directory']!r}")
         runtime_directories.add(runtime_identity)
-        if not re.fullmatch(r"[a-z][a-z0-9_]*", data["namespace"]):
-            raise ValueError(f"{manifest_path}: unsafe shell namespace")
-        files = tuple(
-            RuntimeFile(item["source"], item["target"], bool(item.get("executable", False)))
-            for item in data["files"]
-        )
-        hook_data = data.get("arm_hook")
-        build_files = tuple(data["build_files"]) if "build_files" in data else _module_sources(
-            manifest_path.parent, hook_data["source"] if hook_data else None)
-        if not all(isinstance(item, str) for item in build_files):
-            raise ValueError(f"{manifest_path}: build_files must be a list of paths")
-        category = data.get("category")
-        if category is not None and not isinstance(category, str):
-            raise ValueError(f"{manifest_path}: category must be an identifier")
-        if category is None and data.get("selectable", True):
-            raise ValueError(f"{manifest_path}: selectable modules require a category")
-        if category is not None and category_definitions and category not in category_definitions:
-            raise ValueError(f"{manifest_path}: unknown category {category}")
-        category_ui = (category_definitions.get(category) or category_metadata(category)) if category else None
-        if type(data.get("advanced", False)) is not bool:
-            raise ValueError(f"{manifest_path}: advanced must be a boolean")
-        hook = ArmHook(hook_data["source"], hook_data["target"],
-                       tuple(hook_data["sources"]) if "sources" in hook_data else hook_units(root)) if hook_data else None
-        patch = PatchDefinition(
-            patch_id=data["id"],
-            name=localized(data["name"], "name")["en"] if isinstance(data["name"], dict) else data["name"],
-            description=localized(data["description"], "description")["en"] if isinstance(data["description"], dict) else data["description"],
-            firmwares=tuple(firmwares),
-            default=bool(data.get("default", False)),
-            selectable=bool(data.get("selectable", True)),
-            order=int(data.get("order", 100)),
-            runtime_directory=data["runtime_directory"],
-            namespace=data["namespace"],
-            requires=_module_ids(manifest_path, data.get("requires", []), "requires"),
-            conflicts=_module_ids(manifest_path, data.get("conflicts", []), "conflicts"),
-            files=files,
-            build_files=build_files,
-            arm_hook=hook,
-            directory=manifest_path.parent,
-            category=category,
-            category_ui=category_ui,
-            advanced=data.get("advanced", False),
-            settings=_module_settings(manifest_path, data.get("settings", [])),
-        )
-        if patch.default and not patch.selectable:
-            raise ValueError(f"{patch.patch_id}: an internal module cannot be default")
+        patch = _patch_definition(root, manifest_path, data, category_definitions)
         _validate_patch_files(patch)
         patches.append(patch)
     patches = sorted(patches, key=lambda patch: (patch.order, patch.name.lower()))
     _validate_module_graph(patches)
     return patches
+
+
+def _read_manifest(manifest_path: pathlib.Path) -> dict:
+    data = json.loads(manifest_path.read_text(encoding="utf-8"))
+    required = {"id", "name", "description", "firmwares"}
+    missing = required.difference(data)
+    if missing:
+        raise ValueError(f"{manifest_path}: missing {', '.join(sorted(missing))}")
+    if manifest_path.parent.name != data["id"]:
+        raise ValueError(f"{manifest_path}: directory and module id differ")
+    firmwares = data["firmwares"]
+    if not isinstance(firmwares, list) or not firmwares:
+        raise ValueError(f"{manifest_path}: firmwares must be a non-empty list")
+    return data
+
+
+def _derive_manifest_fields(manifest_path: pathlib.Path, data: dict) -> None:
+    """What the build can see on disk is not written in the manifest: the
+    deck directory is the id, the shell namespace is the id in snake case, and
+    the files are the module's own. A manifest still names them where it means
+    something else (decoder-sleep's executable)."""
+    identity = data["id"]
+    data.setdefault("runtime_directory", identity)
+    data.setdefault("namespace", identity.replace("-", "_"))
+    data.setdefault("files", _module_files(manifest_path.parent))
+    runtime_path = pathlib.PurePosixPath(data["runtime_directory"])
+    if (
+        runtime_path.is_absolute()
+        or len(runtime_path.parts) != 1
+        or ".." in runtime_path.parts
+        or not re.fullmatch(r"[a-z0-9][a-z0-9-]*", data["runtime_directory"])
+    ):
+        raise ValueError(f"{manifest_path}: unsafe runtime directory")
+
+
+def _patch_category(manifest_path: pathlib.Path, data: dict, category_definitions: dict):
+    category = data.get("category")
+    if category is not None and not isinstance(category, str):
+        raise ValueError(f"{manifest_path}: category must be an identifier")
+    if category is None and data.get("selectable", True):
+        raise ValueError(f"{manifest_path}: selectable modules require a category")
+    if category is not None and category_definitions and category not in category_definitions:
+        raise ValueError(f"{manifest_path}: unknown category {category}")
+    category_ui = (category_definitions.get(category) or category_metadata(category)) if category else None
+    return category, category_ui
+
+
+def _patch_definition(root: pathlib.Path, manifest_path: pathlib.Path, data: dict,
+                      category_definitions: dict) -> PatchDefinition:
+    if not re.fullmatch(r"[a-z][a-z0-9_]*", data["namespace"]):
+        raise ValueError(f"{manifest_path}: unsafe shell namespace")
+    files = tuple(
+        RuntimeFile(item["source"], item["target"], bool(item.get("executable", False)))
+        for item in data["files"]
+    )
+    hook_data = data.get("arm_hook")
+    build_files = tuple(data["build_files"]) if "build_files" in data else _module_sources(
+        manifest_path.parent, hook_data["source"] if hook_data else None)
+    if not all(isinstance(item, str) for item in build_files):
+        raise ValueError(f"{manifest_path}: build_files must be a list of paths")
+    category, category_ui = _patch_category(manifest_path, data, category_definitions)
+    if type(data.get("advanced", False)) is not bool:
+        raise ValueError(f"{manifest_path}: advanced must be a boolean")
+    hook = ArmHook(hook_data["source"], hook_data["target"],
+                   tuple(hook_data["sources"]) if "sources" in hook_data else hook_units(root)) if hook_data else None
+    patch = PatchDefinition(
+        patch_id=data["id"],
+        name=localized(data["name"], "name")["en"] if isinstance(data["name"], dict) else data["name"],
+        description=localized(data["description"], "description")["en"] if isinstance(data["description"], dict) else data["description"],
+        firmwares=tuple(data["firmwares"]),
+        default=bool(data.get("default", False)),
+        selectable=bool(data.get("selectable", True)),
+        order=int(data.get("order", 100)),
+        runtime_directory=data["runtime_directory"],
+        namespace=data["namespace"],
+        requires=_module_ids(manifest_path, data.get("requires", []), "requires"),
+        conflicts=_module_ids(manifest_path, data.get("conflicts", []), "conflicts"),
+        files=files,
+        build_files=build_files,
+        arm_hook=hook,
+        directory=manifest_path.parent,
+        category=category,
+        category_ui=category_ui,
+        advanced=data.get("advanced", False),
+        settings=_module_settings(manifest_path, data.get("settings", [])),
+    )
+    if patch.default and not patch.selectable:
+        raise ValueError(f"{patch.patch_id}: an internal module cannot be default")
+    return patch
 
 
 def _module_files(directory: pathlib.Path) -> list[dict]:
@@ -363,16 +388,17 @@ def _module_settings(manifest_path: pathlib.Path, value: object) -> tuple[Module
     settings = []
     for item in value:
         try:
-            key, label, environment = item["key"], item["label"], item["environment"]
-            live, choices = item["live"], item["choices"]
+            key, label, live, choices = item["key"], item["label"], item["live"], item["choices"]
         except (TypeError, KeyError) as error:
             raise ValueError(f"{manifest_path}: incomplete setting {item!r}") from error
+        if "environment" in item:
+            # The C module would read a variable nobody exports, and run on its default.
+            raise ValueError(f"{manifest_path}: setting {key} names an environment; "
+                             "the core reads it with services->settings->value()")
         if not (isinstance(key, str) and re.fullmatch(r"[a-z0-9][a-z0-9-]{0,23}", key)) or key == "enabled":
             raise ValueError(f"{manifest_path}: unsafe setting key {key!r}")
         if not (isinstance(label, str) and re.fullmatch(_UTILITY_LABEL, label)):
             raise ValueError(f"{manifest_path}: setting {key} label cannot be shown in Utility")
-        if not (isinstance(environment, str) and re.fullmatch(r"RX3_[A-Z0-9_]{1,40}", environment)):
-            raise ValueError(f"{manifest_path}: setting {key} needs an RX3_ environment name")
         if type(live) is not bool or not isinstance(choices, list) or not 2 <= len(choices) <= 12:
             raise ValueError(f"{manifest_path}: setting {key} needs live and 2 to 12 choices")
         pairs = []
@@ -385,10 +411,30 @@ def _module_settings(manifest_path: pathlib.Path, value: object) -> tuple[Module
             pairs.append((choice[0], choice[1]))
         if len({word for word, _ in pairs}) != len(pairs):
             raise ValueError(f"{manifest_path}: setting {key} repeats a choice")
-        settings.append(ModuleSetting(key, label, environment, live, tuple(pairs)))
+        default = item.get("default", pairs[0][0])
+        if default not in {word for word, _ in pairs}:
+            raise ValueError(f"{manifest_path}: setting {key} default is not one of its choices")
+        settings.append(ModuleSetting(key, label, live, default, tuple(pairs)))
     if len({setting.key for setting in settings}) != len(settings):
         raise ValueError(f"{manifest_path}: duplicate setting key")
     return tuple(settings)
+
+
+def settings_index(patches: Iterable[PatchDefinition]) -> str:
+    """modules/settings: MODULE|KEY|LABEL|LIVE|DEFAULT|WORD=TEXT,... per option,
+    read by export_settings and the Utility rows in module-api.sh."""
+    return "".join(
+        f"{patch.patch_id}|{setting.key}|{setting.label}|{int(setting.live)}|{setting.default}|"
+        f"{','.join(f'{word}={text}' for word, text in setting.choices)}\n"
+        for patch in patches for setting in patch.settings)
+
+
+def module_setting(module_id: str, key: str) -> ModuleSetting:
+    """One option as its module's manifest declares it, for the app's own checks."""
+    for patch in discover_patches():
+        if patch.patch_id == module_id:
+            return next(setting for setting in patch.settings if setting.key == key)
+    raise KeyError(module_id)
 
 
 def _module_ids(manifest_path: pathlib.Path, value: object, field: str) -> tuple[str, ...]:
@@ -403,42 +449,54 @@ def _module_ids(manifest_path: pathlib.Path, value: object, field: str) -> tuple
     return identifiers
 
 
-def _validate_patch_files(patch: PatchDefinition) -> None:  # noqa: C901
+def _unsafe(path: str) -> bool:
+    parts = pathlib.PurePosixPath(path)
+    return parts.is_absolute() or ".." in parts.parts
+
+
+def _validate_patch_files(patch: PatchDefinition) -> None:
     for build_file in patch.build_files:
-        build_path = pathlib.PurePosixPath(build_file)
-        if build_path.is_absolute() or ".." in build_path.parts:
+        if _unsafe(build_file):
             raise ValueError(f"{patch.patch_id}: unsafe build file {build_file!r}")
         if not (patch.directory / build_file).is_file():
             raise ValueError(f"{patch.patch_id}: missing build file {build_file}")
     for runtime_file in patch.files:
-        source_path = pathlib.PurePosixPath(runtime_file.source)
-        target_path = pathlib.PurePosixPath(runtime_file.target)
-        if source_path.is_absolute() or ".." in source_path.parts:
+        if _unsafe(runtime_file.source):
             raise ValueError(f"{patch.patch_id}: unsafe source {runtime_file.source!r}")
         if not (patch.directory / runtime_file.source).is_file():
             raise ValueError(f"{patch.patch_id}: missing {runtime_file.source}")
-        if target_path.is_absolute() or ".." in target_path.parts:
+        if _unsafe(runtime_file.target):
             raise ValueError(f"{patch.patch_id}: unsafe target {runtime_file.target!r}")
     if patch.arm_hook:
-        for unit in patch.arm_hook.sources:
-            if not isinstance(unit, str):
-                raise ValueError(f"{patch.patch_id}: invalid compilation unit")
-            unit_path = pathlib.PurePosixPath(unit)
-            if unit_path.is_absolute() or ".." in unit_path.parts or unit_path.suffix != ".c":
-                raise ValueError(f"{patch.patch_id}: unsafe compilation unit {unit!r}")
-            if not (patch.directory.parent / unit).is_file():
-                raise ValueError(f"{patch.patch_id}: missing compilation unit {unit}")
-        source_path = pathlib.PurePosixPath(patch.arm_hook.source)
-        target_path = pathlib.PurePosixPath(patch.arm_hook.target)
-        if source_path.is_absolute() or ".." in source_path.parts:
-            raise ValueError(f"{patch.patch_id}: unsafe hook source {patch.arm_hook.source!r}")
-        if target_path.is_absolute() or ".." in target_path.parts:
-            raise ValueError(f"{patch.patch_id}: unsafe hook target {patch.arm_hook.target!r}")
-        if not (patch.directory / patch.arm_hook.source).is_file():
-            raise ValueError(f"{patch.patch_id}: missing {patch.arm_hook.source}")
+        _validate_arm_hook(patch)
+    _validate_module_script(patch)
+
+
+def _validate_arm_hook(patch: PatchDefinition) -> None:
+    for unit in patch.arm_hook.sources:
+        if not isinstance(unit, str):
+            raise ValueError(f"{patch.patch_id}: invalid compilation unit")
+        if _unsafe(unit) or pathlib.PurePosixPath(unit).suffix != ".c":
+            raise ValueError(f"{patch.patch_id}: unsafe compilation unit {unit!r}")
+        if not (patch.directory.parent / unit).is_file():
+            raise ValueError(f"{patch.patch_id}: missing compilation unit {unit}")
+    if _unsafe(patch.arm_hook.source):
+        raise ValueError(f"{patch.patch_id}: unsafe hook source {patch.arm_hook.source!r}")
+    if _unsafe(patch.arm_hook.target):
+        raise ValueError(f"{patch.patch_id}: unsafe hook target {patch.arm_hook.target!r}")
+    if not (patch.directory / patch.arm_hook.source).is_file():
+        raise ValueError(f"{patch.patch_id}: missing {patch.arm_hook.source}")
+
+
+def _validate_module_script(patch: PatchDefinition) -> None:
     module_scripts = [item for item in patch.files if item.target == "module.sh"]
-    if len(module_scripts) != 1:
-        raise ValueError(f"{patch.patch_id}: exactly one module.sh contract is required")
+    if len(module_scripts) > 1:
+        raise ValueError(f"{patch.patch_id}: more than one module.sh contract")
+    if not module_scripts:
+        # The deck declares a module without module.sh from its directory name.
+        if (patch.runtime_directory, patch.namespace) != (patch.patch_id, patch.patch_id.replace("-", "_")):
+            raise ValueError(f"{patch.patch_id}: a module without module.sh keeps its id as directory and namespace")
+        return
     module_text = (patch.directory / module_scripts[0].source).read_text(encoding="utf-8")
     declaration = re.compile(
         rf"^module_begin[ \t]+{re.escape(patch.patch_id)}[ \t]+"
@@ -504,7 +562,7 @@ def _validate_module_graph(patches: list[PatchDefinition]) -> None:
         visit(identifier)
 
 
-def resolve_patches(  # noqa: C901
+def resolve_patches(
     definitions: Iterable[PatchDefinition], patch_ids: Iterable[str]
 ) -> list[PatchDefinition]:
     """Resolve a selection to a stable, dependency-first module load order."""
@@ -516,16 +574,7 @@ def resolve_patches(  # noqa: C901
     if len(by_id) != len(definitions):
         raise ValueError("duplicate module id in resolver input")
     requested = list(dict.fromkeys(patch_ids))
-    unknown = sorted(set(requested).difference(by_id))
-    if unknown:
-        raise ValueError(f"unknown patch selection: {', '.join(unknown)}")
-    if not requested:
-        raise ValueError("Select at least one patch")
-    internal = sorted(identifier for identifier in requested if not by_id[identifier].selectable)
-    if internal:
-        raise ValueError(
-            f"internal module cannot be selected directly: {', '.join(internal)}"
-        )
+    _check_selection(by_id, requested)
 
     selected: set[str] = set()
     resolving: list[str] = []
@@ -544,15 +593,7 @@ def resolve_patches(  # noqa: C901
 
     for identifier in requested:
         include(identifier)
-
-    conflicts = []
-    for identifier in sorted(selected):
-        for conflicting in by_id[identifier].conflicts:
-            if conflicting in selected:
-                conflicts.append(tuple(sorted((identifier, conflicting))))
-    if conflicts:
-        left, right = sorted(set(conflicts))[0]
-        raise ValueError(f"incompatible modules selected: {left}, {right}")
+    _check_conflicts(by_id, selected)
 
     # discover_patches already validates acyclicity. Filtering its stable order
     # is dependency-first because every dependency must have a lower order; the
@@ -568,6 +609,30 @@ def resolve_patches(  # noqa: C901
             )
         emitted.add(patch.patch_id)
     return ordered
+
+
+def _check_selection(by_id: dict, requested: list[str]) -> None:
+    unknown = sorted(set(requested).difference(by_id))
+    if unknown:
+        raise ValueError(f"unknown patch selection: {', '.join(unknown)}")
+    if not requested:
+        raise ValueError("Select at least one patch")
+    internal = sorted(identifier for identifier in requested if not by_id[identifier].selectable)
+    if internal:
+        raise ValueError(
+            f"internal module cannot be selected directly: {', '.join(internal)}"
+        )
+
+
+def _check_conflicts(by_id: dict, selected: set[str]) -> None:
+    conflicts = []
+    for identifier in sorted(selected):
+        for conflicting in by_id[identifier].conflicts:
+            if conflicting in selected:
+                conflicts.append(tuple(sorted((identifier, conflicting))))
+    if conflicts:
+        left, right = sorted(set(conflicts))[0]
+        raise ValueError(f"incompatible modules selected: {left}, {right}")
 
 
 def required_closure(
@@ -900,20 +965,16 @@ def build_runtime(
         (modules / "index").write_text(
             "".join(f"{item}\n" for item in module_index), encoding="ascii", newline="",
         )
-        # A module can be switched off from Utility only if its module.sh asks
-        # module_disabled_by_switch; the others keep a read-only row.
+        # A module that runs in the core is switched on and off by the
+        # orchestrator (activate_modules) and gets an ON/OFF row in Utility;
+        # the others keep a read-only row.
         (modules / "utility").write_text(
             "".join(f"{patch.patch_id}|{label}|"
-                    f"{int('module_disabled_by_switch' in (patch.directory / 'module.sh').read_text(encoding='utf-8'))}\n"
+                    f"{int('core' in required_closure(selected, [patch.patch_id]))}\n"
                     for patch, label in _utility_rows(selected)),
             encoding="ascii", newline="",
         )
-        (modules / "settings").write_text(
-            "".join(f"{patch.patch_id}|{setting.key}|{setting.label}|{int(setting.live)}|"
-                    f"{setting.environment}|{','.join(f'{word}={text}' for word, text in setting.choices)}\n"
-                    for patch in selected for setting in patch.settings),
-            encoding="ascii", newline="",
-        )
+        (modules / "settings").write_text(settings_index(selected), encoding="ascii", newline="")
         (staging / "autoexec.sh").chmod(0o755)
 
         # The last point where stopping costs nothing: past here the image is

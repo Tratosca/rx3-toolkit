@@ -58,7 +58,7 @@ static int block_is_silent(const Float2 *output, unsigned long frames)
 #include "rx3_keyshift_feature.h"
 const struct rx3_module rx3_keyshift_module = {
     .version=RX3_MODULE_API_VERSION, .size=sizeof(struct rx3_module),
-    .name="keyshift", .configured=keyshift_feature_configured,
+    .name="keyshift",
     .start=keyshift_feature_install, .stop=keyshift_feature_remove,
     .track_will_load=keyshift_feature_track_will_load,
     .track_did_load=keyshift_feature_track_did_load,

@@ -605,6 +605,16 @@ int main(void) {
             ("version=1\nshift.silence=1\n", (50, 1, default, (0,) * 8, (100,) * 8)),
             ("version=1\nshift.silence=2\n", None),
             ("version=1\nshift.silence=0\nshift.silence=0\n", None),
+            ("version=1\npad3.gain=200\n", (50, 0, default, (0,) * 8, (100, 100, 200) + (100,) * 5)),
+            ("version=1\npad1.gain=0\n", (50, 0, default, (0,) * 8, (0,) + (100,) * 7)),
+            ("version=1\npad1.gain=201\n", None),
+            ("version=1\npad1.gain=0050\n", None),
+            ("version=1\npad1.gain=\n", None),
+            ("version=1\npad1.gain=-1\n", None),
+            ("version=1\npad1.gain=50\npad1.gain=50\n", None),
+            ("", None),
+            ("version=1\n" + "#" * 4085 + "\n", (50, 0, default, (0,) * 8, (100,) * 8)),
+            ("version=1\n" + "#" * 4086 + "\n", None),
             # The deck strips one carriage return per line and nothing else.
             ("version=1\r\nvolume_default=30\r\n", (30, 0, default, (0,) * 8, (100,) * 8)),
         ]
@@ -1121,12 +1131,10 @@ int main(void) {
         self.run_c(r'''
 #include "theme-white/rx3_theme_decl.h"
 #include "theme-white/rx3_theme_pixels.h"
-static uint8_t table[0x774];
-static uint8_t *utility_theme_table=table;
 static int theme_toggle_pending, light_state;
 /* The image service answers which table is shown. */
 static int theme_light_active(void) { return light_state; }
-''' + function(utility, "utility_copy_line") + function(utility, "utility_poll_theme_row") + r'''
+''' + function(utility, "utility_theme_current") + function(utility, "utility_theme_chosen") + r'''
 int main(void) {
     assert(theme_pixel_light_for_image(0xa3f,0x3907,1)==0xce59);
     assert(theme_pixel_light_for_image(0xa82,0x28e6,0)==0xdedb);
@@ -1146,16 +1154,15 @@ int main(void) {
     assert(theme_pixel_dark(0x4208)==0x10a2);
     for(unsigned pixel=0;pixel<65536;pixel++)
         assert(theme_pixel_dark((uint16_t)pixel)!=0xf81f||pixel==0xf81f);
-    uint32_t *row=(uint32_t *)(table+0x624); row[2]=2; row[4]=1;
-    utility_poll_theme_row(); assert(row[4]==0xffffffff && row[3]==1 && theme_toggle_pending==2);
-    utility_poll_theme_row(); assert(theme_toggle_pending==2);
-    theme_toggle_pending=3; row[4]=1; utility_poll_theme_row(); assert(theme_toggle_pending==3);
-    theme_toggle_pending=0; light_state=1; row[4]=1; utility_poll_theme_row(); assert(!theme_toggle_pending);
-    row[4]=2; utility_poll_theme_row(); assert(row[4]==2 && !theme_toggle_pending);
-    uint8_t line[0x222]; memset(line,0xff,sizeof(line));
-    uint16_t title[]={'D','A','R','K',0}; utility_copy_line(line,title);
-    uint16_t length; memcpy(&length,line+0x20,2); assert(length==4);
-    assert(!memcmp(line+0x22,title,8) && line[0x221]==0 && line[0x1f]==0xff);
+    /* DISPLAY MODE: LIGHT asks for the switch once; a switch already under
+       way, or the mode already shown, asks for nothing. */
+    assert(utility_theme_current()==0);
+    utility_theme_chosen(1); assert(theme_toggle_pending==2);
+    utility_theme_chosen(1); assert(theme_toggle_pending==2);
+    theme_toggle_pending=3; utility_theme_chosen(1); assert(theme_toggle_pending==3);
+    theme_toggle_pending=0; light_state=1; assert(utility_theme_current()==1);
+    utility_theme_chosen(1); assert(!theme_toggle_pending);
+    utility_theme_chosen(0); assert(theme_toggle_pending==2);
     return 0;
 }
 ''')

@@ -15,6 +15,10 @@
 - **FX FREQUENCY**: the bands split like on Pioneer's XDJ-AZ. HIGH now starts at about 3.1 kHz instead of 4.6 kHz. With HELIX and ROLL, a band you turn dark is cut at once, tail included. The other effects keep their tail.
 - **Heard key**: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did.
 
+### 🐛 Fixed
+
+- **Stems**: in the colour waveform of a stem mix, the loudest moment no longer drops to an empty column. It now reaches full height.
+
 ### 🔧 Under the hood
 
 - README and guides: typos are fixed, and the sentences are clearer and shorter, without semicolons. The stock Beat Jump length (8 beats, not 16) and what VOL does on the SAMPLES tab are corrected.
@@ -27,6 +31,12 @@
 - Key shift and Stems each ship only their own half of the two-row KEY / STEMS tab, and the performance core puts the strip together. The tabs should look the same.
 - The core no longer knows which module draws which tab. Each panel names its own tab artwork, and the core gives it an image ID (module API 25). The tabs should look the same.
 - `scripts/generate_sample_tabs.py` derives the light SAMPLES tabs from the dark ones, so it rebuilds the shipped files exactly.
+- Every feature of the performance core is switched on and off the same way, from UTILITY or `/tmp/rx3-<id>.off`. The orchestrator decides it before any preparation runs, so a missing core no longer stops the whole session, and the core starts only the modules left on (`RX3_RUNTIME_MODULE_SET`, module API 26). Each `module.sh` keeps only its own settings and messages, and TOUCH CUE ships none.
+- A module option is declared once, in its manifest, with its default. The orchestrator checks every option the same way, and a C module reads it through `services->settings`. Key Sync, Key Match and the third BROWSE column no longer ship a `module.sh`.
+- The core builds the one UTILITY table the deck reads. The light theme adds its DISPLAY MODE row through the core (`services->utility`, module API 27) instead of rewriting the table itself, so only one writer touches it.
+- The Toolkit takes the choices and defaults of SYNC RANGE, SYNC MODE, ENERGY BOOST, THIRD COLUMN and STEM PADS from the module manifests, so an option changes in one place.
+- The Toolkit screen builds the lists of these options from the manifests too, and checks the saved choices against them. SYNC MODE now lists Nearest compatible key first, in the same order as UTILITY.
+- Stem preparation, the OverCue export, the samples settings reader and the UI check are split into named steps under the ruff complexity ceiling, and what they produce does not change. Two functions keep their exemption on purpose, with the reason on the same line: the UI check's table of synthetic bridge replies and the 0.6.0 fixture generator.
 
 ## 1.1.1
 

@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: MPL-2.0
 """Write the files a new module is made of, so that none of them is guessed.
 
-A module is a manifest the build engine validates, a shell contract the
-orchestrator sources, and a README. Their names, their namespacing and the order field are conventions
+A module is a manifest the build engine validates, a README, and either a shell
+contract the orchestrator sources or, in the core, a C descriptor. Their names, their namespacing and the order field are conventions
 discoverable only by reading a module that already exists, and each of them has
 been got wrong that way. This writes them correct and refuses to touch anything
 that is already there.
@@ -56,50 +56,11 @@ module_begin @ID@ @NS@
 register_prepare_hook @NS@_prepare
 """
 
-CORE_MODULE_SH = """#!/bin/sh
-# SPDX-License-Identifier: MPL-2.0
-# @NAME@.
-# The code lives in the performance core's shared object; this module decides
-# whether it runs, and owns its documentation and tests.
-
-module_begin @ID@ @NS@
-
-@NS_UPPER@_READY=0
-
-@NS@_prepare()
-{
-    [ -r "$CORE_OBJECT" ] || {
-        say "@NAME@ disabled: the performance core is not selected"
-        return 0
-    }
-    export RX3_@NS_UPPER@=1
-    @NS_UPPER@_READY=1
-    running=$(rbp_environment_value RX3_@NS_UPPER@)
-    if [ "$running" != "1" ]; then
-        say "@NAME@ needs a restart: running rbp carries RX3_@NS_UPPER@=[${running:-none}]"
-        request_rbp_restart
-    fi
-    say "@NAME@ prepared"
-}
-
-@NS@_after_launch()
-{
-    [ "$@NS_UPPER@_READY" = "1" ] || return 0
-    say "@NAME@ active"
-}
-
-register_prepare_hook @NS@_prepare
-register_after_launch_hook @NS@_after_launch
-"""
-
 MODULE_SOURCE = """/* SPDX-License-Identifier: MPL-2.0 */
 #include "../core/api/rx3_module_api.h"
 
-static int configured(void)
-{
-    const char *value = getenv("RX3_@NS_UPPER@");
-    return value && value[0] == '1';
-}
+/* The core starts this while the module is on: in the image and not switched
+   off from Utility. Nothing to check here. */
 static int start(const struct rx3_services *services)
 {
     (void)services;
@@ -112,7 +73,7 @@ static void stop(void)
 }
 const struct rx3_module rx3_@NS@_module = {
     .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
-    .name = "@ID@", .configured = configured, .start = start, .stop = stop
+    .name = "@ID@", .start = start, .stop = stop
 };
 """
 
@@ -175,15 +136,15 @@ def scaffold(
             json.dumps(manifest, indent=2), module_id, name, firmwares
         )
         + "\n",
-        "module.sh": render(
-            CORE_MODULE_SH if core else MODULE_SH, module_id, name, firmwares
-        ),
         "README.md": render(README, module_id, name, firmwares),
     }
+    # A core module needs no module.sh: the orchestrator switches it on and off.
     if core:
         written[f"rx3_{namespace}_module.c"] = render(
             MODULE_SOURCE, module_id, name, firmwares
         )
+    else:
+        written["module.sh"] = render(MODULE_SH, module_id, name, firmwares)
 
     directory.mkdir(parents=True)
     for filename, content in written.items():

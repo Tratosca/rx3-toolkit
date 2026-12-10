@@ -60,14 +60,10 @@ static unsigned category(unsigned reference,unsigned key,unsigned native)
     }
 }
 static const struct rx3_browse_marker markers={category};
-static int configured(void)
-{
-    const char *value=getenv("RX3_KEY_MATCH");return value && value[0]=='1';
-}
 static int start(const struct rx3_services *services)
 {
     framework=services;
-    rules=rx3_match_rules(getenv("RX3_KEY_MATCH_RULES"));
+    rules=rx3_match_rules(framework->settings->value("key-match.rules"));
     /* Guards generated from rbp SHA256 60bcbd88...f3b09 (1.19). */
     static const uint8_t icon_guard[8]={0x77,0x0,0x50,0xe3,0x4,0x40,0x2d,0xe5};
     for(unsigned colour=0;colour<COLOUR_COUNT;colour++) {
@@ -101,10 +97,9 @@ static void stop(void)
 /* The ENERGY BOOST rules the DJ changes in Utility apply from the next tick. */
 static void tick(void)
 {
-    const char *value=framework->settings ? framework->settings->value("key-match.rules") : 0;
-    if(value) rules=rx3_match_rules(value);
+    rules=rx3_match_rules(framework->settings->value("key-match.rules"));
 }
 const struct rx3_module rx3_key_match_module={
     .version=RX3_MODULE_API_VERSION,.size=sizeof(struct rx3_module),.name="key-match",
-    .configured=configured,.start=start,.stop=stop,.tick=tick
+    .start=start,.stop=stop,.tick=tick
 };

@@ -20,13 +20,6 @@
     "core"
   ],
   "conflicts": [],
-  "files": [
-    {
-      "source": "module.sh",
-      "target": "module.sh",
-      "executable": false
-    }
-  ],
   "category": "screen",
   "build_files": [
     "rx3_touch_cue_module.c"

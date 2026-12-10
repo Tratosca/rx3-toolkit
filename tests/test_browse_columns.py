@@ -1,7 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 import pathlib
 import json
-import re
 import sys
 import unittest
 from types import SimpleNamespace
@@ -11,7 +10,6 @@ from app.localization import LocalizedError
 from app.ui.bridge import Bridge
 from app.runtime import build
 from tests import test_framework
-from tests.test_module_api import settings_reader, write_settings
 import tempfile
 
 class BrowseColumnsTests(unittest.TestCase):
@@ -245,11 +243,9 @@ int main(void) {
         self.assertIn(['10','RATING'],choices)
         for locale,label in (('en','Rating'),('fr','Note')):
             self.assertEqual(manifest['messages'][locale]['browseColumn.rating'],label)
-        source=pathlib.Path('app/ui/web/app.js').read_text()
-        fields=re.search(r'\[([\d,\s]+)\]\.indexOf\(value\)',source)
-        self.assertIsNotNone(fields)
-        self.assertEqual({int(value) for value in fields[1].split(',')},set(browse_columns.FIELDS))
-        self.assertIn('[10,"rating"]',source)
+            # The Toolkit names each choice after its deck text.
+            for value,text in choices:
+                self.assertIn('browseColumn.'+text.lower(),manifest['messages'][locale])
 
     def test_row_extension_survives_native_utf16_strings_and_capacity(self):
         self.run_units(r'''
@@ -528,32 +524,16 @@ static int add(const void *owner,const struct rx3_browse_column *c){assert(owner
 if(expected==10){const uint16_t rating[]={'R','A','T','I','N','G',0};assert(!memcmp(c->caption,rating,sizeof(rating)));}registered++;return 1;}
 static void remove_owner(const void *owner){assert(owner);removed++;}
 static const struct rx3_browse_service browse={.column=add,.unregister_owner=remove_owner};
-static const struct rx3_services api={.browse=&browse};
+static const char *chosen;
+static const char *value(const char *key){assert(!strcmp(key,"browse-columns.column"));return chosen;}
+static const struct rx3_settings_service settings={value};
+static const struct rx3_services api={.browse=&browse,.settings=&settings};
 int main(void){
-    unsetenv("RX3_BROWSE_COLUMNS");assert(!rx3_browse_columns_module.configured());
-    setenv("RX3_BROWSE_COLUMNS","1",1);assert(rx3_browse_columns_module.configured());
-    const char *choices[]={"13","15","7","11","10","14","15junk"};unsigned fields[]={13,15,7,11,10,13,13};
-    for(unsigned i=0;i<7;i++) {
-        setenv("RX3_BROWSE_FIELD",choices[i],1);expected=fields[i];
+    const char *choices[]={"13","15","7","11","10","14","15junk",0};unsigned fields[]={13,15,7,11,10,13,13,13};
+    for(unsigned i=0;i<8;i++) {
+        chosen=choices[i];expected=fields[i];
         assert(rx3_browse_columns_module.start(&api));rx3_browse_columns_module.stop();
     }
-    assert(registered==7&&removed==7);return 0;
+    assert(registered==8&&removed==8);return 0;
 }
 ''',['browse-columns/rx3_browse_columns_module.c'])
-
-    def test_usb_setting_is_never_executed(self):
-        import subprocess
-        import tempfile
-        script=pathlib.Path('mod/modules/browse-columns/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
-            prefix=f'CORE_OBJECT="{core}"\nUSB="{temp}"\n'+settings_reader()+'''module_begin(){ :; }
-register_prepare_hook(){ :; }
-module_disabled_by_switch(){ return 1; }
-module_export(){ printf '%s=%s\\n' "$1" "$2"; }
-'''
-            for raw,expected in ((None,13),('15\n',15),('7\n',7),('11\n',11),('10\n',10),('14\n',13),('$(touch injected)\n',13)):
-                write_settings(temp,'browse-columns.column',raw)
-                result=subprocess.run(['sh'],input=prefix+script+'\nbrowse_columns_prepare\n',text=True,capture_output=True,check=True,cwd=temp)
-                self.assertIn(f'RX3_BROWSE_FIELD={expected}\n',result.stdout)
-                self.assertFalse((pathlib.Path(temp)/'injected').exists())

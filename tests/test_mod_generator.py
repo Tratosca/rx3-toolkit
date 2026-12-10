@@ -193,12 +193,12 @@ class ModGeneratorTests(unittest.TestCase):
                 "1.19", ["key-sync", "browse-columns"], key, directory, root=REPOSITORY
             )
             plain = load_firmware_codec().read_autoexec(result.output, key)
-            self.assertIn(b"key-sync|mode|SYNC MODE|1|RX3_KEY_SYNC_MODE|"
+            self.assertIn(b"key-sync|mode|SYNC MODE|1|harmonic|"
                           b"harmonic=NEAREST MATCH,identical=MASTER KEY\n", plain)
-            self.assertIn(b"browse-columns|column|THIRD COLUMN|0|RX3_BROWSE_FIELD|"
+            self.assertIn(b"browse-columns|column|THIRD COLUMN|0|13|"
                           b"13=BPM,15=KEY,7=ARTIST,11=TIME,10=RATING\n", plain)
             # key-match came in as a dependency: its option is listed too.
-            self.assertIn(b"key-match|rules|ENERGY BOOST|1|RX3_KEY_MATCH_RULES|0=OFF,", plain)
+            self.assertIn(b"key-match|rules|ENERGY BOOST|1|0|0=OFF,", plain)
 
 if __name__ == "__main__":
     unittest.main()

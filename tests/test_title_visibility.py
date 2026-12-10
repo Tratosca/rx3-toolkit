@@ -129,19 +129,13 @@ title_abi_supported=0;assert(!rx3_screen_draw_image(0,icons[0]));
 assert(!rx3_screen_hide_text(texts[0]));assert(title_touch_hit(110,605)==-1);
 ''')
 
-    def test_module_is_explicitly_opt_in_and_releases_the_screen_on_stop(self):
+    def test_module_releases_the_screen_on_stop(self):
         self.run_units(r'''
 #include "core/services/rx3_screen.h"
-static char *setting;
-static char *setting_get(const char *key){assert(!strcmp(key,"RX3_ASSHOLE_MODE"));return setting;}
-#define getenv setting_get
 #include "asshole-mode/rx3_asshole_module.c"
-#undef getenv
 static void quiet(const char *s){(void)s;}
 static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
 int main(void) {
- assert(!configured());setting="0";assert(!configured());
- setting="10";assert(!configured());setting="1";assert(configured());
  struct rx3_services absent={0};assert(!start(&absent));stop();
  struct rx3_services services={.screen=&rx3_screen,.images=&rx3_images,
   .log_line=quiet,.log_number=quiet_number};

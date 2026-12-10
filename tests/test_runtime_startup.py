@@ -131,6 +131,8 @@ static void rx3_modules_bind_writer(int (*f)(unsigned long,const void *,const vo
 static unsigned watch_utility_only;
 static int rx3_settings_service;
 static void rx3_modules_bind_settings(const void *s){(void)s;}
+static int rx3_utility_service;
+static void rx3_modules_bind_utility(const void *s){(void)s;}
 static unsigned rx3_modules_start(void){modules_started++;return __builtin_popcount(selection&127);}
 static unsigned rx3_modules_failures(void){return module_fail;}
 static int rx3_modules_uses_audio(void){return !!(selection&2);}

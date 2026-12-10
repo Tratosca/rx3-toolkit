@@ -18,19 +18,6 @@ STEMS_READY=0
 
 stems_prepare()
 {
-
-    [ -r "$CORE_OBJECT" ] || {
-        say "Stems disabled: the performance core is not selected"
-        return 1
-    }
-    module_disabled_by_switch stems && return 0
-    # STEM PADS in Utility: bottom keeps the roles on pads 5 to 7, echo moves
-    # them to pads 1 to 3 and echoes them out from pads 5 to 7.
-    stems_pads=$(module_setting stems.pads bottom)
-    case "$stems_pads" in
-        bottom|echo) ;; *) stems_pads=bottom ;;
-    esac
-    module_export RX3_STEMS_PADS "$stems_pads" "Stem pads"
     stage_panel_asset stems stems-tab-selected || return 1
     stage_panel_asset stems stems-tab-none || return 1
     stage_panel_asset stems single-stems-none || return 1
@@ -63,7 +50,7 @@ stems_prepare()
 stems_after_launch()
 {
     [ "$STEMS_READY" = "1" ] || return 0
-    if [ "$stems_pads" = echo ]; then
+    if [ "${RX3_SETTING_STEMS__PADS-}" = echo ]; then
         say "SLIP LOOP: pads 1=instrumental, 2=vocal, 3=drums when prepared; pads 5 to 7 echo them out"
     else
         say "SLIP LOOP: pads 5=instrumental, 6=vocal, 7=drums when prepared"

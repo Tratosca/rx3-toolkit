@@ -2,7 +2,6 @@
 """STEM PADS: the app offers what the deck's Utility row offers, and writes it."""
 import json
 import pathlib
-import re
 import tempfile
 import unittest
 from types import SimpleNamespace
@@ -42,9 +41,6 @@ class StemPadsTests(unittest.TestCase):
             for key in steps + ['stemAccess.label']:
                 echo = key.replace('padStep', 'echoStep').replace('.label', '.echoLabel')
                 self.assertIn(echo, manifest['messages'][locale])
-        source = pathlib.Path('app/ui/web/app.js').read_text()
-        offered = re.findall(r'\[("bottom","echo")\]', source)
-        self.assertEqual(len(offered), 2, 'saved value check and the select list')
 
 
 if __name__ == '__main__':

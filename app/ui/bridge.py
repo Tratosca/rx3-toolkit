@@ -391,12 +391,15 @@ class Bridge:
                 "advanced": patch.advanced,
                 "requires": list(patch.requires),
                 "conflicts": list(patch.conflicts),
+                "settings": {setting.key: {"default": setting.default,
+                                           "choices": [list(choice) for choice in setting.choices]}
+                             for setting in patch.settings},
             }
             for patch in build_module.discover_patches(None, firmware)
         ]
 
     @answered
-    def keyshift_preview(self, limit=1, mode="harmonic", rules=0) -> dict:
+    def keyshift_preview(self, limit=keyshift_service.DEFAULT_RANGE, mode=keyshift_service.DEFAULT_MODE, rules=key_match_service.DEFAULT_RULES) -> dict:
         return keyshift_service.preview(limit, mode, rules)
 
     @answered

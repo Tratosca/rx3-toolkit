@@ -12,7 +12,7 @@ from app.services import keyshift
 from app.ui.bridge import Bridge
 from app.runtime import build
 from app.localization import LocalizedError
-from tests.test_module_api import settings_reader, write_settings
+from tests import test_framework
 
 class KeySyncSettingsTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which('node'), 'Node runs the UI event tests')
@@ -28,6 +28,20 @@ class KeySyncSettingsTests(unittest.TestCase):
             self.assertEqual(keyshift.settings(value)["key-sync.range"], str(value))
         for value in (None, True, 0, 13, 1.5, "2", "$(id)"):
             with self.assertRaises(LocalizedError): keyshift.settings(value)
+
+    def test_app_services_take_choices_and_defaults_from_the_manifests(self):
+        from app.services import key_match, browse_columns, stem_pads
+        for module, key, check, default, parse in (
+                ('key-sync', 'range', keyshift.sync_range, keyshift.DEFAULT_RANGE, int),
+                ('key-sync', 'mode', keyshift.sync_mode, keyshift.DEFAULT_MODE, str),
+                ('key-match', 'rules', key_match.rules, key_match.DEFAULT_RULES, int),
+                ('browse-columns', 'column', browse_columns.field, browse_columns.DEFAULT_FIELD, int),
+                ('stems', 'pads', stem_pads.layout, stem_pads.DEFAULT_LAYOUT, str)):
+            setting = build.module_setting(module, key)
+            self.assertEqual(default, parse(setting.default))
+            for word, _ in setting.choices:
+                self.assertEqual(check(parse(word)), parse(word))
+        with self.assertRaises(KeyError): build.module_setting('no-such-module', 'range')
 
     def test_mode_validation(self):
         self.assertEqual(keyshift.settings(1, 'harmonic')['key-sync.mode'], 'harmonic')
@@ -45,45 +59,15 @@ class KeySyncSettingsTests(unittest.TestCase):
                              'version = 1\nkey-sync.range = 3\nkey-sync.mode = harmonic\nkey-match.rules = 0\n')
 
     def test_manual_shift_enables_sync_only_for_selected_dependencies(self):
-        script=pathlib.Path('mod/modules/keyshift/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
-            for loaded, disabled, expected in [('core keyshift', '', '0'),
-                    ('core key-match keyshift key-sync', '', '1'),
-                    ('core key-match keyshift key-sync', 'key-sync', '0'),
-                    ('core key-match keyshift key-sync', 'key-match', '0')]:
-                prefix=f'CORE_OBJECT="{core}"\nLOADED_MODULES="{loaded}"\nDISABLED="{disabled}"\n' + r'''
-module_begin(){ :; }
-stage_panel_asset(){ :; }
-register_prepare_hook(){ :; }
-register_after_launch_hook(){ :; }
-module_disabled_by_switch(){ [ "$1" = "$DISABLED" ]; }
-say(){ :; }
-module_export(){ printf '%s=%s\n' "$1" "$2"; }
-'''
-                result=subprocess.run(['sh'],input=prefix+script+'\nkeyshift_prepare\n',text=True,capture_output=True,check=True)
-                self.assertIn('RX3_KEY_SYNC='+expected+'\n',result.stdout)
-
-    def test_module_exports_setting_and_defaults_without_executing_data(self):
-        import subprocess
-        script=pathlib.Path('mod/modules/key-sync/module.sh').read_text()
-        with tempfile.TemporaryDirectory() as temp:
-            core=pathlib.Path(temp)/'core';core.write_bytes(b'x')
-            prefix=f'CORE_OBJECT="{core}"\nUSB="{temp}"\n' + settings_reader() + '''module_begin(){ :; }
-stage_panel_asset(){ :; }
-register_prepare_hook(){ :; }
-register_after_launch_hook(){ :; }
-module_disabled_by_switch(){ return 1; }
-say(){ :; }
-module_export(){ printf '%s=%s\\n' "$1" "$2"; }
-'''
-            for raw,expected in ((None,1),('4\n',4),('12\n',12),('0\n',1),('$(touch injected)\n',1)):
-                write_settings(temp,'key-sync.range',raw)
-                result=subprocess.run(['sh'],input=prefix+script+'\nkey_sync_prepare\n',text=True,capture_output=True,check=True,cwd=temp)
-                self.assertIn(f'RX3_KEY_SYNC_RANGE={expected}\n',result.stdout)
-                self.assertFalse((pathlib.Path(temp)/'injected').exists())
-            for raw,expected in ((None,'harmonic'),('harmonic','harmonic'),('identical','identical'),('$(touch injected)','harmonic')):
-                write_settings(temp,'key-sync.mode',raw)
-                result=subprocess.run(['sh'],input=prefix+script+'\nkey_sync_prepare\n',text=True,capture_output=True,check=True,cwd=temp)
-                self.assertIn(f'RX3_KEY_SYNC_MODE={expected}\n',result.stdout)
-                self.assertFalse((pathlib.Path(temp)/'injected').exists())
+        test_framework.FrameworkTests.run_units(self, r'''
+#include "keyshift/rx3_keyshift_module.c"
+static const char *off;
+static int on(const char *id){return strcmp(id,"keyshift") && (!off || strcmp(id,off));}
+int main(void) {
+    struct rx3_services services={.module_active=on};
+    assert(keyshift_sync_on(&services));
+    off="key-sync";assert(!keyshift_sync_on(&services));
+    off="key-match";assert(!keyshift_sync_on(&services));
+    return 0;
+}
+''', [], flags=('-Wno-unused-function',))

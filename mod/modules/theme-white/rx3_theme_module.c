@@ -22,9 +22,9 @@ static uint64_t monotonic_enough_us(void)
 #include "rx3_theme_decl.h"
 #include "rx3_theme_feature.h"
 
-/* The module's own worker: the Utility row can commit a choice without a
-   redraw, the arena is allocated off the render path, and the dark remap's
-   kill switch is a file. Nothing here touches a table or the display. */
+/* The module's own worker: the arena is allocated off the render path, and
+   the dark remap's kill switch is a file. Nothing here touches a table or the
+   display. */
 static pthread_t theme_worker;
 static int theme_worker_started;
 static volatile int theme_worker_running;
@@ -34,7 +34,6 @@ static void *theme_watch(void *unused)
     (void)unused;
     while (__atomic_load_n(&theme_worker_running, __ATOMIC_SEQ_CST)) {
         usleep(50000u);
-        utility_poll_theme_row();
         theme_prepare_conversion();
         if (theme_global_dark) {
             int sentinel = open(THEME_DARK_SENTINEL, O_RDONLY);

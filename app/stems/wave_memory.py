@@ -116,7 +116,7 @@ def encode(blue,low_blue,full_ms,low_ms,mid_ms,high_ms,count,tag):
     include=np.ones(len(full_ms),dtype=bool)
     include[((len(full_ms)*np.arange(1,count)+count-1)//count)-1]=False;include[-1]=False
     maximum=full_ms[include].max(initial=0)
-    height=((np.trunc(full*32767/maximum).astype(np.int64)**2*HEIGHT_SCALE).astype(np.int64)&31) if maximum else np.zeros(count,dtype=np.int64)
+    height=np.minimum(31,(np.trunc(full*32767/maximum).astype(np.int64)**2*HEIGHT_SCALE).astype(np.int64)) if maximum else np.zeros(count,dtype=np.int64)
     r,g,b=(v.astype(np.float32) for v in (low,mid,high))
     peak=np.maximum(np.maximum(r,g),b);silent=peak==0
     scale=np.divide(np.float32(1),peak,out=np.zeros_like(peak),where=~silent)

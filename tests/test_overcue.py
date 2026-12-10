@@ -207,6 +207,60 @@ class OvercueTests(unittest.TestCase):
             self.assertEqual(current['separation'], 'manual/rx3-toolkit/prepared-stems/1')
             self.assertEqual(current['loudness_policy'], 'precomputed/1')
 
+    def test_publish_refusals_leave_the_drive_untouched(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)/'copy'; shutil.copytree(self.bank, root)
+            def drive():
+                return {p: p.read_bytes() for p in (root/'CDJMODS').rglob('*') if p.is_file()}
+            shutil.copyfile(root/self.media.lstrip('/'), root/'Contents/other.wav')
+            page = next((root/'CDJMODS/stems'/self.entry['bundle']).glob('*.pgz'))
+            for name, change, media, track_id in (
+                    ('library ID of another file', lambda: None, '/Contents/other.wav', '17'),
+                    ('bundle with other audio', lambda: page.write_bytes(page.read_bytes() + b'x'), self.media, '17'),
+                    ('index of another writer', lambda: (root/'CDJMODS/index.json').write_text(
+                        json.dumps({'schema': 'other/1', 'tracks': {}})), self.media, '18')):
+                with self.subTest(name):
+                    change()
+                    before = drive()
+                    with self.assertRaises(ValueError):
+                        overcue.publish(root, media, track_id, self.pcm)
+                    self.assertEqual(drive(), before)
+
+    @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg required')
+    def test_export_refusals_write_nothing(self):
+        from app.stems import package, stem
+        import hashlib
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp); source = root/self.media.lstrip('/')
+            source.parent.mkdir(parents=True)
+            shutil.copyfile(self.bank/self.media.lstrip('/'), source)
+            shutil.copyfile(source, source.with_suffix('.mp3'))
+            short = root/'Contents/short.wav'
+            with wave.open(str(source), 'rb') as full, wave.open(str(short), 'wb') as cut:
+                cut.setparams(full.getparams()); cut.writeframes(full.readframes(48000))
+            stems = {}
+            for role, key in (('vocals', 'vocal'), ('drums', 'drums'), ('bass', 'harmonics')):
+                wav = root/(role + '.wav')
+                subprocess.run(['ffmpeg', '-v', 'error', '-f', 's16le', '-ar', '96000', '-ac', '2',
+                                '-i', str(self.pcm[key]), str(wav)], check=True)
+                stems[role] = root/(role + '.rx3stem')
+                stem.write_stem(wav, stems[role], sample_format='s16_gain', match_full=source)
+            def packed(name, roles, origin):
+                path = root/name
+                package.write(path, {r: stems[r] for r in roles}, None,
+                              {'source_sha256': hashlib.sha256(origin.read_bytes()).hexdigest()})
+                return path
+            both = packed('both.rx3stem', ('vocals', 'drums'), source)
+            for name, media, container in (
+                    ('bass as well', self.media, packed('three.rx3stem', ('vocals', 'drums', 'bass'), source)),
+                    ('another source', self.media, packed('other.rx3stem', ('vocals', 'drums'), short)),
+                    ('lossy source', self.media[:-4] + '.mp3', both),
+                    ('other timeline', '/Contents/short.wav', packed('short.rx3stem', ('vocals', 'drums'), short))):
+                with self.subTest(name):
+                    with self.assertRaises(ValueError):
+                        overcue.export_package(root, media, '17', container)
+                    self.assertFalse((root/'CDJMODS').exists())
+
     @unittest.skipUnless(shutil.which('ffmpeg'), 'FFmpeg required')
     def test_export_reuses_package_pcm_and_writes_readable_selections(self):
         from app.stems import package, stem

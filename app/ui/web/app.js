@@ -91,29 +91,36 @@ function savedBrowseColumn() {
   return 13;
 }
 
-function savedKeyMatchRules() {
-  try {
-    var raw=window.localStorage.getItem("rx3.keyMatchRules");
-    var value=Number(raw);
-    if(raw !== null && Number.isInteger(value) && value>=0 && value<=15) return value & 14;
-  } catch (_) {}
-  return 0;
+function choiceWords(id, key) {
+  var setting = moduleSetting(id, key);
+  return setting ? setting.choices.map(function (choice) { return choice[0]; }) : [];
 }
 
-function savedKeySyncMode() {
+/** The saved choice while it is still one of the manifest's, else its default. */
+function savedChoice(id, key, storageKey, word) {
+  var setting = moduleSetting(id, key);
+  if (!setting) return null;
   try {
-    var saved=window.localStorage.getItem("rx3.keySyncMode");
-    if(saved==="identical" || saved==="harmonic")return saved;
-  } catch (_) {}
-  return "harmonic";
-}
-
-function savedKeySyncRange() {
-  try {
-    var value = Number(window.localStorage.getItem("rx3.keySyncRange"));
-    if (Number.isInteger(value) && value >= 1 && value <= 12) return value;
+    var raw = window.localStorage.getItem(storageKey);
+    if (raw !== null && choiceWords(id, key).indexOf(word(raw)) >= 0) return word(raw);
   } catch (_) { /* Storage can be unavailable in a restricted webview. */ }
-  return 1;
+  return setting.default;
+}
+
+function same(raw) { return raw; }
+function number(raw) { return String(Number(raw)); }
+/* Bit 1 was the retired diagonals: a saved value that still has it keeps its other bits. */
+function rules(raw) { var value = Number(raw); return Number.isInteger(value) ? String(value & ~1) : ""; }
+
+function restoreOptions() {
+  var range = savedChoice("key-sync", "range", "rx3.keySyncRange", number);
+  var match = savedChoice("key-match", "rules", "rx3.keyMatchRules", rules);
+  var column = savedChoice("browse-columns", "column", "rx3.browseColumn", number);
+  state.keySyncRange = range === null ? null : Number(range);
+  state.keySyncMode = savedChoice("key-sync", "mode", "rx3.keySyncMode", same);
+  state.keyMatchRules = match === null ? null : Number(match);
+  state.browseColumn = column === null ? null : Number(column);
+  state.stemPads = savedChoice("stems", "pads", "rx3.stemPads", same);
 }
 
 var poll = null;
@@ -460,7 +467,7 @@ function moduleTile(item) {
     label.htmlFor="stem-pads";
     var select=document.createElement("select");select.id="stem-pads";select.disabled=!on;
     select.setAttribute("aria-describedby","stem-pads-help");
-    ["bottom","echo"].forEach(function(layout) {
+    choiceWords("stems","pads").forEach(function(layout) {
       var option=el("option",null,t("stemPads."+layout));option.value=layout;
       select.append(option);
     });
@@ -484,8 +491,8 @@ function moduleTile(item) {
     label.htmlFor="browse-column";
     var select=document.createElement("select");select.id="browse-column";select.disabled=!on;
     select.setAttribute("aria-describedby","browse-column-help");
-    [[13,"bpm"],[15,"key"],[7,"artist"],[11,"time"],[10,"rating"]].forEach(function(field) {
-      var option=el("option",null,t("browseColumn."+field[1]));option.value=String(field[0]);
+    moduleSetting("browse-columns","column").choices.forEach(function(field) {
+      var option=el("option",null,t("browseColumn."+field[1].toLowerCase()));option.value=field[0];
       select.append(option);
     });
     select.value=String(state.browseColumn);
@@ -505,11 +512,12 @@ function moduleTile(item) {
     var select = document.createElement("select");
     select.id = "key-sync-range";
     select.disabled = !on;
-    for (var n = 1; n <= 12; n++) {
+    choiceWords("key-sync", "range").forEach(function (word) {
+      var n = Number(word);
       var option = el("option", null, t(n === 1 ? "keyshift.oneSemitone" : "keyshift.semitones", {count:n}));
-      option.value = String(n);
+      option.value = word;
       select.append(option);
-    }
+    });
     select.value = String(state.keySyncRange);
     select.addEventListener("change", function () {
       state.keySyncRange = Number(select.value);
@@ -521,7 +529,7 @@ function moduleTile(item) {
     modeLabel.htmlFor="key-sync-mode";
     var mode=document.createElement("select");
     mode.id="key-sync-mode"; mode.disabled=!on;
-    ["identical","harmonic"].forEach(function (value) {
+    choiceWords("key-sync","mode").forEach(function (value) {
       var option=el("option",null,t("keyshift.mode."+value));
       option.value=value; mode.append(option);
     });
@@ -798,6 +806,7 @@ async function loadModules() {
   var modules = await ask("mod_modules", state.firmware);
   if (!modules) return;
   state.modules = modules;
+  restoreOptions();
   var wanted = [];
   for (var i = 0; i < modules.length; i++) {
     if (modules[i].selectable && modules[i].default) wanted.push(modules[i].id);

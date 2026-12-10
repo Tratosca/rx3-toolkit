@@ -38,12 +38,6 @@ logo_install_file()
 
 logo_prepare()
 {
-    [ -r "$CORE_OBJECT" ] || {
-        say "Logo disabled: the performance core is not selected"
-        return 1
-    }
-    module_disabled_by_switch logo && return 0
-
     for logo_pair in $LOGO_FILES; do
         logo_source=${RX3_ISO_ROOT:-/mnt/iso}/modules/logo/${logo_pair%%:*}
         [ -r "$logo_source" ] || continue

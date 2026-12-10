@@ -23,7 +23,6 @@
     {
       "key": "column",
       "label": "THIRD COLUMN",
-      "environment": "RX3_BROWSE_FIELD",
       "live": false,
       "choices": [
         [

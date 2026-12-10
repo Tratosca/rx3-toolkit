@@ -54,7 +54,6 @@ rbp_environment_value()
 {
     case "$1" in
         RX3_STEMS_DIR) printf '%s' "$RUNNING_STEMS_DIR" ;;
-        RX3_STEMS_PADS) printf bottom ;;
         *) return 1 ;;
     esac
 }
