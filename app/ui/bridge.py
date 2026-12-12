@@ -37,6 +37,7 @@ from app.services import keyshift as keyshift_service
 from app.services import key_match as key_match_service
 from app.services import browse_columns as browse_columns_service
 from app.services import stem_pads as stem_pads_service
+from app.services import dual_waveform as dual_waveform_service
 from app.services import logo as logo_service
 from app.services import mod as mod_service
 from app.services import samples as samples_service
@@ -510,7 +511,8 @@ class Bridge:
 
     @answered
     def mod_build(
-        self, firmware: str, selected: list, key: str, output: str, logo=None, key_sync_range=keyshift_service.DEFAULT_RANGE, key_sync_mode=keyshift_service.DEFAULT_MODE, key_match_rules=key_match_service.DEFAULT_RULES, browse_column=browse_columns_service.DEFAULT_FIELD, stem_pads=stem_pads_service.DEFAULT_LAYOUT
+        self, firmware: str, selected: list, key: str, output: str, logo=None, key_sync_range=1, key_sync_mode="harmonic", key_match_rules=key_match_service.DEFAULT_RULES, browse_column=13, stem_pads=stem_pads_service.DEFAULT_LAYOUT,
+        dual_waveform_style=dual_waveform_service.DEFAULT_STYLE, dual_waveform_time=dual_waveform_service.DEFAULT_TIME
     ) -> dict:
         """Start writing an autoexec.bin, and answer once it has started.
 
@@ -538,17 +540,21 @@ class Bridge:
         key_match_rules = key_match_service.rules(key_match_rules)
         browse_column = browse_columns_service.field(browse_column)
         stem_pads = stem_pads_service.layout(stem_pads)
+        dual_waveform_style = dual_waveform_service.style(dual_waveform_style)
+        dual_waveform_time = dual_waveform_service.time_mode(dual_waveform_time)
         self._claim("mod", Message("job.build"))
         stop = build_module.Cancellation()
         self._watch(stop.stop)
         threading.Thread(
             target=self._build,
-            args=(firmware, chosen, key_path, destination, frame, stop, key_sync_range, key_sync_mode, key_match_rules, browse_column, stem_pads),
+            args=(firmware, chosen, key_path, destination, frame, stop, key_sync_range, key_sync_mode, key_match_rules, browse_column, stem_pads,
+                  dual_waveform_style, dual_waveform_time),
             daemon=True,
         ).start()
         return {"started": True}
 
-    def _build(self, firmware, chosen, key_path, destination, frame, stop, key_sync_range=keyshift_service.DEFAULT_RANGE, key_sync_mode=keyshift_service.DEFAULT_MODE, key_match_rules=key_match_service.DEFAULT_RULES, browse_column=browse_columns_service.DEFAULT_FIELD, stem_pads=stem_pads_service.DEFAULT_LAYOUT) -> None:
+    def _build(self, firmware, chosen, key_path, destination, frame, stop, key_sync_range=1, key_sync_mode="harmonic", key_match_rules=key_match_service.DEFAULT_RULES, browse_column=13, stem_pads=stem_pads_service.DEFAULT_LAYOUT,
+               dual_waveform_style=dual_waveform_service.DEFAULT_STYLE, dual_waveform_time=dual_waveform_service.DEFAULT_TIME) -> None:
         """The build, off the calling thread. Every exit settles the slot."""
         try:
             resolved = {module.patch_id for module in build_module.resolve_patches(
@@ -563,6 +569,8 @@ class Bridge:
                 values.update(key_match_service.settings(key_match_rules))
             if "stems" in resolved:
                 values.update(stem_pads_service.settings(stem_pads))
+            if dual_waveform_service.MODULE_ID in resolved:
+                values.update(dual_waveform_service.settings(dual_waveform_style, dual_waveform_time))
             if frame:
                 self._step(Message("job.logo"))
                 path, canvas, framing, invert = frame

@@ -172,6 +172,7 @@ dt { color: var(--muted); } dd { margin: var(--s0); }
 .key-match-rule { display: flex; align-items: center; gap: var(--s2); }
 .key-match-icon { width: 28px; height: 26px; flex: 0 0 28px; background: #000; }
 .module-settings select { width: var(--full); }
+.dual-waveform-preview { width: var(--full); height: auto; border-radius: var(--r-control); background: #000; }
 .module-config:has(.module input:checked) { background: var(--accent-soft); }
 .module-config .module { background: transparent; }
 .summary { display: grid; gap: var(--s5); position: sticky; top: var(--s0); }

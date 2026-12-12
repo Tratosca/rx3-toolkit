@@ -1,0 +1,95 @@
+{
+  "id": "dual-waveform",
+  "name": {
+    "en": "Dual Waveform",
+    "fr": "Dual Waveform"
+  },
+  "description": {
+    "en": "CDJ-style screen: both decks' waveforms side by side (deck 1 left, deck 2 right, each centred on its playhead) with BPM, tempo, 4-beat counter, bar.beat and elapsed/remaining time. Experimental, tested on FW 1.20; any refused hook keeps the stock layout.",
+    "fr": "Écran façon CDJ : formes d'onde des deux platines côte à côte (platine 1 à gauche, 2 à droite, centrées sur la tête de lecture) avec BPM, tempo, compteur 4 temps, mesure.temps et temps écoulé/restant. Expérimental, testé sur FW 1.20 ; tout hook refusé conserve l'affichage d'origine."
+  },
+  "firmwares": [
+    "1.19",
+    "1.20"
+  ],
+  "default": false,
+  "order": 107,
+  "runtime_directory": "dual-waveform",
+  "namespace": "dual_waveform",
+  "requires": [
+    "core"
+  ],
+  "conflicts": [],
+  "files": [
+    {
+      "source": "module.sh",
+      "target": "module.sh",
+      "executable": false
+    }
+  ],
+  "category": "screen",
+  "build_files": [
+    "rx3_dual_waveform_module.c",
+    "rx3_dual_waveform_compose.h",
+    "rx3_dual_waveform_info.h",
+    "rx3_dual_waveform_font.h",
+    "rx3_dual_waveform_style_modern.h",
+    "rx3_dual_waveform_glyphs.h"
+  ],
+  "settings": [
+    {
+      "key": "style",
+      "label": "WAVE DESIGN",
+      "environment": "RX3_DUAL_WAVEFORM_STYLE",
+      "live": false,
+      "choices": [
+        [
+          "modern",
+          "MODERN"
+        ],
+        [
+          "classic",
+          "CLASSIC"
+        ]
+      ]
+    },
+    {
+      "key": "time",
+      "label": "WAVE TIME",
+      "environment": "RX3_DUAL_WAVEFORM_TIME",
+      "live": false,
+      "choices": [
+        [
+          "remain",
+          "REMAIN"
+        ],
+        [
+          "elapsed",
+          "ELAPSED"
+        ]
+      ]
+    }
+  ],
+  "messages": {
+    "en": {
+      "dualWaveform.design": "Design",
+      "dualWaveform.modern": "Modern",
+      "dualWaveform.classic": "Classic",
+      "dualWaveform.time": "Large time display",
+      "dualWaveform.remain": "Remaining time",
+      "dualWaveform.elapsed": "Elapsed time",
+      "dualWaveform.previewAlt": "Preview of the {design} screen with both decks side by side",
+      "dualWaveform.help": "Preview drawn by the module's own renderer with example values. Changing a setting restarts the player once when the drive is inserted."
+    },
+    "fr": {
+      "dualWaveform.design": "Design",
+      "dualWaveform.modern": "Moderne",
+      "dualWaveform.classic": "Classique",
+      "dualWaveform.time": "Grand affichage du temps",
+      "dualWaveform.remain": "Temps restant",
+      "dualWaveform.elapsed": "Temps écoulé",
+      "dualWaveform.previewAlt": "Aperçu de l'écran {design} avec les deux platines côte à côte",
+      "dualWaveform.help": "Aperçu dessiné par le moteur de rendu du module avec des valeurs d'exemple. Modifier un réglage redémarre le lecteur une fois à l'insertion de la clé."
+    }
+  }
+}

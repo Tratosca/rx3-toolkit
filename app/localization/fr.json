@@ -380,6 +380,7 @@
   "error.stemPads": "Choisissez une disposition des pads de stems parmi celles proposées.",
   "error.settingsFile": "Le fichier de réglages {path} n’est pas dans un format que cette version sait mettre à jour. Renommez-le ou supprimez-le, puis relancez la création.",
   "error.stemsList": "La liste des stems de cette clé USB est illisible : {path}. Rien n'a été modifié, et les stems déjà sur la clé restent utilisables. Renommez ou supprimez ce fichier, puis réessayez.",
+  "error.dualWaveform": "Choisissez un design et un affichage du temps Dual Waveform parmi les options proposées.",
   "ui.navigation": "Rubriques du Toolkit",
   "ui.connecting": "Ouverture de l’application…",
   "ui.unavailable": "L’application n’a pas pu terminer le chargement. Cliquez sur Réessayer.",
