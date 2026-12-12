@@ -86,7 +86,7 @@ Static tests do not cover the device. Run this sequence before claiming a runtim
 
 It is one shared object, `librx3_core.so`, built from `mod/modules/core/rx3_core_hook.c` and preloaded into the player's application. Its code runs inside that application, so it can intercept what the application does while it plays: a track being loaded, audio being pulled, a pad being pressed, the screen being drawn. It installs those interceptions once and hands them to whichever features are switched on.
 
-A runtime module is compiled into that shared object through its own compilation unit and the public contract in `core/api/rx3_module_api.h`. Register its descriptor in `core/runtime/rx3_composition.c`; the build compiles every `.c` file at the top of the module directory. Its shell module supplies configuration, while `requires` brings in the core automatically. Every feature, Stems and Samples included, is built this way: pads, keys, pad lights, audio stages, image tables, memory and file loading all go through the services in that header. [The core README](mod/modules/core/README.md) describes the source layout.
+A runtime module is compiled into that shared object through its own compilation unit and the public contract in `core/api/rx3_module_api.h`. The build compiles every `.c` file at the top of the module directory, and `RX3_MODULE(...)` registers the module: the core starts the modules in their manifest `order`. Its shell module supplies configuration, while `requires` brings in the core automatically. Every feature, Stems and Samples included, is built this way: pads, keys, pad lights, audio stages, image tables, memory and file loading all go through the services in that header. [The core README](mod/modules/core/README.md) describes the source layout.
 
 ### Which shape your idea has
 
@@ -109,7 +109,7 @@ make new-module ID=browse-lock CATEGORY=screen NAME="Browse lock" CORE=1
 
 `CORE=1` is the first row above. It writes a separate C module using the public framework API, and no `module.sh`: the orchestrator switches a core module on and off from UTILITY, and the core starts it only while it is on. Add a `module.sh` only for files to prepare or messages to log. The other two rows take the plain form.
 
-It prints what to fill in and how to register the descriptor. New modules use the shared framework contract, never private core state. It refuses to touch a module that already exists, so if you picked the wrong shape before filling anything in, delete the directory and run it again.
+It prints what to fill in. New modules use the shared framework contract, never private core state. It refuses to touch a module that already exists, so if you picked the wrong shape before filling anything in, delete the directory and run it again.
 
 Nothing else needs editing. The application, the CLI and the release packager all discover the manifest; `make hook` treats the module's headers as prerequisites. No test names the modules, so no test has to be edited to admit a new one.
 

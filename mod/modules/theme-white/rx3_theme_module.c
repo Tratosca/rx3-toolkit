@@ -85,8 +85,6 @@ static void theme_stop(void)
     theme_enabled = 0;
 }
 
-const struct rx3_module rx3_theme_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
+RX3_MODULE(rx3_theme_module,
     .name = "theme-white", .configured = theme_configured,
-    .start = theme_start, .stop = theme_stop
-};
+    .start = theme_start, .stop = theme_stop);

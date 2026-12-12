@@ -15,7 +15,4 @@ static int start(const struct rx3_services *services)
     }
     return framework->browse->add_column(&selected);
 }
-const struct rx3_module rx3_browse_columns_module={
-    .version=RX3_MODULE_API_VERSION,.size=sizeof(struct rx3_module),.name="browse-columns",
-    .start=start
-};
+RX3_MODULE(rx3_browse_columns_module, .name="browse-columns", .start=start);

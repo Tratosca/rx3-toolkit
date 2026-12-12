@@ -215,7 +215,4 @@ static void stop(void)
     memset(eye_images,0,sizeof(eye_images));
     screen=0;images=0;
 }
-const struct rx3_module rx3_asshole_module={
-    RX3_MODULE_API_VERSION,sizeof(struct rx3_module),owner,0,start,stop,
-    0,0,0,0,0,0
-};
+RX3_MODULE(rx3_asshole_module, .name=owner, .start=start, .stop=stop);

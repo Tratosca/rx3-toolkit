@@ -92,7 +92,4 @@ static void tick(void)
 {
     rules=rx3_match_rules(framework->settings->value("key-match.rules"));
 }
-const struct rx3_module rx3_key_match_module={
-    .version=RX3_MODULE_API_VERSION,.size=sizeof(struct rx3_module),.name="key-match",
-    .start=start,.stop=stop,.tick=tick
-};
+RX3_MODULE(rx3_key_match_module, .name="key-match", .start=start, .stop=stop, .tick=tick);

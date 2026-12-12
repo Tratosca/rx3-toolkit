@@ -43,8 +43,6 @@ static void samples_stop_module(void)
     samples_enabled = 0;
 }
 
-const struct rx3_module rx3_samples_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
+RX3_MODULE(rx3_samples_module,
     .name = "samples", .configured = samples_configured,
-    .start = samples_start, .stop = samples_stop_module
-};
+    .start = samples_start, .stop = samples_stop_module);

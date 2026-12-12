@@ -192,11 +192,8 @@ static void audio(unsigned rate){
 static void text(const struct rx3_text_observation *t){assert(t->layer==42);texts++;}
 static void report(void){reports++;}
 static void will_load(unsigned deck,void *reader,const void *info){assert(deck==1 && !reader && !info);loads++;}
-static const struct rx3_module module={.version=RX3_MODULE_API_VERSION,
-    .size=sizeof(struct rx3_module),.name="observer",.start=start,.stop=stop,
-    .audio_started=audio,.text_observed=text,.report=report,.track_will_load=will_load};
-const struct rx3_module *const rx3_bundle[]={&module};
-const unsigned int rx3_bundle_count=1;
+RX3_MODULE(module,.name="observer",.start=start,.stop=stop,
+    .audio_started=audio,.text_observed=text,.report=report,.track_will_load=will_load);
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;
     (void)h;(void)a;(void)g;(void)r;return 0;
 }
@@ -254,10 +251,8 @@ static int start_a(const struct rx3_services *s) { assert(s->log_line); started[
 static int start_b(const struct rx3_services *s) { assert(s->hook); started[1]++; return !fail; }
 static void stop_a(void) { stopped[0]=++sequence; }
 static void stop_b(void) { stopped[1]=++sequence; }
-const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",configured,start_a,stop_a,0,0,0,0,0,0};
-const struct rx3_module rx3_now_playing_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"b",configured,start_b,stop_b,0,0,0,0,0,0};
-const struct rx3_module *const rx3_bundle[]={&rx3_search_module,&rx3_now_playing_module};
-const unsigned int rx3_bundle_count=2;
+RX3_MODULE(rx3_search_module,.name="a",.configured=configured,.start=start_a,.stop=stop_a);
+RX3_MODULE(rx3_now_playing_module,.name="b",.configured=configured,.start=start_b,.stop=stop_b);
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
     (void)h;(void)a;(void)g;(void)r; return 0;
 }
@@ -334,9 +329,7 @@ static void stop(void) {
     assert(!rx3_image_count() && !rx3_images.replaced(0x63fu) && !rx3_panel_find(5));
     assert(rx3_mix_claim(other)); rx3_mix_release(other);
 }
-const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};
-const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
-const unsigned int rx3_bundle_count=1;
+RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
 int main(void) {
     setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
     rx3_modules_bind_utility(added,removed);
@@ -367,9 +360,7 @@ int main(void) {
 static const struct rx3_services *seen;
 static int start(const struct rx3_services *s) { seen=s; return 1; }
 static void stop(void) {}
-const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};
-const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
-const unsigned int rx3_bundle_count=1;
+RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)h;(void)a;(void)g;(void)r;(void)o; return 0;}
 int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
 int detach_hook(struct installed_hook *h) { (void)h; return 1; }
@@ -481,7 +472,6 @@ int main(void) {
     assert(rx3_stemwave_module.configured());
     unsetenv("RX3_STEMS_DIR");
     assert(!rx3_stemwave_module.configured());
-    assert(rx3_now_playing_module.size==sizeof(struct rx3_module));
     assert(rx3_stemwave_module.track_did_load);
     return 0;
 }

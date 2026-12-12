@@ -71,10 +71,7 @@ static void stop(void)
 {
     /* Must also accept a partially completed start. No hot unload. */
 }
-const struct rx3_module rx3_@NS@_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
-    .name = "@ID@", .start = start, .stop = stop
-};
+RX3_MODULE(rx3_@NS@_module, .name = "@ID@", .start = start, .stop = stop);
 """
 
 README = """<!-- SPDX-License-Identifier: MPL-2.0 -->
@@ -183,13 +180,11 @@ def main() -> int:
         print(path.relative_to(root))
 
     manifest = json.loads((written[0].parent / "manifest.json").read_text())
-    namespace = args.id.replace("-", "_")
     steps = ["fill in the TODOs: the manifest description, module.sh, the README"]
     if args.core:
         steps.append(
-            f"register the descriptor rx3_{namespace}_module in "
-            "core/runtime/rx3_composition.c; the build compiles every .c at the top of "
-            "the module. Never include a module implementation in rx3_core_hook.c"
+            "the build compiles every .c at the top of the module, and RX3_MODULE "
+            "registers it. Never include a module implementation in rx3_core_hook.c"
         )
         steps.append(
             "every libc name the header calls must be in ALLOWED in "

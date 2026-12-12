@@ -54,8 +54,6 @@ static void logo_stop(void)
     logo_restore_position((uint32_t *)LOGO_PLACEMENT);
 }
 
-const struct rx3_module rx3_logo_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
+RX3_MODULE(rx3_logo_module,
     .name = "logo", .configured = logo_configured,
-    .start = logo_start, .stop = logo_stop
-};
+    .start = logo_start, .stop = logo_stop);
