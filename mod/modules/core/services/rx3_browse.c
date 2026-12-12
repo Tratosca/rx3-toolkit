@@ -486,6 +486,7 @@ static void process(uint8_t *context,uint8_t *message,
     metadata_bind(context,db,index,depth,native_sort,fields.field,replace);
     struct rx3_harmonic_reference harmony=harmonic_reference();
     unsigned ref=word(context+0x10af8) && harmony.key>=0?(unsigned)harmony.key+1:0;
+    unsigned native_keys=ref?harmony.native_keys:0;
     for(unsigned i=0;i<count;i++) {
         uint8_t *entry=message+0x70+source;
         unsigned old_size=22+half(entry+20)*2,category=half(entry),key=0;
@@ -495,16 +496,13 @@ static void process(uint8_t *context,uint8_t *message,
             int need_key=(marker && ref) || fields.need_key;
             key=metadata_values(db,id,context+rows+(i-1)*532,need_key,
                                 fields.field,value,replace,native_value);
-            if(marker && ref && key>=1 && key<=24) {
-                if(harmony.native_keys&(1u<<(key-1)))category=52;
-            }
-            if(marker)category=marker->category(ref,key,category);
+            if(marker)category=marker->category(ref,native_keys,key,category);
         }
         unsigned size=old_size;
         if(column) {
             size=column->row(i,entry,&category,key,value,native_value,rebuilt+0x70+dest);
             /* A rewritten field gets its category from the column: mark it again. */
-            if(i && marker && replace)category=marker->category(ref,key,category);
+            if(i && marker && replace)category=marker->category(ref,native_keys,key,category);
         } else memcpy(rebuilt+0x70+dest,entry,size);
         put_half(rebuilt+0x70+dest,category);dest+=size;source+=old_size;
     }
@@ -529,8 +527,8 @@ static int rows(void *context,void *message,void *request)
     }
     __atomic_sub_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);return result;
 }
-/* rbp reads category 52 as KEY and hides the heading for 51/120-122, so Key
- * Match colours would relabel the second column. Sorted by rating (100) it
+/* rbp reads category 52 as KEY and hides the heading for 51/120-122, so a
+ * marker's key colours would relabel the second column. Sorted by rating (100) it
  * reads RATING, wrong once the column shows another field. Show the real one;
  * field 10 has no heading of its own, so 100 stays for it. */
 static void refresh_all(void)

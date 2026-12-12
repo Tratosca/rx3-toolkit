@@ -25,8 +25,11 @@ struct rx3_browse_column {
 /* What the native list shows: whether its last page was tracks, whether its
  * left list shows tracks now, its sort, and its first and second fields. */
 struct rx3_browse_view { unsigned int track_list,track_layout,sort,primary,second; };
+/* reference and key are one-based Camelot, zero when unknown. native_keys has
+ * bit key-1 set for each key the stock Traffic Light accepts against it. */
 struct rx3_browse_marker {
-    unsigned int (*category)(unsigned int reference,unsigned int key,unsigned int native_category);
+    unsigned int (*category)(unsigned int reference,unsigned int native_keys,
+                             unsigned int key,unsigned int native_category);
 };
 /* Current local MASTER and its native Traffic Light set, zero-based Camelot.
  * key=-1 means no usable reference. Values are copied, never borrowed. */

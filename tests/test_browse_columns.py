@@ -334,7 +334,7 @@ int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
-static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static unsigned category(unsigned a,unsigned g,unsigned b,unsigned c){(void)a;(void)g;(void)b;return c;}
 static const unsigned char a=1;
 static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&a,c);}
 static struct rx3_browse_service browse;
@@ -391,7 +391,7 @@ int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
-static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static unsigned category(unsigned a,unsigned g,unsigned b,unsigned c){(void)a;(void)g;(void)b;return c;}
 static const unsigned a=1,b=2;
 static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&b,c);}
 static struct rx3_browse_service browse;
@@ -432,7 +432,7 @@ int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
-static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static unsigned category(unsigned a,unsigned g,unsigned b,unsigned c){(void)a;(void)g;(void)b;return c;}
 static const unsigned a=1,b=2;
 static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&b,c);}
 static struct rx3_browse_service browse;

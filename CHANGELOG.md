@@ -42,6 +42,7 @@
 - The Utility section, the notices, the glyph atlas and the pad row are compiled as units of their own instead of being included in the middle of `rx3_core_hook.c`. Unused Beat FX state and the module names left in core comments are gone.
 - The core's log on the deck is now `/tmp/rx3-core.log`. It was `/tmp/rx3-stems.log`, after the stems prototype the core grew from.
 - The BROWSE third column moved from the core into the BROWSE columns module, with its header sort, its scrolling and its LOAD buttons. The core keeps the row hook and the track metadata, and hands each page to the module. The screen service can now replace a text draw and draw after an image, and a module can read the stock code under a hook (`services->stock_code`).
+- Key Match now marks the stock Traffic Light's green keys in BROWSE itself, as it already did for its yellow, orange and red ones. The core still reads the MASTER deck's key and the keys the deck accepts against it, because Key Sync's harmonic mode needs them without Key Match.
 
 ## 1.1.1
 
