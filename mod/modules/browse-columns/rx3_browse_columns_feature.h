@@ -590,7 +590,7 @@ static int column_start(void)
     if(!install_load_hooks() || !install_sort_hooks() || !install_scroll_hooks() ||
        !rx3_framework->browse->add_column(&column_rows))return 0;
     __atomic_store_n(&shown,&choice,__ATOMIC_SEQ_CST);
-    return rx3_framework->screen->claim(&column_screen);
+    return rx3_claim_screen(&column_screen);
 }
 /* The core has detached the hooks and released the rows and the screen. */
 static void column_stop(void)

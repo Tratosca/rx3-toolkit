@@ -146,4 +146,8 @@ static inline int rx3_use_text_policy(const struct rx3_text_policy *policy)
 /* Panels (rx3_panel_api.h). */
 static inline int rx3_register_row(const struct rx3_pad_row *row)
 { RX3_CALL(panels, register_row, row); }
+
+/* Screen (rx3_screen_api.h). */
+static inline int rx3_claim_screen(const struct rx3_screen_client *client)
+{ RX3_CALL(screen, claim, client); }
 #endif

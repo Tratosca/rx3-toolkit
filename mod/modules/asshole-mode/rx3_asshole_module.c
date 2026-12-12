@@ -198,7 +198,7 @@ static int start(void)
         return 0;
     __atomic_store_n(&hidden,0u,__ATOMIC_SEQ_CST);
     captured=-1;
-    if(!register_artwork() || !rx3_framework->screen->claim(&client)) return 0;
+    if(!register_artwork() || !rx3_claim_screen(&client)) return 0;
     /* Draw both decks with the eye from the first frame. */
     __atomic_store_n(&refresh,3u,__ATOMIC_SEQ_CST);
     return 1;
