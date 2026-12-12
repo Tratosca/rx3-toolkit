@@ -16,7 +16,5 @@ static int start(const struct rx3_services *services)
     framework = services;
     return search_latin_feature_install();
 }
-const struct rx3_module rx3_search_module = {
-    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), "search-latin",
-    0, start, search_latin_feature_remove, 0, 0, 0, 0, 0, 0
-};
+RX3_MODULE(rx3_search_module,
+    .name = "search-latin", .start = start, .stop = search_latin_feature_remove);

@@ -101,8 +101,6 @@ extern const struct rx3_module rx3_logo_module, rx3_theme_module;
 int main(void) {
     const struct rx3_module *modules[] = {&rx3_logo_module, &rx3_theme_module};
     for (unsigned i = 0; i < 2; i++) {
-        assert(modules[i]->version == RX3_MODULE_API_VERSION);
-        assert(modules[i]->size == sizeof(struct rx3_module));
         assert(!modules[i]->configured());
         modules[i]->stop(); /* never started: touches nothing */
     }

@@ -164,10 +164,8 @@ static void stems_stop(void)
     stems_feature_remove();
 }
 
-const struct rx3_module rx3_stems_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
+RX3_MODULE(rx3_stems_module,
     .name = "stems", .configured = stems_configured,
     .start = stems_start, .stop = stems_stop,
     .track_did_load = stems_feature_track_did_load,
-    .track_will_load = stems_feature_track_will_load
-};
+    .track_will_load = stems_feature_track_will_load);

@@ -12,8 +12,17 @@
 #include "../services/rx3_browse.h"
 #include "../services/rx3_panels.h"
 #include "../services/rx3_screen.h"
-extern const struct rx3_module *const rx3_bundle[];
-extern const unsigned int rx3_bundle_count;
+/* The descriptors RX3_MODULE puts in one section, bounded by the linker. */
+#ifdef __APPLE__
+extern const struct rx3_module rx3_modules_begin[] __asm("section$start$__DATA$rx3_modules");
+extern const struct rx3_module rx3_modules_end[] __asm("section$end$__DATA$rx3_modules");
+#else
+extern const struct rx3_module rx3_modules_begin[] __asm("__start_rx3_modules")
+    __attribute__((visibility("hidden")));
+extern const struct rx3_module rx3_modules_end[] __asm("__stop_rx3_modules")
+    __attribute__((visibility("hidden")));
+#endif
+#define MODULE_COUNT ((unsigned int)(rx3_modules_end - rx3_modules_begin))
 #define RX3_MODULE_LIMIT 32u
 static const struct rx3_settings_service *live_settings;
 /* module-api.sh exports "key-sync.range" as RX3_SETTING_KEY_SYNC__RANGE. */
@@ -75,7 +84,7 @@ static void (*utility_drop)(const struct rx3_utility_choice *);
 static const void *owner(void)
 {
     if (starting < 0 || owned_count >= RX3_OWNED_LIMIT) return 0;
-    return rx3_bundle[starting];
+    return &rx3_modules_begin[starting];
 }
 static int own(unsigned int kind, const void *item)
 {
@@ -243,7 +252,7 @@ static int detach_owned(unsigned int module)
    its own callbacks before it returns. */
 static void release_owned(unsigned int module)
 {
-    const void *o = rx3_bundle[module];
+    const void *o = &rx3_modules_begin[module];
     for (unsigned int i = owned_count; i > 0; i--) {
         const struct owned *entry = &owned[i - 1];
         if (entry->module != module) continue;
@@ -284,11 +293,11 @@ static void stop_module(unsigned int module)
 {
     if (!detach_owned(module)) {
         log_line("module left installed: a hook could not be detached");
-        log_line(rx3_bundle[module]->name);
+        log_line(rx3_modules_begin[module].name);
         return;
     }
     release_owned(module);
-    if (rx3_bundle[module]->stop) rx3_bundle[module]->stop();
+    if (rx3_modules_begin[module].stop) rx3_modules_begin[module].stop();
     forget_owned(module);
 }
 
@@ -354,16 +363,15 @@ unsigned int rx3_modules_failures(void) { return failures; }
 unsigned int rx3_modules_start(void)
 {
     failures = 0;
-    if (rx3_bundle_count > RX3_MODULE_LIMIT) { failures = 1; return 0; }
+    if (MODULE_COUNT > RX3_MODULE_LIMIT) { failures = 1; return 0; }
     bind_services();
     unsigned int count = 0;
-    for (unsigned int i = 0; i < rx3_bundle_count; i++) {
-        const struct rx3_module *module = rx3_bundle[i];
+    for (unsigned int i = 0; i < MODULE_COUNT; i++) {
+        const struct rx3_module *module = &rx3_modules_begin[i];
         if (active[i]) { count++; continue; }
-        if (module->version != RX3_MODULE_API_VERSION ||
-            module->size != sizeof(*module) || !module->start) {
+        if (!module->start) {
             failures++;
-            log_line("module refused: incompatible descriptor");
+            log_line("module refused: no start");
             continue;
         }
         if (!rx3_module_active(module->name) ||
@@ -392,8 +400,8 @@ void rx3_modules_stop(void)
 {
     __atomic_store_n(&notifications_enabled,0u,__ATOMIC_SEQ_CST);
     rx3_wait_idle(&notifications_active);
-    if (rx3_bundle_count > RX3_MODULE_LIMIT) return;
-    for (unsigned int i = rx3_bundle_count; i > 0; i--) {
+    if (MODULE_COUNT > RX3_MODULE_LIMIT) return;
+    for (unsigned int i = MODULE_COUNT; i > 0; i--) {
         if (!active[i - 1]) continue;
         stop_module(i - 1);
         active[i - 1] = 0;
@@ -403,56 +411,56 @@ void rx3_modules_stop(void)
 void rx3_modules_track_will_load(unsigned int deck, void *reader, const void *info)
 {
     if (!enter_notification()) return;
-    for (unsigned int i = 0; i < rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->track_will_load)
-            rx3_bundle[i]->track_will_load(deck, reader, info);
+    for (unsigned int i = 0; i < MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].track_will_load)
+            rx3_modules_begin[i].track_will_load(deck, reader, info);
     leave_notification();
 }
 
 void rx3_modules_track_did_load(unsigned int deck, void *reader, const void *info)
 {
     if (!enter_notification()) return;
-    for (unsigned int i = 0; i < rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->track_did_load)
-            rx3_bundle[i]->track_did_load(deck, reader, info);
+    for (unsigned int i = 0; i < MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].track_did_load)
+            rx3_modules_begin[i].track_did_load(deck, reader, info);
     leave_notification();
 }
 
 void rx3_modules_audio_started(unsigned int rate)
 {
     if (!enter_notification()) return;
-    for (unsigned int i=0; i<rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->audio_started)
-            rx3_bundle[i]->audio_started(rate);
+    for (unsigned int i=0; i<MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].audio_started)
+            rx3_modules_begin[i].audio_started(rate);
     leave_notification();
 }
 void rx3_modules_text_observed(const struct rx3_text_observation *text)
 {
     if (!enter_notification()) return;
-    for (unsigned int i=0; i<rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->text_observed)
-            rx3_bundle[i]->text_observed(text);
+    for (unsigned int i=0; i<MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].text_observed)
+            rx3_modules_begin[i].text_observed(text);
     leave_notification();
 }
 void rx3_modules_tick(void)
 {
     if (!enter_notification()) return;
-    for (unsigned int i=0; i<rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->tick) rx3_bundle[i]->tick();
+    for (unsigned int i=0; i<MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].tick) rx3_modules_begin[i].tick();
     leave_notification();
 }
 void rx3_modules_report(void)
 {
     if (!enter_notification()) return;
-    for (unsigned int i=0; i<rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->report) rx3_bundle[i]->report();
+    for (unsigned int i=0; i<MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].report) rx3_modules_begin[i].report();
     leave_notification();
 }
 
 int rx3_modules_uses_audio(void)
 {
-    if (rx3_bundle_count > RX3_MODULE_LIMIT) return 0;
-    for (unsigned int i=0; i<rx3_bundle_count; i++)
-        if (active[i] && rx3_bundle[i]->audio_started) return 1;
+    if (MODULE_COUNT > RX3_MODULE_LIMIT) return 0;
+    for (unsigned int i=0; i<MODULE_COUNT; i++)
+        if (active[i] && rx3_modules_begin[i].audio_started) return 1;
     return 0;
 }

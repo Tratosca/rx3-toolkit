@@ -224,7 +224,5 @@ static void stop(void)
     preview_deck = previewing_deck = 0;
 }
 
-const struct rx3_module rx3_touch_cue_module = {
-    .version = RX3_MODULE_API_VERSION, .size = sizeof(struct rx3_module),
-    .name = "touch-cue", .start = start, .stop = stop
-};
+RX3_MODULE(rx3_touch_cue_module,
+    .name = "touch-cue", .start = start, .stop = stop);

@@ -17,8 +17,8 @@
 #include "rx3_loader_api.h"
 #include "rx3_settings_api.h"
 #include "rx3_utility_api.h"
-#define RX3_MODULE_API_VERSION 29u
-/* Static composition contract, not a promise of a stable dynamic ABI.
+/* Static composition contract, not a promise of a stable dynamic ABI:
+ * everything is compiled in one command, so the compiler checks it.
  * All descriptors have process lifetime. Startup is serial and explicit.
  * A failed start is followed by stop, including partial installation.
  * No module calls another module or sees its descriptor/state.
@@ -81,8 +81,6 @@ struct rx3_services {
                   const uint8_t[8], void *, void **);
 };
 struct rx3_module {
-    unsigned int version;
-    unsigned int size;
     const char *name;
     int (*configured)(void);
     int (*start)(const struct rx3_services *);
@@ -100,4 +98,14 @@ struct rx3_module {
        promptly: no allocation, I/O or waiting. */
     void (*tick)(void);
 };
+/* Declares a module. The core starts the modules in link order, which is
+   the manifests' `order`, and stops them in reverse. */
+#ifdef __APPLE__
+#define RX3_MODULE_SECTION "__DATA,rx3_modules" /* host tests: Mach-O */
+#else
+#define RX3_MODULE_SECTION "rx3_modules"
+#endif
+#define RX3_MODULE(symbol, ...) \
+    __attribute__((used, section(RX3_MODULE_SECTION))) \
+    const struct rx3_module symbol = { __VA_ARGS__ }
 #endif

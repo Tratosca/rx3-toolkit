@@ -168,7 +168,4 @@ static int start(const struct rx3_services *services)
            audio->on_beat_fx(&client);
 }
 
-const struct rx3_module rx3_beatfx_eq_module = {
-    RX3_MODULE_API_VERSION, sizeof(struct rx3_module), "beatfx-eq", 0, start, 0,
-    0, 0, 0, 0, 0, 0
-};
+RX3_MODULE(rx3_beatfx_eq_module, .name = "beatfx-eq", .start = start);
