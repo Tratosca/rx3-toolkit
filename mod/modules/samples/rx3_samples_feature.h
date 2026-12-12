@@ -324,7 +324,7 @@ static int samples_feature_install(void)
     if (!rx3_framework->loader->claim(&samples_enabled) ||
         !rx3_framework->loader->submit(&samples_enabled, &bank)) return 0;
     __atomic_store_n(&samples_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
-    if (!rx3_framework->panels->register_row(&samples_row)) return 0;
+    if (!rx3_register_row(&samples_row)) return 0;
     log_line("sample playback installed; hardware validation pending");
     return 1;
 }

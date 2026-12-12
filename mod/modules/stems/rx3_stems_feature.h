@@ -218,7 +218,7 @@ static int stems_feature_install(void)
         !rx3_framework->loader->claim(&stems_decks)) return 0;
     __atomic_store_n(&stems_publishing, 1u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&stems_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
-    return rx3_framework->panels->register_row(&stems_row);
+    return rx3_register_row(&stems_row);
 }
 
 /* The core has already withdrawn the row, and drained the stream, pad and LED

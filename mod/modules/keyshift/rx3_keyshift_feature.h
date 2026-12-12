@@ -21,7 +21,7 @@ static int keyshift_feature_install(void)
     keyshift_read_settings();
     rx3_keyshift_install();
     if(rx3_keyshift_ready()){keyshift_metadata_install();keyshift_effective_install();}
-    return rx3_keyshift_ready() && rx3_framework->panels->register_row(&keyshift_row);
+    return rx3_keyshift_ready() && rx3_register_row(&keyshift_row);
 }
 static void keyshift_feature_tick(void)
 {

@@ -142,4 +142,8 @@ static inline int rx3_replace_image(unsigned int image, const uint16_t *dark, co
 /* Text (rx3_text_api.h). */
 static inline int rx3_use_text_policy(const struct rx3_text_policy *policy)
 { RX3_CALL(text, use_policy, policy); }
+
+/* Panels (rx3_panel_api.h). */
+static inline int rx3_register_row(const struct rx3_pad_row *row)
+{ RX3_CALL(panels, register_row, row); }
 #endif
