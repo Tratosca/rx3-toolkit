@@ -28,7 +28,7 @@ int main(void) {
     context[0x10afc]=11;
     /* Preserve an observed native set including cross-letter neighbours. */
     unsigned native[]={4,1,3,5};
-    for(unsigned i=0;i<4;i++)put_word(context+0x10b08+i*4,native[i]);
+    for(unsigned i=0;i<4;i++)memcpy(context+0x10b08+i*4,&native[i],4);
     observe_harmony(context);
     struct rx3_harmonic_reference ref=harmonic_reference();
     assert(ref.deck==0 && ref.key==3);

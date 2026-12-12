@@ -21,6 +21,13 @@ struct rx3_screen_client {
        and the player sees none of it, even if the client is released
        meanwhile. Return nonzero on that first press to capture. */
     int (*touch)(int x, int y, int pressed);
+    /* Nonzero skips this native image, once the core has accounted for it. */
+    int (*hide_image)(const void *image);
+    /* After the native image is drawn. `draw` paints a text record the way
+       the core paints the player's own text. */
+    void (*after_image)(void *render, const void *image, void (*draw)(void *, void *));
+    /* Nonzero when the client drew this native text itself, with `draw`. */
+    int (*draw_text)(void *render, void *text, void (*draw)(void *, void *));
 };
 struct rx3_screen_service {
     /* Only from start(); the client is released when its module stops. */

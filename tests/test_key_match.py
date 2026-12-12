@@ -115,9 +115,9 @@ int main(void){
     unsigned candidates[]={19,5,23}; /* from 8A: 10A, 3A, 12A */
     uint16_t rgb[]={0xffe0,0xfc00,0xf800};
     for(unsigned c=0;c<3;c++) {
-        assert(category(15,candidates[c],7)==categories[c]);
-        assert(category(15,candidates[c],15)==categories[c]);
-        assert(category(15,candidates[c],52)==52); /* native green wins */
+        assert(category(15,0,candidates[c],7)==categories[c]);
+        assert(category(15,0,candidates[c],15)==categories[c]);
+        assert(category(15,0,candidates[c],52)==52); /* native green wins */
         draw_category=categories[c];
         for(unsigned selected=0;selected<2;selected++) {
             assert(icon(categories[c],selected,0)==227);
@@ -130,16 +130,19 @@ int main(void){
         }
     }
     draw_image=0xa12;draw_category=52;set_icon(0,0);assert(shown==0xa12);
-    assert(category(15,15,15)==15);
-    assert(category(0,19,7)==7 && category(15,0,7)==7);
-    assert(category(25,19,7)==7 && category(15,25,7)==7);
+    assert(category(15,0,15,15)==15);
+    assert(category(0,0,19,7)==7 && category(15,0,0,7)==7);
+    assert(category(25,0,19,7)==7 && category(15,0,25,7)==7);
     /* F# (2B) -> Abm (1A) and Bbm (3A): never add a diagonal marker. */
-    assert(category(4,1,7)==7 && category(4,5,7)==7);
-    assert(category(4,1,52)==52 && category(4,5,52)==52);
+    assert(category(4,0,1,7)==7 && category(4,0,5,7)==7);
+    assert(category(4,0,1,52)==52 && category(4,0,5,52)==52);
+    /* The stock Traffic Light's matches turn green, and only against a known reference. */
+    assert(category(4,1u<<0,1,7)==52 && category(4,1u<<23,24,7)==52 && category(4,1u<<0,5,7)==7);
+    assert(category(0,1u<<0,1,7)==7 && category(4,1u<<0,0,7)==7);
     for(unsigned mask=0;mask<16;mask++) {
         rules=mask;
         for(unsigned c=0;c<3;c++)
-            assert(category(15,candidates[c],7)==((mask&(2u<<c))?categories[c]:7));
+            assert(category(15,0,candidates[c],7)==((mask&(2u<<c))?categories[c]:7));
     }
     core_stop();
     chosen="1";assert(start(&api));assert(rules==0);core_stop();

@@ -80,6 +80,29 @@ int rx3_screen_hide_text(const void *text)
     }
     return 0;
 }
+int rx3_screen_hide_image(const void *image)
+{
+    for (unsigned int i = 0; i < SCREEN_CLIENTS; i++) {
+        const struct rx3_screen_client *c = __atomic_load_n(&clients[i], __ATOMIC_ACQUIRE);
+        if (c && c->hide_image && c->hide_image(image)) return 1;
+    }
+    return 0;
+}
+void rx3_screen_after_image(void *render, const void *image, void (*draw)(void *, void *))
+{
+    for (unsigned int i = 0; i < SCREEN_CLIENTS; i++) {
+        const struct rx3_screen_client *c = __atomic_load_n(&clients[i], __ATOMIC_ACQUIRE);
+        if (c && c->after_image) c->after_image(render, image, draw);
+    }
+}
+int rx3_screen_draw_text(void *render, void *text, void (*draw)(void *, void *))
+{
+    for (unsigned int i = 0; i < SCREEN_CLIENTS; i++) {
+        const struct rx3_screen_client *c = __atomic_load_n(&clients[i], __ATOMIC_ACQUIRE);
+        if (c && c->draw_text && c->draw_text(render, text, draw)) return 1;
+    }
+    return 0;
+}
 int rx3_screen_touch(int x, int y, int pressed, int begin)
 {
     if (held) {

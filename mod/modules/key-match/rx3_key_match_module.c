@@ -48,9 +48,11 @@ static int icon(unsigned int category,int selected,int side)
     __atomic_sub_fetch(&callbacks,1u,__ATOMIC_SEQ_CST);
     return result;
 }
-static unsigned category(unsigned reference,unsigned key,unsigned native)
+static unsigned category(unsigned reference,unsigned native_keys,unsigned key,unsigned native)
 {
     if(native==KEY_GREEN || reference<1 || reference>24 || key<1 || key>24)return native;
+    /* The stock Traffic Light's own matches show as its green KEY badge. */
+    if(native_keys&(1u<<(key-1)))return KEY_GREEN;
     switch(rx3_camelot_extended(reference-1,key-1,rules)) {
     case RX3_MATCH_BOOST_TWO:return KEY_YELLOW;
     case RX3_MATCH_BOOST_SEVEN:return KEY_ORANGE;

@@ -63,6 +63,7 @@ __attribute__((weak)) void *install_pc_ldr_hook(struct installed_hook *h, unsign
 __attribute__((weak)) int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
 __attribute__((weak)) int detach_hook(struct installed_hook *h) { (void)h; return 1; }
 __attribute__((weak)) int release_hook(struct installed_hook *h) { (void)h; return 1; }
+__attribute__((weak)) const uint8_t *hook_original_code(unsigned long a) { return (const uint8_t *)a; }
 __attribute__((weak)) void log_line(const char *s) { (void)s; }
 __attribute__((weak)) void rx3_log_number(const char *s, unsigned long v) { (void)s; (void)v; }
 ''')
