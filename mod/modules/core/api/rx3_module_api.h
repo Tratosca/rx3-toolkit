@@ -150,4 +150,8 @@ static inline int rx3_register_row(const struct rx3_pad_row *row)
 /* Screen (rx3_screen_api.h). */
 static inline int rx3_claim_screen(const struct rx3_screen_client *client)
 { RX3_CALL(screen, claim, client); }
+
+/* UTILITY rows (rx3_utility_api.h). */
+static inline int rx3_add_utility_row(const struct rx3_utility_choice *row)
+{ RX3_CALL(utility, add_row, row); }
 #endif
