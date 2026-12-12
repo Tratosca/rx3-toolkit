@@ -23,7 +23,7 @@ Le lien « Guide Mixed In Key ↗ » dans les paramètres ouvre directement
 
 Le module possède les règles, ses réglages et les hooks de composition du voyant.
 Le core partage le chargement des lignes et de leurs métadonnées entre Key Match
-et Browse Columns, via `services->browse`. Il fournit également les variantes
+et Browse Columns, via son service BROWSE. Il fournit également les variantes
 d’images RGB565 et la gestion des hooks.
 Les trois couleurs reprennent le masque et la géométrie des cinq variantes du voyant natif. Le service d'images partagé réserve 24 emplacements, dont 15 utilisés par Key Match.
 Les tonalités inconnues ne produisent pas de suggestion.
