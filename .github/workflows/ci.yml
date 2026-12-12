@@ -122,10 +122,26 @@ jobs:
             gir1.2-webkit2-4.1 python3-gi libcairo2-dev libgirepository1.0-dev
 
       - name: Install macOS build dependencies
-        if: runner.os == 'macOS'
+        if: runner.os == 'macOS' && runner.arch == 'ARM64'
         run: |
           brew install ffmpeg lld
           echo "$(brew --prefix lld)/bin" >> "$GITHUB_PATH"
+
+      # Homebrew builds no Intel bottles since September 2026 (Tier 3), so
+      # `brew install ffmpeg` compiles OpenSSL, Python and LLVM for hours. This
+      # job uses the prebuilt ARM hook and needs no lld. It takes the static
+      # FFmpeg that the app provisions on Intel Macs (no ffprobe: the tests
+      # that need it skip here and run on Linux).
+      - name: Install macOS Intel build dependencies
+        if: runner.os == 'macOS' && runner.arch == 'X64'
+        timeout-minutes: 10
+        run: |
+          echo 'imageio-ffmpeg==0.6.0 --hash=sha256:9d2baaf867088508d4a3458e61eeb30e945c4ad8016025545f66c4b5aaef0a61' > "$RUNNER_TEMP/ffmpeg.txt"
+          python -m pip install --only-binary :all: --require-hashes -r "$RUNNER_TEMP/ffmpeg.txt"
+          mkdir -p "$RUNNER_TEMP/bin"
+          ln -s "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/bin/ffmpeg"
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/bin/ffmpeg" -version | head -1
 
       - name: Install Windows build dependencies
         if: runner.os == 'Windows'
