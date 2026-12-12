@@ -25,23 +25,20 @@ static void keyshift_metadata_info(void *data,unsigned count,unsigned deck)
 {
     __atomic_add_fetch(&keyshift_metadata_callbacks,1u,__ATOMIC_SEQ_CST);
     keyshift_original_info(data,count,deck);
-    keyshift_read_metadata(deck);
+    if(keyshift_metadata_active)keyshift_read_metadata(deck);
     __atomic_sub_fetch(&keyshift_metadata_callbacks,1u,__ATOMIC_SEQ_CST);
 }
 static void keyshift_metadata_convert(unsigned deck)
 {
     __atomic_add_fetch(&keyshift_metadata_callbacks,1u,__ATOMIC_SEQ_CST);
     keyshift_original_convert(deck);
-    keyshift_read_metadata(deck);
+    if(keyshift_metadata_active)keyshift_read_metadata(deck);
     __atomic_sub_fetch(&keyshift_metadata_callbacks,1u,__ATOMIC_SEQ_CST);
 }
 static void keyshift_metadata_remove(void)
 {
-    int info=keyshift_original_info && detach_hook(&keyshift_info_hook);
-    int convert=keyshift_original_convert && detach_hook(&keyshift_convert_hook);
     rx3_wait_idle(&keyshift_metadata_callbacks);
-    if(info){release_hook(&keyshift_info_hook);keyshift_original_info=0;}
-    if(convert){release_hook(&keyshift_convert_hook);keyshift_original_convert=0;}
+    keyshift_original_info=0;keyshift_original_convert=0;
     keyshift_metadata_active=0;
 }
 static int keyshift_metadata_install(void)
@@ -53,7 +50,8 @@ static int keyshift_metadata_install(void)
     keyshift_original_info=(void *)install_hook(&keyshift_info_hook,0x1093f0u,info_guard,(void *)keyshift_metadata_info, (void **)&keyshift_original_info);
     if(keyshift_original_info)
         keyshift_original_convert=(void *)install_hook(&keyshift_convert_hook,0x108fbcu,convert_guard,(void *)keyshift_metadata_convert, (void **)&keyshift_original_convert);
-    if(!keyshift_original_info || !keyshift_original_convert){keyshift_metadata_remove();return 0;}
+    /* A hook that went in stays until the module stops; it reads nothing while inactive. */
+    if(!keyshift_original_info || !keyshift_original_convert)return 0;
     keyshift_metadata_active=1;
     log_line("keyshift: native deck metadata observer active");
     return 1;

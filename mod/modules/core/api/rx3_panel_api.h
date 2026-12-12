@@ -90,13 +90,13 @@ struct rx3_pad_row {
 };
 
 
-/* Descriptors and callbacks have process lifetime. Register at start and
- * unregister at stop. The renderer owns geometry, colours and touch capture.
+/* Descriptors and callbacks have process lifetime. Register at start; the
+ * core unregisters at stop. The renderer owns geometry, colours and touch capture.
  * open() queues a request; the render thread applies it.
  */
 struct rx3_panel_service {
+    /* Only from start(); the row goes when its module stops. */
     int (*register_row)(const struct rx3_pad_row *);
-    void (*unregister_row)(const struct rx3_pad_row *);
     int (*open)(unsigned int panel_id);
     /* Render thread only: repaint the performance row and tabs now. */
     void (*refresh)(void);

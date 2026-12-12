@@ -379,6 +379,8 @@ static void *now_playing_worker(void *unused)
 
 /* Lifecycle -------------------------------------------------------------------- */
 
+/* The core has detached the hooks. Stop the worker and wait for the callbacks
+   still in flight before closing the descriptors they write to. */
 static void now_playing_feature_remove(void)
 {
     __atomic_store_n(&now_playing_running, 0, __ATOMIC_SEQ_CST);
@@ -388,20 +390,11 @@ static void now_playing_feature_remove(void)
         pthread_join(now_playing_thread, 0);
         now_playing_thread_started = 0;
     }
-    int detached = framework->detach_hook(&now_playing_mixer_hook);
-    detached = framework->detach_hook(&now_playing_unload_hook) && detached;
-    detached = framework->detach_hook(&now_playing_load_hook) && detached;
-    detached = framework->detach_hook(&now_playing_status_hook) && detached;
-    if (!detached) return; /* Live hooks still own their wake descriptors. */
     rx3_wait_idle(&now_playing_callbacks);
-    if (framework->release_hook(&now_playing_mixer_hook))
-        original_now_playing_mixer = 0;
-    if (framework->release_hook(&now_playing_unload_hook))
-        original_now_playing_unload = 0;
-    if (framework->release_hook(&now_playing_load_hook))
-        original_now_playing_load = 0;
-    if (framework->release_hook(&now_playing_status_hook))
-        original_now_playing_status = 0;
+    original_now_playing_mixer = 0;
+    original_now_playing_unload = 0;
+    original_now_playing_load = 0;
+    original_now_playing_status = 0;
     for (unsigned int i = 0; i < 2u; i++) {
         if (now_playing_wake[i] >= 0)
             close(now_playing_wake[i]);
@@ -412,8 +405,8 @@ static void now_playing_feature_remove(void)
     now_playing_socket = -1;
 }
 
-/* Returns 0 on any refusal. The core then calls remove(), which takes out
-   whatever part of this had already been put in. */
+/* Returns 0 on any refusal. The core then takes out the hooks already in
+   and calls remove() for the rest. */
 static int now_playing_feature_install(void)
 {
     if (memcmp((const void *)NOW_PLAYING_CURRENT_TRACK, now_playing_current_track_guard, 8) ||
@@ -443,16 +436,16 @@ static int now_playing_feature_install(void)
         return 0;
     }
 
-    original_now_playing_status = (now_playing_status_fn)framework->install_hook(
+    original_now_playing_status = (now_playing_status_fn)framework->hook(
         &now_playing_status_hook, NOW_PLAYING_STATUS_UPDATED,
         now_playing_status_guard, (void *)hooked_now_playing_status, (void **)&original_now_playing_status);
-    original_now_playing_load = (now_playing_load_fn)framework->install_hook(
+    original_now_playing_load = (now_playing_load_fn)framework->hook(
         &now_playing_load_hook, NOW_PLAYING_LOAD_TRACK,
         now_playing_load_guard, (void *)hooked_now_playing_load, (void **)&original_now_playing_load);
-    original_now_playing_unload = (now_playing_unload_fn)framework->install_hook(
+    original_now_playing_unload = (now_playing_unload_fn)framework->hook(
         &now_playing_unload_hook, NOW_PLAYING_UNLOAD_RESULT,
         now_playing_unload_guard, (void *)hooked_now_playing_unload, (void **)&original_now_playing_unload);
-    original_now_playing_mixer = (now_playing_mixer_fn)framework->install_hook(
+    original_now_playing_mixer = (now_playing_mixer_fn)framework->hook(
         &now_playing_mixer_hook, NOW_PLAYING_MIXER_ON_AIR_UPDATE,
         now_playing_mixer_guard, (void *)hooked_now_playing_mixer, (void **)&original_now_playing_mixer);
     if (!original_now_playing_status || !original_now_playing_load ||

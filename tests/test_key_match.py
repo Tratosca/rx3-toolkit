@@ -74,7 +74,7 @@ int main(void) {
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 #include "key-match/rx3_key_match_module.c"
-static unsigned installs,removed,fail_install,draw_category=120,draw_image=0xa12;
+static unsigned installs,fail_install,draw_category=120,draw_image=0xa12;
 static unsigned registered,fail_registration;
 static struct {unsigned source;uint16_t from,to;} variants_seen[24];
 static int shown;
@@ -88,24 +88,23 @@ static void *install(struct installed_hook *h,unsigned long addr,const uint8_t g
     if(addr==SHOW_ICON)return (void *)native_show;
     assert(addr==ICON_ID);return (void *)native_icon;
 }
-static int detach(struct installed_hook *h){(void)h;return 1;}
-static unsigned reg(const void *o,unsigned source,uint16_t from,uint16_t to){
-    assert(o && registered<24);
+static unsigned reg(unsigned source,uint16_t from,uint16_t to){
+    assert(registered<24);
     if(++registered==fail_registration)return 0;
     assert(source>=0xa0f&&source<=0xa13&&from==2016);
     variants_seen[registered-1].source=source;
     variants_seen[registered-1].from=from;variants_seen[registered-1].to=to;
     return 0x1700+registered-1;
 }
-static void unreg(const void *o){assert(o);removed++;registered=0;}
-static int add_marker(const void *o,const struct rx3_browse_marker *m){assert(o&&m==&markers);return 1;}
-static void remove_marker(const void *o){assert(o);}
-static const struct rx3_browse_service browse={.marker=add_marker,.unregister_owner=remove_marker};
-static const struct rx3_image_service images={.register_recolour=reg,.unregister_owner=unreg};
+static int add_marker(const struct rx3_browse_marker *m){assert(m==&markers);return 1;}
+static const struct rx3_browse_service browse={.add_marker=add_marker};
+static const struct rx3_image_service images={.recolour=reg};
+/* The core releases the images when the module stops. */
+static void core_stop(void){stop();registered=0;}
 static const char *chosen;
 static const char *value(const char *key){assert(!strcmp(key,"key-match.rules"));return chosen;}
 static const struct rx3_settings_service settings={value};
-static const struct rx3_services api={.install_hook=install,.detach_hook=detach,.release_hook=detach,.images=&images,.browse=&browse,.settings=&settings};
+static const struct rx3_services api={.hook=install,.images=&images,.browse=&browse,.settings=&settings};
 static void expect_colour(unsigned id,unsigned source,uint16_t rgb){
     assert(id>=0x1700 && id<0x1700+registered);
     assert(variants_seen[id-0x1700].source==source && variants_seen[id-0x1700].to==rgb);
@@ -142,16 +141,16 @@ int main(void){
         for(unsigned c=0;c<3;c++)
             assert(category(15,candidates[c],7)==((mask&(2u<<c))?categories[c]:7));
     }
-    stop();assert(removed==1 && !registered);
-    chosen="1";assert(start(&api));assert(rules==0);stop();
-    chosen="bad";assert(start(&api));assert(rules==2);stop();
-    chosen=0;assert(start(&api));assert(rules==2);stop();
+    core_stop();
+    chosen="1";assert(start(&api));assert(rules==0);core_stop();
+    chosen="bad";assert(start(&api));assert(rules==2);core_stop();
+    chosen=0;assert(start(&api));assert(rules==2);core_stop();
     for(unsigned failure=1;failure<=3;failure++) {
-        installs=0;fail_install=failure;assert(!start(&api));stop();assert(!registered);
+        installs=0;fail_install=failure;assert(!start(&api));core_stop();
     }
     fail_install=0;
     for(unsigned failure=1;failure<=15;failure++) {
-        installs=0;fail_registration=failure;assert(!start(&api));stop();assert(!registered);
+        installs=0;fail_registration=failure;assert(!start(&api));core_stop();
     }
     return 0;
 }
@@ -174,18 +173,18 @@ int main(void){
     uint16_t w=2,h=2;uint32_t offset=44;
     memcpy(record+4,&w,2);memcpy(record+6,&h,2);memcpy(record+32,&offset,4);record[24]=2;
     fixture.pixels[0]=0xf81f;fixture.pixels[1]=7755;fixture.pixels[2]=0xffff;fixture.pixels[3]=0;
-    assert(!rx3_images.register_recolour(0,227,7755,0xfc00));
-    unsigned id=rx3_images.register_recolour(&owner,227,7755,0xfc00);assert(id && rx3_image_count()==1);
+    assert(!rx3_images_owned.register_recolour(0,227,7755,0xfc00));
+    unsigned id=rx3_images_owned.register_recolour(&owner,227,7755,0xfc00);assert(id && rx3_image_count()==1);
     assert(rx3_image_resolve(id,lookup,&fixture));
     uint32_t resolved;memcpy(&resolved,(uint8_t *)variants[0].record+12,4);
     assert(resolved==(uint32_t)(unsigned long)variants[0].pixels);
     assert(variants[0].pixels[0]==0xf81f && variants[0].pixels[1]==0xfc00);
     assert(variants[0].pixels[2]==0xffff && variants[0].pixels[3]==0);
-    rx3_images.unregister_owner(&other);assert(rx3_image_count()==1);
+    rx3_images_owned.unregister_owner(&other);assert(rx3_image_count()==1);
     w=1025;memcpy(record+4,&w,2);assert(!rx3_image_resolve(id,lookup,&fixture));
-    rx3_images.unregister_owner(&owner);assert(!rx3_image_count());assert(!rx3_image_resolve(id,lookup,&fixture));
-    for(unsigned i=0;i<IMAGE_LIMIT;i++)assert(rx3_images.register_recolour(&owner,227,7755,0xfc00));
-    assert(!rx3_images.register_recolour(&owner,227,7755,0xfc00));
+    rx3_images_owned.unregister_owner(&owner);assert(!rx3_image_count());assert(!rx3_image_resolve(id,lookup,&fixture));
+    for(unsigned i=0;i<IMAGE_LIMIT;i++)assert(rx3_images_owned.register_recolour(&owner,227,7755,0xfc00));
+    assert(!rx3_images_owned.register_recolour(&owner,227,7755,0xfc00));
     return 0;
 }
 ''',[])

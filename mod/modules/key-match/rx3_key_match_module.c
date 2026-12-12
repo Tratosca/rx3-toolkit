@@ -16,7 +16,6 @@ static const uint16_t colours[COLOUR_COUNT]={0xffe0u,0xfc00u,0xf800u};
 /* Native Browse icon composition is serialized on the UI thread. */
 static unsigned int composing,pending_colour;
 static unsigned int callbacks,enabled;
-static const unsigned char owner;
 typedef int (*icon_fn)(unsigned int,int,int);
 static icon_fn original_icon;
 static void (*original_set)(unsigned int,unsigned int);
@@ -68,31 +67,25 @@ static int start(const struct rx3_services *services)
     static const uint8_t icon_guard[8]={0x77,0x0,0x50,0xe3,0x4,0x40,0x2d,0xe5};
     for(unsigned colour=0;colour<COLOUR_COUNT;colour++) {
         for(unsigned i=0;i<5;i++) {
-            coloured_images[colour][i]=framework->images->register_recolour(&owner,0xa0fu+i,0x07e0u,colours[colour]);
+            coloured_images[colour][i]=framework->images->recolour(0xa0fu+i,0x07e0u,colours[colour]);
             if(!coloured_images[colour][i])return 0;
         }
     }
     static const uint8_t set_guard[8]={0xf0,0x4f,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
     static const uint8_t show_guard[8]={0x01,0x00,0x72,0xe3,0x70,0x40,0x2d,0xe9};
-    original_set=(void *)framework->install_hook(&set_hook,SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
-    original_show=(void *)framework->install_hook(&show_hook,SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
-    original_icon=(icon_fn)framework->install_hook(&icon_hook,ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
-    if(!original_icon || !original_set || !original_show || !framework->browse->marker(&owner,&markers))return 0;
+    original_set=(void *)framework->hook(&set_hook,SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
+    original_show=(void *)framework->hook(&show_hook,SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
+    original_icon=(icon_fn)framework->hook(&icon_hook,ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
+    if(!original_icon || !original_set || !original_show || !framework->browse->add_marker(&markers))return 0;
     __atomic_store_n(&enabled,1u,__ATOMIC_SEQ_CST);
     return 1;
 }
+/* The core has detached the hooks and released the marker and images; the
+   trampolines go once the callbacks still in flight are done. */
 static void stop(void)
 {
     __atomic_store_n(&enabled,0u,__ATOMIC_SEQ_CST);
-    framework->browse->unregister_owner(&owner);
-    int ok=framework->detach_hook(&icon_hook);
-    ok=framework->detach_hook(&set_hook) && ok;
-    ok=framework->detach_hook(&show_hook) && ok;
-    if(!ok)return;
     rx3_wait_idle(&callbacks);
-    framework->release_hook(&icon_hook);
-    framework->release_hook(&set_hook);framework->release_hook(&show_hook);
-    framework->images->unregister_owner(&owner);
 }
 /* The ENERGY BOOST rules the DJ changes in Utility apply from the next tick. */
 static void tick(void)

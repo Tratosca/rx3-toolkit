@@ -22,12 +22,13 @@ struct rx3_text_policy {
     unsigned int (*colour)(const struct rx3_text_draw *);
 };
 struct rx3_text_service {
-    /* One process-lifetime owner. Claim/release during module start/stop.
-       The callback runs on the render thread; no allocation, I/O or wait. */
-    int (*claim)(const void *owner, const struct rx3_text_policy *);
-    void (*release)(const void *owner);
     /* Render thread at the mode-switch boundary. Queues native text redraw. */
     void (*invalidate)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    /* One policy at a time. Its callback runs on the render thread; no
+       allocation, I/O or wait. */
+    int (*use_policy)(const struct rx3_text_policy *);
 };
 extern const struct rx3_text_service rx3_text;
 #endif

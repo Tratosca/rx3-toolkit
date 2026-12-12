@@ -12,6 +12,14 @@ void log_line(const char *s){(void)s;}
 static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
 static struct rx3_services title_services={.screen=&rx3_screen,.images=&rx3_images,
  .log_line=log_line,.log_number=quiet_number};
+/* What the core does around the module: the owner-less entries for the
+   module that starts, and their release when it stops. */
+static const char title_owner;
+static unsigned title_bitmap(unsigned s,const uint16_t *p,unsigned w,unsigned h) {
+ return rx3_image_register_bitmap(&title_owner,s,p,w,h);
+}
+static struct rx3_image_service title_images;
+static void core_stop(void){rx3_screen_release(&client);rx3_images_owned.unregister_owner(&title_owner);stop();}
 static unsigned pixels,refreshes,lookups;
 static void fake_draw(void *r,const void *m,int x,int y,int x2,int y2,uint32_t id) {
  (void)r;(void)m;
@@ -36,6 +44,7 @@ static void position(int *x,int *y){*x=0;*y=-4;}
 /* Screen pixels inside each deck's eye, once drawn. */
 static const int eye[2][2]={{110,605},{750,605}};
 static void setup(void) {
+ title_images=rx3_images;title_images.bitmap=title_bitmap;title_services.images=&title_images;
  rx3_screen_bind(fake_draw,fake_deck_view);
  title_object=object;title_refresh=refresh_object;title_origin=position;title_shown=is_shown;
  title_abi_checked=title_abi_supported=1;
@@ -69,7 +78,7 @@ assert(!rx3_screen.claim(&client) && !rx3_screen.claim(0));
 tap(0);assert(title_hidden(0) && !title_hidden(1));
 tap(1);assert(title_hidden(0) && title_hidden(1));
 tap(0);assert(!title_hidden(0) && title_hidden(1));
-stop();assert(!rx3_screen_clients() && !title_hidden(1));
+core_stop();assert(!rx3_screen_clients() && !title_hidden(1));
 assert(start(&title_services));assert(rx3_screen_clients()==1);
 assert(!title_hidden(0) && !title_hidden(1) && !title_hidden(2));
 ''')
@@ -84,15 +93,15 @@ assert(lift(0));assert(!title_hidden(0));
 assert(press(0,1));assert(lift(1));
 assert(!title_hidden(0) && !title_hidden(1));
 /* Released mid-gesture: the rest of it is still kept from the player. */
-assert(press(0,1));rx3_screen.release(&client);
+assert(press(0,1));rx3_screen_release(&client);
 assert(lift(0));assert(!title_hidden(0));assert(!press(0,1));
 ''')
 
     def test_restarting_does_not_complete_a_previous_gesture(self):
         self.case(r'''
-assert(press(0,1));stop();assert(start(&title_services));
+assert(press(0,1));core_stop();assert(start(&title_services));
 assert(lift(0));assert(!title_hidden(0));
-assert(rx3_image_count()==4);stop();assert(!rx3_image_count());
+assert(rx3_image_count()==4);core_stop();assert(!rx3_image_count());
 ''')
 
     def test_only_exact_native_title_is_hidden_without_mutating_metadata(self):
@@ -129,19 +138,24 @@ title_abi_supported=0;assert(!rx3_screen_draw_image(0,icons[0]));
 assert(!rx3_screen_hide_text(texts[0]));assert(title_touch_hit(110,605)==-1);
 ''')
 
-    def test_module_releases_the_screen_on_stop(self):
+    def test_module_claims_the_screen_once_and_leaves_the_release_to_the_core(self):
         self.run_units(r'''
 #include "core/services/rx3_screen.h"
+#include "core/services/rx3_images.h"
 #include "asshole-mode/rx3_asshole_module.c"
 static void quiet(const char *s){(void)s;}
 static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
+static const char who;
+static unsigned bitmap(unsigned s,const uint16_t *p,unsigned w,unsigned h){return rx3_image_register_bitmap(&who,s,p,w,h);}
 int main(void) {
  struct rx3_services absent={0};assert(!start(&absent));stop();
- struct rx3_services services={.screen=&rx3_screen,.images=&rx3_images,
+ struct rx3_image_service images=rx3_images;images.bitmap=bitmap;
+ struct rx3_services services={.screen=&rx3_screen,.images=&images,
   .log_line=quiet,.log_number=quiet_number};
  assert(start(&services));assert(rx3_screen_clients()==1);
- stop();assert(!rx3_screen_clients());
- assert(start(&services));assert(rx3_screen_clients()==1);stop();
+ stop();assert(rx3_screen_clients()==1);
+ rx3_screen_release(&client);rx3_images_owned.unregister_owner(&who);
+ assert(start(&services));assert(rx3_screen_clients()==1);
  return 0;
 }
 ''', ['core/services/rx3_screen.c','core/services/rx3_images.c'])
@@ -233,7 +247,7 @@ int main(void){
  memcpy(&offset,record+12,4);assert(offset==(uint32_t)(unsigned long)variants[id-IMAGE_FIRST].pixels);
  assert(!memcmp(variants[id-IMAGE_FIRST].pixels,pixels,sizeof(pixels)));
  assert(source.record[4]==24); /* Source descriptor is unchanged. */
- rx3_images.unregister_owner(&owner);assert(!rx3_image_resolve(id,lookup,&source));
+ rx3_images_owned.unregister_owner(&owner);assert(!rx3_image_resolve(id,lookup,&source));
  return 0;
 }
 ''', [], flags=('-Wno-unused-function',))

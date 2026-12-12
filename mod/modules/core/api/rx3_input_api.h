@@ -7,9 +7,9 @@
  * they never install, remove or chain those hooks themselves.
  *
  * Handlers run on the player's input thread. They must return promptly and
- * must not allocate, perform I/O or wait. unregister_owner() closes admission
- * and drains in-flight handlers before it returns, so it must not be called
- * from a handler. A shared native hook is removed with its last client.
+ * must not allocate, perform I/O or wait. When their module stops, the core
+ * closes admission and drains in-flight handlers before anything else of it
+ * goes. A shared native hook is removed with its last client.
  */
 #define RX3_NO_DECK 0xffffffffu
 
@@ -70,14 +70,6 @@ typedef void (*rx3_light_fn)(unsigned int deck, unsigned int control, struct rx3
 #define RX3_LIGHT_COLOR_FX_COUNT    6u
 
 struct rx3_input_service {
-    int (*register_pad)(const void *owner, unsigned int priority, rx3_pad_handler);
-    int (*register_key)(const void *owner, unsigned int priority, rx3_key_handler);
-    /* One owner per refresh; a second registration fails without replacing it. */
-    int (*register_lights)(const void *owner, unsigned int refresh, rx3_light_fn);
-    /* Ask the core to close its custom panels when a physical pad-mode key
-       is pressed on the firmware path that inlines SLIP LOOP. */
-    int (*claim_mode_keys)(const void *owner);
-    void (*unregister_owner)(const void *owner);
     /* SHIFT as last reported on a channel; RX3_NO_DECK means any channel. */
     int (*shift_held)(unsigned int channel);
     /* The shared blink clock: nonzero in its on half. Any caller starts it
@@ -85,6 +77,15 @@ struct rx3_input_service {
        lights and on-screen controls share it, so they cannot drift apart. */
     int (*blink_on)(void);
     void (*blink_restart)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*on_pad)(unsigned int priority, rx3_pad_handler);
+    int (*on_key)(unsigned int priority, rx3_key_handler);
+    /* One module per refresh; a second registration fails without replacing it. */
+    int (*on_lights)(unsigned int refresh, rx3_light_fn);
+    /* Ask the core to close its custom panels when a physical pad-mode key
+       is pressed on the firmware path that inlines SLIP LOOP. */
+    int (*close_panels_on_mode_keys)(void);
 };
 extern const struct rx3_input_service rx3_input;
 #endif

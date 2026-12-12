@@ -37,9 +37,4 @@ static void utility_install_theme_row(void)
         log_line("light theme: no DISPLAY MODE row in Utility");
 }
 
-static void utility_remove_theme_row(void)
-{
-    if (framework->utility) framework->utility->remove_row(&utility_theme_row);
-}
-
 #endif /* RX3_THEME_UTILITY_H */

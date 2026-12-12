@@ -225,7 +225,7 @@ int main(void){
   tables[i].pixels[0]=0x07e0;tables[i].pixels[1]=i?0xffff:0x0000;
   tables[i].pixels[2]=0xf81f;tables[i].pixels[3]=0xffff;
  }
- static int owner;unsigned id=rx3_images.register_recolour(&owner,227,0x07e0,0xf800);
+ static int owner;unsigned id=rx3_images_owned.register_recolour(&owner,227,0x07e0,0xf800);
  assert(rx3_image_resolve(id,lookup,&tables[0]));assert(variants[0].pixels[0]==0xf800);
  current=1;assert(rx3_image_resolve(id,lookup,&tables[1]));assert(variants[0].pixels[1]==0xffff);
  uint32_t off=48;memcpy(tables[1].record+32,&off,4);
@@ -317,30 +317,28 @@ int main(void){
 }
 ''', [], ['-Wno-unused-function'])
 
-    def test_search_stop_waits_for_native_callback_before_release(self):
+    def test_search_stop_waits_for_native_callback(self):
         self.run_units(r'''
 #include "search-latin/rx3_search_module.c"
-static unsigned entered,allow_exit,detached,released;
+static unsigned entered,allow_exit,removed;
 static void original(uint16_t *text,void *context,int length){
  (void)text;(void)context;(void)length;
  __atomic_store_n(&entered,1,__ATOMIC_SEQ_CST);
  while(!__atomic_load_n(&allow_exit,__ATOMIC_SEQ_CST))usleep(1000);
 }
-static int detach(struct installed_hook *h){(void)h;__atomic_store_n(&detached,1,__ATOMIC_SEQ_CST);return 1;}
-static int release(struct installed_hook *h){(void)h;assert(!search_callbacks);released++;return 1;}
-static const struct rx3_services services={.detach_hook=detach,.release_hook=release};
 static void *callback(void *arg){(void)arg;hooked_search_shape(0,0,0);return 0;}
-static void *stop(void *arg){(void)arg;search_latin_feature_remove();return 0;}
+static void *stop(void *arg){(void)arg;search_latin_feature_remove();__atomic_store_n(&removed,1,__ATOMIC_SEQ_CST);return 0;}
 int main(void){
- framework=&services;original_search_shape=original;pthread_t a,b;
+ /* The core has detached the hook; a native call is still inside it. */
+ original_search_shape=original;pthread_t a,b;
  assert(!pthread_create(&a,0,callback,0));
  while(!__atomic_load_n(&entered,__ATOMIC_SEQ_CST))usleep(1000);
  assert(!pthread_create(&b,0,stop,0));
- while(!__atomic_load_n(&detached,__ATOMIC_SEQ_CST))usleep(1000);
- assert(original_search_shape==original);
+ usleep(50000);
+ assert(!__atomic_load_n(&removed,__ATOMIC_SEQ_CST) && original_search_shape==original);
  __atomic_store_n(&allow_exit,1,__ATOMIC_SEQ_CST);
  pthread_join(a,0);pthread_join(b,0);
- assert(released==1 && !original_search_shape && !search_callbacks);return 0;
+ assert(removed && !original_search_shape && !search_callbacks);return 0;
 }
 ''', [], ['-pthread'])
 
@@ -425,33 +423,31 @@ int main(void){
 }
 ''', [])
 
-    def test_now_playing_retains_live_hooks_and_drains_before_release(self):
+    def test_now_playing_drains_callbacks_before_closing_its_descriptors(self):
         remove = function(MODULES / 'now-playing/rx3_now_playing_feature.h', 'now_playing_feature_remove')
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
-static unsigned now_playing_callbacks,detached,released,fail;
+static unsigned now_playing_callbacks,closed,removed;
 static int now_playing_running,now_playing_thread_started;
 static pthread_t now_playing_thread;
 static int now_playing_wake[2]={-1,-1},now_playing_socket=-1;
-static struct installed_hook now_playing_mixer_hook,now_playing_unload_hook,now_playing_load_hook,now_playing_status_hook;
 static void *original_now_playing_mixer,*original_now_playing_unload,*original_now_playing_load,*original_now_playing_status;
 #define NOW_PLAYING_DONTWAIT 0
 static int send(int fd,const void *data,size_t n,int flags){(void)fd;(void)data;(void)n;(void)flags;return 1;}
-static int detach(struct installed_hook *h){(void)h;__atomic_add_fetch(&detached,1,__ATOMIC_SEQ_CST);return !fail;}
-static int release(struct installed_hook *h){(void)h;assert(!now_playing_callbacks);released++;return 1;}
-static const struct rx3_services services={.detach_hook=detach,.release_hook=release};
-static const struct rx3_services *framework=&services;
+static int fake_close(int fd){(void)fd;assert(!now_playing_callbacks);closed++;return 0;}
+#define close fake_close
 ''' + remove + r'''
-static void *stop(void *arg){(void)arg;now_playing_feature_remove();return 0;}
+static void *stop(void *arg){(void)arg;now_playing_feature_remove();__atomic_store_n(&removed,1,__ATOMIC_SEQ_CST);return 0;}
 int main(void){
+ /* The core has detached the hooks; one callback is still running. */
  original_now_playing_mixer=original_now_playing_unload=original_now_playing_load=original_now_playing_status=(void *)1;
- fail=1;now_playing_feature_remove();assert(!released && original_now_playing_load);
- fail=0;detached=0;now_playing_callbacks=1;pthread_t thread;
- assert(!pthread_create(&thread,0,stop,0));
- while(__atomic_load_n(&detached,__ATOMIC_SEQ_CST)<4)usleep(1000);
- assert(original_now_playing_load);
+ now_playing_wake[0]=3;now_playing_wake[1]=4;now_playing_socket=5;now_playing_callbacks=1;
+ pthread_t thread;assert(!pthread_create(&thread,0,stop,0));
+ usleep(50000);
+ assert(!__atomic_load_n(&removed,__ATOMIC_SEQ_CST) && original_now_playing_load && !closed);
  __atomic_store_n(&now_playing_callbacks,0,__ATOMIC_SEQ_CST);pthread_join(thread,0);
- assert(released==4 && !original_now_playing_load && !original_now_playing_mixer);
+ assert(closed==3 && now_playing_socket==-1 && now_playing_wake[1]==-1);
+ assert(!original_now_playing_load && !original_now_playing_mixer);
  return 0;
 }
 ''', [], ['-pthread'])

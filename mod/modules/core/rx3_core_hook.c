@@ -403,7 +403,6 @@ static unsigned int performance_refresh_reported;
 #include "firmware/rx3_message.h"
 #include "firmware/rx3_utility.h"
 static const struct rx3_settings_service rx3_settings_service = { rx3_utility_setting };
-static const struct rx3_utility_service rx3_utility_service = { rx3_utility_add, rx3_utility_drop };
 
 /* 1 read, 0 not named or not staged, -1 staged but unreadable. The path is
    the one module.sh published for this launch under `prefix` and the name in
@@ -1845,7 +1844,7 @@ __attribute__((constructor)) static void initialize(void)
     rx3_message_refresh=refresh_message_header;
     rx3_modules_bind_writer(rx3_write_guarded);
     rx3_modules_bind_settings(&rx3_settings_service);
-    rx3_modules_bind_utility(&rx3_utility_service);
+    rx3_modules_bind_utility(rx3_utility_add, rx3_utility_drop);
 
     /* Each feature is a module of its own and announces itself through the
        environment its module.sh exports. Modules start first: they register

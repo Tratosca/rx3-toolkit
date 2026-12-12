@@ -2,11 +2,11 @@
 #ifndef RX3_AUDIO_API_H
 #define RX3_AUDIO_API_H
 #include "rx3_platform.h"
-/* Typed audio stages. Each stage has one owner at a time; a second claim
+/* Typed audio stages. Each stage has one module at a time; a second one
  * fails without replacing the first. Processing runs on the player's audio
  * threads and must not allocate, perform I/O or wait. The core counts callers
- * in flight: release() detaches the native hook, drains admitted callbacks
- * and only then returns, so it must not be called from a callback. Buffers
+ * in flight: when the module stops, it detaches the native hook and drains
+ * admitted callbacks before anything else of the module goes. Buffers
  * belong to the player and are valid only during the call.
  */
 struct rx3_stereo { float left, right; };
@@ -41,18 +41,17 @@ enum rx3_beat_fx_type {
 };
 
 struct rx3_audio_service {
-    int (*claim_deck_stream)(const void *owner, rx3_deck_stream_fn);
-    void (*release_deck_stream)(const void *owner);
-    int (*claim_master)(const void *owner, rx3_master_fn);
-    void (*release_master)(const void *owner);
-    int (*claim_beat_fx)(const void *owner, const struct rx3_beat_fx_client *);
-    void (*release_beat_fx)(const void *owner);
     /* The player's BPM for a deck in hundredths, 0 when it has none. A call
        into the player: never from an audio callback. */
     int (*deck_bpm)(unsigned int deck);
     /* The rx3_beat_fx_type running on the block in flight, read just before
        capture() and before send(). Only from those callbacks and ret(). */
     unsigned int (*beat_fx_type)(void);
+    /* Only from start(). The core keeps what this registers for the module
+       that is starting and releases it when that module stops. */
+    int (*on_deck_stream)(rx3_deck_stream_fn);
+    int (*on_master)(rx3_master_fn);
+    int (*on_beat_fx)(const struct rx3_beat_fx_client *);
 };
 extern const struct rx3_audio_service rx3_audio;
 #endif

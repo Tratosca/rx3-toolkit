@@ -47,7 +47,8 @@ static int deck_view(void)
 {
     return native_deck_view && native_deck_view();
 }
-const struct rx3_screen_service rx3_screen = {claim, release, draw_image, deck_view};
+void rx3_screen_release(const struct rx3_screen_client *client) { release(client); }
+const struct rx3_screen_service rx3_screen = {claim, draw_image, deck_view};
 
 unsigned int rx3_screen_clients(void)
 {

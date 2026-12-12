@@ -202,9 +202,9 @@ static int start(const struct rx3_services *services)
         framework->log_line("touch cue: no background worker, staying off");
         return 0;
     }
-    original_music_load = (music_load_fn)framework->install_hook(
+    original_music_load = (music_load_fn)framework->hook(
         &load_hook, MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
-    original_needle_key = (needle_key_fn)framework->install_hook(
+    original_needle_key = (needle_key_fn)framework->hook(
         &needle_hook, NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
     if (original_music_load && original_needle_key)
         return 1;
@@ -212,21 +212,16 @@ static int start(const struct rx3_services *services)
     return 0;
 }
 
+/* The core has detached both hooks and releases them once this returns. */
 static void stop(void)
 {
     if (!framework)
-        return;
-    int ok = framework->detach_hook(&needle_hook);
-    ok = framework->detach_hook(&load_hook) && ok;
-    if (!ok)
         return;
     rx3_wait_idle(&callbacks);
     framework->loader->release(&wanted_deck);    /* returns once no preview job runs */
     if (preview_deck)
         ((unload_preview_fn)UNLOAD_PREVIEW)();
     preview_deck = previewing_deck = 0;
-    framework->release_hook(&needle_hook);
-    framework->release_hook(&load_hook);
 }
 
 const struct rx3_module rx3_touch_cue_module = {

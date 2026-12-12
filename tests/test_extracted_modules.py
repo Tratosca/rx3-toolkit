@@ -15,8 +15,8 @@ EXTRACTED = ('logo/rx3_logo_module.c', 'theme-white/rx3_theme_module.c',
 # Services a module may be handed, as mocks that record what they are asked.
 MOCKS = r'''
 #include "core/api/rx3_module_api.h"
-static unsigned installs, removals, rows, unrows, pads, keys, leds, modes, unregisters;
-static unsigned masters, streams, releases, mixes, waves, withdrawals, fail_at, calls;
+static unsigned installs, removals, rows, pads, keys, leds, modes;
+static unsigned masters, streams, mixes, waves, fail_at, calls;
 static const struct rx3_pad_row *row;
 static rx3_pad_handler pad;
 static rx3_key_handler key;
@@ -26,24 +26,12 @@ static struct rx3_mix_state (*mix)(unsigned);
 static unsigned (*wave)(unsigned, unsigned, unsigned, uint8_t *, unsigned);
 static int step(void) { return ++calls != fail_at; }
 static int register_row(const struct rx3_pad_row *r) { if (!step()) return 0; rows++; row = r; return 1; }
-static void unregister_row(const struct rx3_pad_row *r) { if (r == row) row = 0; unrows++; }
-static int register_pad(const void *o, unsigned p, rx3_pad_handler h) { assert(o && h && p); if (!step()) return 0; pads++; pad = h; return 1; }
-static int register_key(const void *o, unsigned p, rx3_key_handler h) { assert(o && h && p); if (!step()) return 0; keys++; key = h; return 1; }
 static rx3_light_fn lights[2];
-static int register_lights(const void *o, unsigned r, rx3_light_fn f) { assert(o && f && r <= 1); if (!step()) return 0; leds++; lights[r] = f; return 1; }
 static int blink_on(void) { return 1; }
 static void blink_restart(void) {}
-static int claim_modes(const void *o) { assert(o); if (!step()) return 0; modes++; return 1; }
-static void unregister_owner(const void *o) { assert(o); unregisters++; pad = 0; key = 0; }
 static int shift_held(unsigned c) { (void)c; return 0; }
-static int claim_stream(const void *o, rx3_deck_stream_fn f) { assert(o && f); if (!step()) return 0; streams++; stream = f; return 1; }
-static void release_stream(const void *o) { assert(o); releases++; stream = 0; }
-static int claim_master(const void *o, rx3_master_fn f) { assert(o && f); if (!step()) return 0; masters++; master = f; return 1; }
-static void release_master(const void *o) { assert(o); releases++; master = 0; }
 static int provide_mix(struct rx3_mix_state (*f)(unsigned)) { if (!step()) return 0; mixes++; mix = f; return 1; }
-static void withdraw_mix(struct rx3_mix_state (*f)(unsigned)) { if (f == mix) mix = 0; withdrawals++; }
 static int provide_wave(unsigned (*f)(unsigned, unsigned, unsigned, uint8_t *, unsigned)) { if (!step()) return 0; waves++; wave = f; return 1; }
-static void withdraw_wave(unsigned (*f)(unsigned, unsigned, unsigned, uint8_t *, unsigned)) { if (f == wave) wave = 0; withdrawals++; }
 static unsigned jobs, loader_releases;
 static int loader_claim(const void *o) { assert(o); return step(); }
 /* Jobs run where they are submitted: the order a worker would give them. */
@@ -53,6 +41,18 @@ static int loader_submit(const void *o, const struct rx3_load_job *j) {
 static int loader_stopping(const void *o) { (void)o; return 0; }
 static void loader_release(const void *o) { assert(o); loader_releases++; }
 static const struct rx3_loader_service loader = {loader_claim, loader_submit, loader_stopping, loader_release};
+/* The owner-less entries: the core keeps what start() registers through them. */
+static int on_pad(unsigned p, rx3_pad_handler h) { assert(h && p); if (!step()) return 0; pads++; pad = h; return 1; }
+static int on_key(unsigned p, rx3_key_handler h) { assert(h && p); if (!step()) return 0; keys++; key = h; return 1; }
+static int on_lights(unsigned r, rx3_light_fn f) { assert(f && r <= 1); if (!step()) return 0; leds++; lights[r] = f; return 1; }
+static int close_modes(void) { if (!step()) return 0; modes++; return 1; }
+static int on_stream(rx3_deck_stream_fn f) { assert(f); if (!step()) return 0; streams++; stream = f; return 1; }
+static int on_master(rx3_master_fn f) { assert(f); if (!step()) return 0; masters++; master = f; return 1; }
+/* What the core releases before a module's stop() runs. */
+static void core_stop(void (*stop)(void)) {
+    row = 0; pad = 0; key = 0; lights[0] = lights[1] = 0; stream = 0; master = 0; mix = 0; wave = 0;
+    if (stop) stop();
+}
 static void quiet(const char *s) { assert(s); }
 static void quiet_number(const char *s, unsigned long n) { (void)n; assert(s); }
 static unsigned long plenty(void) { return 1u << 30; }
@@ -63,19 +63,18 @@ static int mock_reserve(const void *o, unsigned long bytes, unsigned long floor_
 static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,plenty,mock_held};
-static const struct rx3_panel_service panels = {.register_row = register_row, .unregister_row = unregister_row};
-static const struct rx3_input_service input = {.register_pad = register_pad, .register_key = register_key,
-    .register_lights = register_lights, .claim_mode_keys = claim_modes,
-    .unregister_owner = unregister_owner, .shift_held = shift_held,
-    .blink_on = blink_on, .blink_restart = blink_restart};
+static const struct rx3_panel_service panels = {.register_row = register_row};
+static const struct rx3_input_service input = {.shift_held = shift_held,
+    .blink_on = blink_on, .blink_restart = blink_restart,
+    .on_pad = on_pad, .on_key = on_key, .on_lights = on_lights, .close_panels_on_mode_keys = close_modes};
 static int deck_bpm(unsigned d) { (void)d; return 12000; }
-static const struct rx3_audio_service audio = {claim_stream, release_stream, claim_master, release_master, 0, 0, deck_bpm, 0};
+static const struct rx3_audio_service audio = {.deck_bpm = deck_bpm,
+    .on_deck_stream = on_stream, .on_master = on_master};
 static const char *no_setting(const char *key) { (void)key; return 0; }
 static const struct rx3_settings_service settings = {no_setting};
 static const struct rx3_services services = {.log_line = quiet, .log_number = quiet_number,
     .panels = &panels, .input = &input, .audio = &audio, .memory = &memory_mock,
-    .provide_mix = provide_mix, .withdraw_mix = withdraw_mix,
-    .provide_waveform = provide_wave, .withdraw_waveform = withdraw_wave, .loader = &loader,
+    .provide_mix = provide_mix, .provide_waveform = provide_wave, .loader = &loader,
     .settings = &settings};
 '''
 
@@ -137,17 +136,16 @@ int main(void) {
     assert(!key(&shift)); /* SHIFT is watched, never taken */
     struct rx3_stereo bus[4] = {{0, 0}};
     master(bus, 4);
-    rx3_samples_module.stop();
-    assert(!row && releases == 1 && unregisters == 1);
+    core_stop(rx3_samples_module.stop);
     /* Each required service refused in turn: start fails, stop cleans up.
        The pad LEDs (the fifth request) stay optional, as they always were:
        the bank plays without its colours. */
     assert(jobs == 1 && loader_releases == 1);
     for (unsigned at = 1; at <= 8; at++) {
-        calls = 0; fail_at = at; releases = unregisters = 0;
+        calls = 0; fail_at = at;
         assert(!rx3_samples_module.start(&services) == (at != 5));
-        rx3_samples_module.stop();
-        assert(!row && releases == 1 && unregisters == 1);
+        core_stop(rx3_samples_module.stop);
+        assert(loader_releases == 1 + at);
     }
     return 0;
 }
@@ -180,7 +178,7 @@ int main(void) {
     struct rx3_stereo bus[4] = {{0, 0}};
     master(bus, 4);
     assert(bus[3].left > 0.0f && bus[3].right > 0.0f);
-    rx3_samples_module.stop();
+    core_stop(rx3_samples_module.stop);
     unlink(path); rmdir(folder);
     return 0;
 }
@@ -208,14 +206,13 @@ int main(void) {
     struct rx3_stereo out[2] = {{1, -1}, {1, -1}};
     stream(0, (void *)1, 0, out, 2);
     assert(out[0].left == 1 && out[1].right == -1);
-    rx3_stems_module.stop();
-    assert(!row && !mix && !wave && releases == 1 && unregisters == 1);
+    core_stop(rx3_stems_module.stop);
     assert(loader_releases == 1);
     for (unsigned at = 1; at <= 7; at++) {
-        calls = 0; fail_at = at; releases = unregisters = 0;
+        calls = 0; fail_at = at;
         assert(!rx3_stems_module.start(&services));
-        rx3_stems_module.stop();
-        assert(!row && !mix && !wave && releases == 1 && unregisters == 1);
+        core_stop(rx3_stems_module.stop);
+        assert(loader_releases == 1 + at);
     }
     return 0;
 }

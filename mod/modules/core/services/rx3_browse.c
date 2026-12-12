@@ -1034,7 +1034,9 @@ static void unregister_owner(const void *owner)
     }
 }
 unsigned int rx3_browse_count(void){return column!=0 || marker!=0;}
-const struct rx3_browse_service rx3_browse={register_column,register_marker,unregister_owner,harmonic_reference,publish_key};
+/* The owner-less entries are the module runtime's, filled where it builds the services. */
+const struct rx3_browse_owned rx3_browse_owned={register_column,register_marker,unregister_owner};
+const struct rx3_browse_service rx3_browse={harmonic_reference,publish_key,0,0};
 
 /* Native glyph ABI: rect at 0x18, UTF-16 at 0x34, length byte at 0x38.
  * Keep the native font, colour, alignment and window ancestry. */

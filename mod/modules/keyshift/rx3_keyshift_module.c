@@ -3,9 +3,7 @@
 typedef struct { float left, right; } Float2;
 #define RX3_PITCH_DIAGNOSTIC 1
 static const struct rx3_services *framework;
-#define install_hook framework->install_hook
-#define detach_hook framework->detach_hook
-#define release_hook framework->release_hook
+#define install_hook framework->hook
 #define log_line framework->log_line
 #include "rx3_keyshift_decl.h"
 static struct installed_hook timestretch_manager_hook;

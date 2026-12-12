@@ -67,7 +67,8 @@ __attribute__((weak)) void log_line(const char *s) { (void)s; }
 __attribute__((weak)) void rx3_log_number(const char *s, unsigned long v) { (void)s; (void)v; }
 ''')
             if 'core/runtime/rx3_modules.c' in units:
-                body += '\n#include \"core/api/rx3_browse_api.h\"\nconst struct rx3_browse_service rx3_browse={0};\n'
+                body += ('\n#include \"core/services/rx3_browse.h\"\nconst struct rx3_browse_service rx3_browse={0};\n'
+                         'const struct rx3_browse_owned rx3_browse_owned={0};\n')
             source.write_text(body)
             binary = directory / 'test'
             subprocess.run([compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
@@ -114,22 +115,21 @@ int main(void) {
 }
 ''', [], flags=('-Wno-unused-function',))
 
-    def test_keyshift_links_without_core_and_owns_its_panel(self):
+    def test_keyshift_links_without_core_and_registers_its_panel(self):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_keyshift_module;
 static const struct rx3_pad_row *row;
-static unsigned installs, detached, released, reject, reject_row;
+static unsigned installs, reject, reject_row;
 static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
     (void)h; (void)g; assert(a==0x000a0e54 && r); installs++;
     return reject ? 0 : (void *)1;
 }
-static int detach(struct installed_hook *h){(void)h;detached++;return 1;}
-static int release(struct installed_hook *h){(void)h;released++;return 1;}
 static void log_message(const char *s){assert(s);}
 static int add(const struct rx3_pad_row *r){if(reject_row)return 0;row=r;return 1;}
-static void remove_row(const struct rx3_pad_row *r){if(row==r)row=0;}
-static const struct rx3_panel_service panels={add,remove_row,0,0};
+static const struct rx3_panel_service panels={.register_row=add};
+/* The core detaches the hook and drops the row before stop, and releases the hook after. */
+static void core_stop(void){row=0;rx3_keyshift_module.stop();}
 static struct rx3_harmonic_reference reference(void) {
     return (struct rx3_harmonic_reference){1,14,(1u<<12)|(1u<<14)|(1u<<15)|(1u<<16)};
 }
@@ -141,8 +141,8 @@ static const char *value(const char *key) {
            !strcmp(key,"key-match.rules") ? "0" : 0;
 }
 static const struct rx3_settings_service settings={value};
-static const struct rx3_services services={.browse=&browse,.install_hook=hook,.log_line=log_message,
-    .panels=&panels,.detach_hook=detach,.release_hook=release,.module_active=module_on,.settings=&settings};
+static const struct rx3_services services={.browse=&browse,.hook=hook,.log_line=log_message,
+    .panels=&panels,.module_active=module_on,.settings=&settings};
 int main(void) {
     assert(rx3_keyshift_module.start(&services));
     assert(row && row->panel_id==1 && installs==1);
@@ -167,11 +167,11 @@ int main(void) {
     rx3_keyshift_module.text_observed(&text);
     if(rx3_keyshift_module.track_did_load)rx3_keyshift_module.track_did_load(0,0,0);
     assert(row->caption(0,0,1)[0]=='8' && row->caption(0,0,1)[1]=='A');
-    rx3_keyshift_module.stop();assert(!row && detached==1 && released==1);
+    core_stop();
     reject=1;assert(!rx3_keyshift_module.start(&services));
-    rx3_keyshift_module.stop();assert(!row);
+    core_stop();
     reject=0;reject_row=1;assert(!rx3_keyshift_module.start(&services));
-    rx3_keyshift_module.stop();assert(!row && installs==3);
+    core_stop();assert(installs==3);
     return 0;
 }
 ''', ['keyshift/rx3_keyshift_module.c'], flags=('-Wno-unused-function',))
@@ -182,7 +182,7 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include <sched.h>
 static unsigned entered, finish, done, stopping, stopped, texts, reports, loads;
-static int start(const struct rx3_services *s){assert(s->detach_hook && s->release_hook);return 1;}
+static int start(const struct rx3_services *s){assert(s->hook);return 1;}
 static void stop(void){assert(__atomic_load_n(&done,__ATOMIC_SEQ_CST));stopped++;}
 static void audio(unsigned rate){
     assert(rate==48000);__atomic_store_n(&entered,1,__ATOMIC_SEQ_CST);
@@ -251,7 +251,7 @@ int main(void){
 static unsigned int enabled=1, fail=1, started[2], stopped[2], sequence;
 static int configured(void) { return enabled; }
 static int start_a(const struct rx3_services *s) { assert(s->log_line); started[0]++; return 1; }
-static int start_b(const struct rx3_services *s) { assert(s->install_hook); started[1]++; return !fail; }
+static int start_b(const struct rx3_services *s) { assert(s->hook); started[1]++; return !fail; }
 static void stop_a(void) { stopped[0]=++sequence; }
 static void stop_b(void) { stopped[1]=++sequence; }
 const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",configured,start_a,stop_a,0,0,0,0,0,0};
@@ -284,6 +284,75 @@ int main(void) {
     setenv("RX3_RUNTIME_MODULE_SET","core a b",1); assert(rx3_modules_start()==0);
     unsetenv("RX3_RUNTIME_MODULE_SET"); assert(rx3_modules_start()==0);
     assert(started[1]==2);
+    return 0;
+}
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
+    def test_the_core_releases_what_a_module_registered_in_start(self):
+        self.run_units('''
+#include "core/api/rx3_module_api.h"
+#include "core/runtime/rx3_modules.h"
+#include "core/services/rx3_images.h"
+#include "core/services/rx3_panels.h"
+#include "core/services/rx3_mix_state.h"
+static struct installed_hook first, second;
+static char trace[64]; static unsigned traced, stuck;
+static void note(char c) { trace[traced++]=c; }
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
+    (void)a;(void)g;(void)o; note(h==&first?'I':'i'); return r;
+}
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { note(h==&first?'D':'d'); return !(stuck && h==&second); }
+int release_hook(struct installed_hook *h) { note(h==&first?'R':'r'); return 1; }
+void log_line(const char *s) { assert(s); }
+static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
+static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
+static const struct rx3_services *framework;
+static struct rx3_mix_state mix(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
+static struct rx3_mix_state other(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
+static const struct rx3_pad_widget widgets[1]={{RX3_PAD_BUTTON,1}};
+static const struct rx3_pad_row row={.panel_id=5,.count=1,.widgets=widgets};
+static const uint16_t label[]={'X',0},dark[]={'D',0},light[]={'L',0};
+static const uint16_t *const choices[]={dark,light};
+static unsigned current(void) { return 0; }
+static void chosen(unsigned c) { (void)c; }
+static const struct rx3_utility_choice choice={label,choices,2u,28u,current,chosen};
+static void replacement(void) {}
+static unsigned fail, stops;
+static int start(const struct rx3_services *s) {
+    framework=s;
+    return s->hook(&first,0x1000,0,(void *)replacement,0) &&
+           s->hook(&second,0x2000,0,(void *)replacement,0) &&
+           s->images->recolour(0xa0fu,1,2) && s->panels->register_row(&row) &&
+           s->utility->add_row(&choice) && s->provide_mix(mix) && !fail;
+}
+/* Everything but the trampolines is gone when stop() runs. */
+static void stop(void) {
+    note('S'); stops++;
+    assert(!rx3_image_count() && !rx3_panel_find(5));
+    assert(rx3_mix_claim(other)); rx3_mix_release(other);
+}
+const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};
+const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
+const unsigned int rx3_bundle_count=1;
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    rx3_modules_bind_utility(added,removed);
+    /* A start that fails halfway: hooks detached newest first, the rest
+       released, stop(), then the trampolines. */
+    fail=1; assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
+    assert(!strcmp(trace,"IiUdDuSrR"));
+    /* Outside start() nothing registers: there is no module to own it. */
+    assert(!framework->hook(&first,0x1000,0,(void *)replacement,0) &&
+           !framework->images->recolour(0xa0fu,1,2) && !framework->panels->register_row(&row));
+    /* A module that started is released the same way when it stops. */
+    memset(trace,0,sizeof(trace)); traced=0; fail=0;
+    assert(rx3_modules_start()==1 && rx3_image_count()==1 && rx3_panel_find(5));
+    rx3_modules_stop(); assert(!strcmp(trace,"IiUdDuSrR") && stops==2);
+    /* A hook that stays attached keeps the whole module, its state included. */
+    memset(trace,0,sizeof(trace)); traced=0; stuck=1;
+    assert(rx3_modules_start()==1); rx3_modules_stop();
+    assert(!strcmp(trace,"IiUdD") && stops==2 && rx3_image_count()==1 && rx3_panel_find(5));
     return 0;
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
@@ -327,22 +396,21 @@ int main(void) {
 #include "core/api/rx3_module_api.h"
 extern const struct rx3_module rx3_search_module;
 static void (*shape)(uint16_t *,void *,int);
-static unsigned int calls, removed;
+static unsigned int calls;
 static void original(uint16_t *text,void *context,int length) {
     (void)context; calls++; if(text && length) text[0]=0x00e9;
 }
 static void *install(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
     assert(h && a==0x001644fc && g[0]==0x18); shape=r; return original;
 }
-static int remove_hook(struct installed_hook *h) { assert(h); removed++; return 1; }
 static void log_message(const char *s) { assert(s); }
 int main(void) {
-    struct rx3_services services={.install_hook=install,.detach_hook=remove_hook,.release_hook=remove_hook,.log_line=log_message};
+    struct rx3_services services={.hook=install,.log_line=log_message};
     assert(rx3_search_module.start(&services));
     uint16_t text[]={0x00e0,0x0178,0x00f7,0};
     shape(text,0,4); assert(calls==1 && text[0]=='E' && text[1]=='Y' && text[2]==0x00f7);
     shape(0,0,0); assert(calls==2);
-    rx3_search_module.stop(); assert(removed==2);
+    rx3_search_module.stop();
     return 0;
 }
 ''', ['search-latin/rx3_search_module.c'], ['-D_POSIX_C_SOURCE=200809L'])

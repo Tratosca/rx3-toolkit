@@ -39,7 +39,7 @@ done:
 
 static int search_latin_feature_install(void)
 {
-    original_search_shape = (search_shape_fn)framework->install_hook(
+    original_search_shape = (search_shape_fn)framework->hook(
         &search_shape_hook, SEARCH_SHAPE, search_shape_guard, hooked_search_shape, (void **)&original_search_shape);
     if (!original_search_shape)
         return 0;
@@ -47,12 +47,11 @@ static int search_latin_feature_install(void)
     return 1;
 }
 
+/* The core has detached the hook; it releases it once this returns. */
 static void search_latin_feature_remove(void)
 {
-    if (!framework->detach_hook(&search_shape_hook)) return;
     rx3_wait_idle(&search_callbacks);
-    if (framework->release_hook(&search_shape_hook))
-        original_search_shape = 0;
+    original_search_shape = 0;
 }
 
 #endif /* RX3_SEARCH_FEATURE_H */

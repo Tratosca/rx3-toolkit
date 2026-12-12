@@ -287,15 +287,13 @@ static void samples_activate(unsigned int active)
     log_line("sample mode enabled");
 }
 
-/* The core detaches, drains and releases every shared hook before these
-   calls return, so no callback can reach the payloads released after them. */
+/* The core has already released the row, the master stream and the input
+   handlers, draining their callbacks, so none can reach the payloads
+   released here. */
 static void samples_feature_remove(void)
 {
     __atomic_store_n(&samples_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&samples_mode, 0u, __ATOMIC_SEQ_CST);
-    framework->panels->unregister_row(&samples_row);
-    framework->audio->release_master(&samples_enabled);
-    framework->input->unregister_owner(&samples_enabled);
     framework->loader->release(&samples_enabled);
     for (unsigned int pad = 0; pad < SAMPLES_PAD_COUNT; pad++) samples_release_slot(pad);
 }
@@ -309,15 +307,15 @@ static int samples_feature_install(void)
     samples_publish_config(&defaults);
     /* The physical pad-mode dispatcher is what lets a pad-mode key leave the
        panel on 1.19; without it the pads could be kept by the bank. */
-    if (!input->claim_mode_keys(&samples_enabled)) {
+    if (!input->close_panels_on_mode_keys()) {
         log_line("samples disabled: physical pad-mode dispatcher guard rejected");
         return 0;
     }
-    if (!framework->audio->claim_master(&samples_enabled, samples_master)) return 0;
+    if (!framework->audio->on_master(samples_master)) return 0;
     /* Ahead of Stems: the bank owns the pads while its panel is up. */
-    if (!input->register_pad(&samples_enabled, 10u, samples_pad)) return 0;
-    if (!input->register_key(&samples_enabled, 10u, samples_key)) return 0;
-    if (!input->register_lights(&samples_enabled, RX3_LIGHTS_PADS, samples_light))
+    if (!input->on_pad(10u, samples_pad)) return 0;
+    if (!input->on_key(10u, samples_key)) return 0;
+    if (!input->on_lights(RX3_LIGHTS_PADS, samples_light))
         log_line("sample LEDs unavailable: guard rejected");
     for (unsigned int pad = 0; pad < SAMPLES_PAD_COUNT; pad++) {
         samples_slots[pad].position = SAMPLE_SLOT_IDLE;

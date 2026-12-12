@@ -190,7 +190,7 @@ static int register_artwork(void)
             unsigned int c=(foreground*coverage+background*(16u-coverage)+8u)/16u;
             pixels[y*26+x]=coverage?(uint16_t)(((c>>3)<<11)|((c>>2)<<5)|(c>>3)):0xf81fu;
         }
-        eye_images[variant]=images->register_bitmap(owner,0xbf3u,pixels,26u,24u);
+        eye_images[variant]=images->bitmap(0xbf3u,pixels,26u,24u);
         if(!eye_images[variant]) return 0;
     }
     return 1;
@@ -199,8 +199,8 @@ static int start(const struct rx3_services *services)
 {
     screen=services->screen;images=services->images;
     note=services->log_line;note_number=services->log_number;
-    if(!screen || !images || !images->register_bitmap || !images->unregister_owner ||
-       !images->light_active || !note || !note_number) return 0;
+    if(!screen || !images || !images->bitmap || !images->light_active || !note || !note_number)
+        return 0;
     __atomic_store_n(&hidden,0u,__ATOMIC_SEQ_CST);
     captured=-1;
     if(!register_artwork() || !screen->claim(&client)) return 0;
@@ -208,11 +208,10 @@ static int start(const struct rx3_services *services)
     __atomic_store_n(&refresh,3u,__ATOMIC_SEQ_CST);
     return 1;
 }
+/* The core has released the screen client and the artwork already. */
 static void stop(void)
 {
-    if(screen) screen->release(&client);
     __atomic_store_n(&hidden,0u,__ATOMIC_SEQ_CST);
-    if(images && images->unregister_owner) images->unregister_owner(owner);
     memset(eye_images,0,sizeof(eye_images));
     screen=0;images=0;
 }
