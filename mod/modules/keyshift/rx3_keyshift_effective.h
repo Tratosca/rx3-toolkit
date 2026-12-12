@@ -24,7 +24,6 @@ static const uint8_t effective_master_tempo_guard[8]={0x08,0x40,0x2d,0xe9,0x00,0
 static int (*effective_tempo_rate)(int)=(void *)EFFECTIVE_TEMPO_RATE;
 static int (*effective_master_tempo)(int)=(void *)EFFECTIVE_MASTER_TEMPO;
 static void (*effective_original_gui)(int);
-static struct installed_hook effective_gui_hook;
 static unsigned effective_callbacks,effective_enabled;
 /* Heard shift per deck: tempo semitones in bits 0-7 (signed), "~" in bit 8,
  * and the KEY shift in bits 9-13 so a KEY change also refreshes the line. */
@@ -141,9 +140,9 @@ static int keyshift_effective_install(void)
     if(memcmp((const void *)EFFECTIVE_TEMPO_RATE,effective_tempo_rate_guard,8) ||
        memcmp((const void *)EFFECTIVE_TEMPO_RANGE,effective_tempo_range_guard,8) ||
        memcmp((const void *)EFFECTIVE_MASTER_TEMPO,effective_master_tempo_guard,8))return 0;
-    effective_original_gui=(void *)install_hook(&effective_gui_hook,EFFECTIVE_TITLE_TO_GUI,
-                                                effective_title_to_gui_guard,(void *)keyshift_effective_gui,
-                                                (void **)&effective_original_gui);
+    effective_original_gui=(void *)rx3_hook(EFFECTIVE_TITLE_TO_GUI,
+                                            effective_title_to_gui_guard,(void *)keyshift_effective_gui,
+                                            (void **)&effective_original_gui);
     if(!effective_original_gui)return 0;
     effective_enabled=1;
     log_line("keyshift: heard key follows the tempo fader with MASTER TEMPO off");

@@ -55,14 +55,15 @@ struct rx3_services {
     int (*module_active)(const char *id);
     /* Rows a module adds among UTILITY's own (rx3_utility_api.h). */
     const struct rx3_utility_service *utility;
-    /* Install a hook for the module that is starting, only from start(). The
+    /* Install a hook for the module that is starting, only from start(); the
+       core keeps its handle. The
        last argument receives the original entry point before the detour is
        live; pass the variable the replacement calls through. When the module
        stops, the core detaches its hooks before anything else, calls stop()
        so the module can wait for its own callbacks in flight, then releases
        them. A hook that cannot be detached leaves the whole module in place. */
-    void *(*hook)(struct installed_hook *, unsigned long,
-                  const uint8_t[8], void *, void **);
+    void *(*hook)(unsigned long address, const uint8_t guard[8],
+                  void *replacement, void **original);
     /* The eight stock bytes at `address`, also while a hook sits on it: what a
        module compares before it calls a native function it does not hook. */
     const uint8_t *(*stock_code)(unsigned long address);
@@ -160,4 +161,12 @@ static inline int rx3_add_column(const struct rx3_browse_column *column)
 { RX3_CALL(browse, add_column, column); }
 static inline int rx3_add_marker(const struct rx3_browse_marker *marker)
 { RX3_CALL(browse, add_marker, marker); }
+
+/* Native hooks: rx3_services.hook above. */
+static inline void *rx3_hook(unsigned long address, const uint8_t guard[8],
+                             void *replacement, void **original)
+{
+    return rx3_framework && rx3_framework->hook ?
+        rx3_framework->hook(address, guard, replacement, original) : 0;
+}
 #endif

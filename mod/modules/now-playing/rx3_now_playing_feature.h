@@ -18,10 +18,6 @@ struct now_playing_deck {
     uint16_t title[NOW_PLAYING_TITLE_UNITS];
 };
 
-static struct installed_hook now_playing_status_hook;
-static struct installed_hook now_playing_load_hook;
-static struct installed_hook now_playing_unload_hook;
-static struct installed_hook now_playing_mixer_hook;
 static now_playing_status_fn original_now_playing_status;
 static now_playing_load_fn   original_now_playing_load;
 static now_playing_unload_fn original_now_playing_unload;
@@ -436,17 +432,17 @@ static int now_playing_feature_install(void)
         return 0;
     }
 
-    original_now_playing_status = (now_playing_status_fn)rx3_framework->hook(
-        &now_playing_status_hook, NOW_PLAYING_STATUS_UPDATED,
+    original_now_playing_status = (now_playing_status_fn)rx3_hook(
+        NOW_PLAYING_STATUS_UPDATED,
         now_playing_status_guard, (void *)hooked_now_playing_status, (void **)&original_now_playing_status);
-    original_now_playing_load = (now_playing_load_fn)rx3_framework->hook(
-        &now_playing_load_hook, NOW_PLAYING_LOAD_TRACK,
+    original_now_playing_load = (now_playing_load_fn)rx3_hook(
+        NOW_PLAYING_LOAD_TRACK,
         now_playing_load_guard, (void *)hooked_now_playing_load, (void **)&original_now_playing_load);
-    original_now_playing_unload = (now_playing_unload_fn)rx3_framework->hook(
-        &now_playing_unload_hook, NOW_PLAYING_UNLOAD_RESULT,
+    original_now_playing_unload = (now_playing_unload_fn)rx3_hook(
+        NOW_PLAYING_UNLOAD_RESULT,
         now_playing_unload_guard, (void *)hooked_now_playing_unload, (void **)&original_now_playing_unload);
-    original_now_playing_mixer = (now_playing_mixer_fn)rx3_framework->hook(
-        &now_playing_mixer_hook, NOW_PLAYING_MIXER_ON_AIR_UPDATE,
+    original_now_playing_mixer = (now_playing_mixer_fn)rx3_hook(
+        NOW_PLAYING_MIXER_ON_AIR_UPDATE,
         now_playing_mixer_guard, (void *)hooked_now_playing_mixer, (void **)&original_now_playing_mixer);
     if (!original_now_playing_status || !original_now_playing_load ||
         !original_now_playing_unload || !original_now_playing_mixer) {

@@ -3,7 +3,6 @@
  * the SHIFT + SHORTCUT switch, the Utility row, the waveform palette and its
  * pixel arena. The core owns the tables, the fill adapter and SHIFT itself. */
 #include "../core/api/rx3_module_api.h"
-#define install_hook rx3_framework->hook
 #define log_line rx3_framework->log_line
 #define log_number rx3_framework->log_number
 

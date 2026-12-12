@@ -7,7 +7,6 @@ static const uint8_t search_shape_guard[8] = {
     0x18, 0xd0, 0x4d, 0xe2, 0x0c, 0x00, 0x8d, 0xe5
 };
 static search_shape_fn original_search_shape;
-static struct installed_hook search_shape_hook;
 
 #include "rx3_search_feature.h"
 static int start(void)

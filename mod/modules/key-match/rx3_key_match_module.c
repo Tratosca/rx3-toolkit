@@ -9,7 +9,6 @@
 #define KEY_ORANGE 121u
 #define KEY_RED 122u
 #define COLOUR_COUNT 3u
-static struct installed_hook icon_hook,set_hook,show_hook;
 static unsigned int rules=0, coloured_images[COLOUR_COUNT][5];
 static const uint16_t colours[COLOUR_COUNT]={0xffe0u,0xfc00u,0xf800u};
 /* Native Browse icon composition is serialized on the UI thread. */
@@ -73,9 +72,9 @@ static int start(void)
     }
     static const uint8_t set_guard[8]={0xf0,0x4f,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
     static const uint8_t show_guard[8]={0x01,0x00,0x72,0xe3,0x70,0x40,0x2d,0xe9};
-    original_set=(void *)rx3_framework->hook(&set_hook,SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
-    original_show=(void *)rx3_framework->hook(&show_hook,SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
-    original_icon=(icon_fn)rx3_framework->hook(&icon_hook,ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
+    original_set=(void *)rx3_hook(SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
+    original_show=(void *)rx3_hook(SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
+    original_icon=(icon_fn)rx3_hook(ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
     if(!original_icon || !original_set || !original_show || !rx3_add_marker(&markers))return 0;
     __atomic_store_n(&enabled,1u,__ATOMIC_SEQ_CST);
     return 1;

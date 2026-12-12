@@ -342,9 +342,9 @@ static void rx3_keyshift_start_audio(unsigned int sample_rate)
 
 static void rx3_keyshift_install(void)
 {
-    original_timestretch_manager = (timestretch_manager_fn)install_hook(
-        &timestretch_manager_hook, TIMESTRETCH_MANAGER,
-        timestretch_manager_guard, (void *)hooked_timestretch_manager, (void **)&original_timestretch_manager);
+    original_timestretch_manager = (timestretch_manager_fn)rx3_hook(
+        TIMESTRETCH_MANAGER, timestretch_manager_guard,
+        (void *)hooked_timestretch_manager, (void **)&original_timestretch_manager);
     if (original_timestretch_manager)
         __atomic_store_n(&keyshift_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
 }

@@ -8,7 +8,6 @@ static const uint8_t ex_wave_renew_guard[8] = {
     0xf0, 0x4f, 0x2d, 0xe9, 0x0c, 0xd0, 0x4d, 0xe2
 };
 static ex_wave_renew_check_fn original_ex_wave_renew_check;
-static struct installed_hook ex_wave_renew_hook;
 
 #include "rx3_stemwave_feature.h"
 static int start(void)

@@ -39,8 +39,8 @@ done:
 
 static int search_latin_feature_install(void)
 {
-    original_search_shape = (search_shape_fn)rx3_framework->hook(
-        &search_shape_hook, SEARCH_SHAPE, search_shape_guard, hooked_search_shape, (void **)&original_search_shape);
+    original_search_shape = (search_shape_fn)rx3_hook(
+        SEARCH_SHAPE, search_shape_guard, hooked_search_shape, (void **)&original_search_shape);
     if (!original_search_shape)
         return 0;
     rx3_framework->log_line("browse search: accents no longer hide a track");

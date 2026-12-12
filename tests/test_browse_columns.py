@@ -340,11 +340,15 @@ static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column
 static struct rx3_browse_service browse;
 static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
 static const struct rx3_screen_service screen={.claim=claim};
+/* The core's half of a module hook: it keeps the handle. */
+static void *module_hook(unsigned long a,const uint8_t g[8],void *r,void **o){
+    static struct installed_hook handles[16];static unsigned n;return install_hook(&handles[n++%16u],a,g,r,o);
+}
 static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
+    services.hook=module_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const unsigned char b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
@@ -397,11 +401,15 @@ static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column
 static struct rx3_browse_service browse;
 static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
 static const struct rx3_screen_service screen={.claim=claim};
+/* The core's half of a module hook: it keeps the handle. */
+static void *module_hook(unsigned long a,const uint8_t g[8],void *r,void **o){
+    static struct installed_hook handles[16];static unsigned n;return install_hook(&handles[n++%16u],a,g,r,o);
+}
 static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
+    services.hook=module_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const uint16_t caption[]={'B',0};
@@ -438,11 +446,15 @@ static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column
 static struct rx3_browse_service browse;
 static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
 static const struct rx3_screen_service screen={.claim=claim};
+/* The core's half of a module hook: it keeps the handle. */
+static void *module_hook(unsigned long a,const uint8_t g[8],void *r,void **o){
+    static struct installed_hook handles[16];static unsigned n;return install_hook(&handles[n++%16u],a,g,r,o);
+}
 static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
+    services.hook=module_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const uint16_t caption[]={'B',0};
@@ -586,7 +598,7 @@ static int firmware_guard(const void *a,const void *b,size_t n){(void)a;(void)b;
 static unsigned expected,registered;
 static int add(const struct rx3_browse_column *c){assert(c==&column_rows && choice.caption && choice.field==expected);
 if(expected==10){const uint16_t rating[]={'R','A','T','I','N','G',0};assert(!memcmp(choice.caption,rating,sizeof(rating)));}registered++;return 1;}
-static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)h;(void)a;(void)g;(void)r;(void)o;return (void *)1;}
+static void *hook(unsigned long a,const uint8_t g[8],void *r,void **o){(void)a;(void)g;(void)r;(void)o;return (void *)1;}
 static const uint8_t *stock(unsigned long a){static const uint8_t code[8];(void)a;return code;}
 static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
 static const struct rx3_browse_service browse={.add_column=add};

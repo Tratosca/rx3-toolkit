@@ -122,8 +122,8 @@ int main(void) {
 extern const struct rx3_module rx3_keyshift_module;
 static const struct rx3_pad_row *row;
 static unsigned installs, reject, reject_row;
-static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
-    (void)h; (void)g; assert(a==0x000a0e54 && r); installs++;
+static void *hook(unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
+    (void)g; assert(a==0x000a0e54 && r); installs++;
     return reject ? 0 : (void *)1;
 }
 static void log_message(const char *s){assert(s);}
@@ -290,15 +290,16 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include "core/services/rx3_images.h"
 #include "core/services/rx3_panels.h"
-static struct installed_hook first, second;
+static struct installed_hook *first, *second;
 static char trace[64]; static unsigned traced, stuck;
 static void note(char c) { trace[traced++]=c; }
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
-    (void)a;(void)g;(void)o; note(h==&first?'I':'i'); return r;
+    (void)g;(void)o; if(a==0x1000)first=h; else second=h;
+    h->record=(struct hook_record *)1; note(h==first?'I':'i'); return r;
 }
 int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
-int detach_hook(struct installed_hook *h) { note(h==&first?'D':'d'); return !(stuck && h==&second); }
-int release_hook(struct installed_hook *h) { note(h==&first?'R':'r'); return 1; }
+int detach_hook(struct installed_hook *h) { note(h==first?'D':'d'); return !(stuck && h==second); }
+int release_hook(struct installed_hook *h) { note(h==first?'R':'r'); h->record=0; return 1; }
 void log_line(const char *s) { assert(s); }
 static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
 static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
@@ -313,8 +314,8 @@ static void replacement(void) {}
 static const uint16_t pixel[1]={0xf800};
 static unsigned fail, stops;
 static int start(void) {
-    return rx3_framework->hook(&first,0x1000,0,(void *)replacement,0) &&
-           rx3_framework->hook(&second,0x2000,0,(void *)replacement,0) &&
+    return rx3_framework->hook(0x1000,0,(void *)replacement,0) &&
+           rx3_framework->hook(0x2000,0,(void *)replacement,0) &&
            rx3_framework->images->recolour(0xa0fu,1,2) && rx3_framework->images->replace(0x63fu,pixel,0,1,1) &&
            rx3_framework->panels->register_row(&row) &&
            rx3_framework->utility->add_row(&choice) && !fail;
@@ -331,14 +332,17 @@ int main(void) {
     /* A start that fails halfway: hooks detached newest first, the rest
        released, stop(), then the trampolines. */
     fail=1; assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
-    assert(!strcmp(trace,"IiUdDuSrR"));
+    assert(!strcmp(trace,"IiUdDuSrR") && first!=second);
+    /* The core holds the handles; released ones serve again. */
+    struct installed_hook *const was[2]={first,second};
     /* Outside start() nothing registers: there is no module to own it. */
-    assert(!rx3_framework->hook(&first,0x1000,0,(void *)replacement,0) &&
+    assert(!rx3_framework->hook(0x1000,0,(void *)replacement,0) &&
            !rx3_framework->images->recolour(0xa0fu,1,2) && !rx3_framework->panels->register_row(&row));
     /* A module that started is released the same way when it stops. */
     memset(trace,0,sizeof(trace)); traced=0; fail=0;
     assert(rx3_modules_start()==1 && rx3_image_count()==1 && rx3_panel_find(5));
     rx3_modules_stop(); assert(!strcmp(trace,"IiUdDuSrR") && stops==2);
+    assert(first==was[0] && second==was[1]);
     /* A hook that stays attached keeps the whole module, its state included. */
     memset(trace,0,sizeof(trace)); traced=0; stuck=1;
     assert(rx3_modules_start()==1); rx3_modules_stop();
@@ -388,8 +392,8 @@ static unsigned int calls;
 static void original(uint16_t *text,void *context,int length) {
     (void)context; calls++; if(text && length) text[0]=0x00e9;
 }
-static void *install(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
-    assert(h && a==0x001644fc && g[0]==0x18); shape=r; return original;
+static void *install(unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
+    assert(a==0x001644fc && g[0]==0x18); shape=r; return original;
 }
 static void log_message(const char *s) { assert(s); }
 int main(void) {

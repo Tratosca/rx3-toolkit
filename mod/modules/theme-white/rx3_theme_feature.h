@@ -8,9 +8,7 @@
 #define RX3_THEME_FEATURE_H
 
 static int theme_enabled;
-static struct installed_hook theme_render_pass_hook;
 static void (*original_theme_render_pass)(void *manager);
-static struct installed_hook theme_browse_rect_hook;
 static void (*original_theme_browse_rect)(void *render, void *rect);
 static unsigned char theme_browse_row_blue[12];
 static unsigned char theme_browse_right_row_blue[12];
@@ -643,13 +641,13 @@ static int theme_feature_install(void)
         log_line("light theme: unexpected window invalidation prologue");
         return 0;
     }
-    original_theme_render_pass = (void (*)(void *))install_hook(
-        &theme_render_pass_hook, THEME_RENDER_PASS, theme_render_pass_guard,
+    original_theme_render_pass = (void (*)(void *))rx3_hook(
+        THEME_RENDER_PASS, theme_render_pass_guard,
         hooked_theme_render_pass, (void **)&original_theme_render_pass);
     if (!original_theme_render_pass)
         return 0;
-    original_theme_browse_rect = (void (*)(void *, void *))install_hook(
-        &theme_browse_rect_hook, 0x001d2decu, theme_browse_rect_guard,
+    original_theme_browse_rect = (void (*)(void *, void *))rx3_hook(
+        0x001d2decu, theme_browse_rect_guard,
         (void *)theme_browse_rect, (void **)&original_theme_browse_rect);
     if (!original_theme_browse_rect)
         return 0;

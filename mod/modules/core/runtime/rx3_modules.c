@@ -92,11 +92,18 @@ static int own(unsigned int kind, const void *item)
     return 1;
 }
 
-static void *hook(struct installed_hook *handle, unsigned long address,
-                  const uint8_t guard[8], void *replacement, void **original)
+/* The modules' hook handles. A live handle never moves; a slot is free
+   again once its hook is released. As many as the hook service has records. */
+#define RX3_MODULE_HOOK_LIMIT 48u
+static struct installed_hook hook_handles[RX3_MODULE_HOOK_LIMIT];
+static void *hook(unsigned long address, const uint8_t guard[8], void *replacement,
+                  void **original)
 {
     if (!owner()) return 0;
-    void *entry = install_hook(handle, address, guard, replacement, original);
+    struct installed_hook *handle = 0;
+    for (unsigned int i = 0; i < RX3_MODULE_HOOK_LIMIT && !handle; i++)
+        if (!hook_handles[i].record) handle = &hook_handles[i];
+    void *entry = handle ? install_hook(handle, address, guard, replacement, original) : 0;
     if (entry) own(OWNED_HOOK, handle);
     return entry;
 }

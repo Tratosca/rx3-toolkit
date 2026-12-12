@@ -51,7 +51,6 @@ typedef void (*preview_position_fn)(float position);
 typedef void (*unload_preview_fn)(void);
 typedef int (*engine_query_fn)(void *engine, unsigned int channel);
 
-static struct installed_hook needle_hook, load_hook;
 static needle_key_fn original_needle_key;
 static music_load_fn original_music_load;
 static unsigned int callbacks;
@@ -200,10 +199,10 @@ static int start(void)
         rx3_framework->log_line("touch cue: no background worker, staying off");
         return 0;
     }
-    original_music_load = (music_load_fn)rx3_framework->hook(
-        &load_hook, MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
-    original_needle_key = (needle_key_fn)rx3_framework->hook(
-        &needle_hook, NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
+    original_music_load = (music_load_fn)rx3_hook(
+        MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
+    original_needle_key = (needle_key_fn)rx3_hook(
+        NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
     if (original_music_load && original_needle_key)
         return 1;
     rx3_framework->loader->release(&wanted_deck);
