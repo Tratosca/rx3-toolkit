@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MPL-2.0
-"""Render the KEY/STEMS control labels to raw RGB565, at build time.
+"""Render the panel control labels to raw RGB565, at build time.
 
 Why images rather than text. The mod used to draw its controls by cloning one
 of rbp's own text objects and rewriting the string, on the assumption that the
@@ -15,7 +15,7 @@ the screen through the private image ids the tab strip already uses.
 Palette is measured, not chosen: read off the stock tab strip on the device,
 beside which these labels sit.
 
-Geometry comes from the panel headers -- a KEY control box is 183x40 at
+Geometry comes from the panel headers -- a deck panel control box is 183x40 at
 x 19..201, y 521..560 -- so a label is drawn to fill one control exactly.
 """
 
@@ -32,7 +32,7 @@ import sys
 # a black or blue ground. That is the whole colour language -- the interface is
 # monochrome and blue marks the selected item -- and it is why an earlier
 # attempt at "colour grading" looked foreign: it used greys sampled from the
-# KEY/STEMS tab strip, which is the project's own artwork rather than Pioneer's.
+# custom tab strip, which is the project's own artwork rather than Pioneer's.
 GROUND_BLACK = (0, 0, 0)
 GROUND_BLUE = (0, 125, 230)
 INK_DIM = (98, 101, 98)
@@ -118,8 +118,8 @@ def load_font(path: str | None, size: int, index: int = 0):
 # ---------------------------------------------------------------------------
 # The glyph atlas.
 #
-# One image per caption cannot spell what the row now says. The KEY centre
-# carries a Camelot key and a move, `3A (+1)`, which is twenty-four keys times
+# One image per caption cannot spell what the row now says. A centre can
+# carry a Camelot key and a move, `3A (+1)`, which is twenty-four keys times
 # twenty-five shifts; the sample row shows a volume. So the artwork becomes one
 # image per character and the deck composes the string, which is the same thing
 # the firmware's own font file does one level lower.

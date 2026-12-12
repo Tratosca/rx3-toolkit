@@ -54,7 +54,7 @@ struct rx3_pad_cell { int x1, x2; };
 
 /* The gap between controls, by how many there are.
  *
- * The first five entries are the stems strip's own, measured on the row rather
+ * The first five entries were measured on the first row the mod drew rather
  * than derived, and solving with them reproduces its widths exactly: 595, 288,
  * 187 and 139. That is not a coincidence in the original -- each gap was picked
  * so the width left over divides exactly, 576 by two, 561 by three, 556 by
@@ -71,7 +71,7 @@ static const int rx3_pad_gap[RX3_PAD_CELL_MAX + 1] = {
  * a call to __aeabi_idiv, which rbp does not export and tests/test_hook_symbols
  * would refuse; __aeabi_uidiv is the one that is available.
  */
-static int rx3_pad_solve(const unsigned char *weights, int count,
+static inline int rx3_pad_solve(const unsigned char *weights, int count,
                          int origin, int span, struct rx3_pad_cell *out)
 {
     int i, x, shares = 0, free_width, gap;
@@ -109,7 +109,7 @@ static int rx3_pad_solve(const unsigned char *weights, int count,
 
 /* A stepper is one declared widget and three touchable parts: decrement, the
    value, increment. */
-static void rx3_pad_stepper_parts(struct rx3_pad_cell cell,
+static inline void rx3_pad_stepper_parts(struct rx3_pad_cell cell,
                                   struct rx3_pad_cell *parts)
 {
     int width = cell.x2 - cell.x1 + 1;
@@ -132,7 +132,7 @@ static void rx3_pad_stepper_parts(struct rx3_pad_cell cell,
 /* Which cell an x lands on, or -1 for the gap between two. The gaps are not
    dead by accident: a finger there is handed back to the player, which is what
    parking the native touch areas exists to make safe. */
-static int rx3_pad_hit(const struct rx3_pad_cell *cells, int count, int x)
+static inline int rx3_pad_hit(const struct rx3_pad_cell *cells, int count, int x)
 {
     int i;
     for (i = 0; i < count; i++)
@@ -147,7 +147,7 @@ static int rx3_pad_hit(const struct rx3_pad_cell *cells, int count, int x)
  * one track at one width. This is the same shape stated in terms of the cell,
  * so a slider of any width lands on 0 at its left edge and max at its right.
  */
-static int rx3_pad_slider_value(struct rx3_pad_cell cell, int x, int max)
+static inline int rx3_pad_slider_value(struct rx3_pad_cell cell, int x, int max)
 {
     int width = cell.x2 - cell.x1 + 1;
     unsigned int travel, offset;
@@ -162,7 +162,7 @@ static int rx3_pad_slider_value(struct rx3_pad_cell cell, int x, int max)
 }
 
 /* The inverse, for drawing the filled part of a track. */
-static int rx3_pad_slider_x(struct rx3_pad_cell cell, int value, int max)
+static inline int rx3_pad_slider_x(struct rx3_pad_cell cell, int value, int max)
 {
     int width = cell.x2 - cell.x1 + 1;
     unsigned int travel;
