@@ -354,20 +354,24 @@ int main(void) {
     rx3_image_drawn(0x1700); assert(drawn == 0x10);
     assert(!rx3_images.variants_ready() && !rx3_images.light_active());
     rx3_images_owned.release_variants(&theme); assert(released == 1);
-    assert(rx3_images.replace_native(&logo, 0x63f, dark, light, 2, 2));
-    assert(!rx3_images.replace_native(&theme, 0x63f, dark, 0, 2, 2));
-    assert(!rx3_images.replace_native(&logo, RX3_NATIVE_IMAGE_COUNT, dark, 0, 2, 2));
-    assert(rx3_image_contributions() == 1);
-    /* Before publication the owner may take its pixels back. */
-    assert(rx3_images.release_native(&logo) && !rx3_image_contributions());
-    assert(rx3_images.replace_native(&logo, 0x63f, dark, light, 2, 2));
+    assert(rx3_images_owned.replace_native(&logo, 0x63f, dark, light, 2, 2));
+    assert(!rx3_images_owned.replace_native(&theme, 0x63f, dark, 0, 2, 2));
+    assert(!rx3_images_owned.replace_native(&logo, RX3_NATIVE_IMAGE_COUNT, dark, 0, 2, 2));
+    assert(rx3_image_contributions() == 1 && rx3_images.replaced(0x63f) && !rx3_images.replaced(0x100));
+    /* Before publication the core frees its copies. */
+    assert(rx3_images_owned.release_native(&logo) && !rx3_image_contributions());
+    assert(!rx3_images.replaced(0x63f));
+    assert(rx3_images_owned.replace_native(&logo, 0x63f, dark, light, 2, 2));
     rx3_image_install_replacements(table, 0);
     uint8_t *record = table + 0x63f * 44u; uint16_t w; memcpy(&w, record + 4, 2);
     assert(w == 2 && record[0x18] == 2);
+    /* The record points at the core's copy, not at the caller's array. */
+    uint32_t offset; memcpy(&offset, record + 0x20, 4);
+    assert(offset != (uint32_t)(unsigned long)dark - (uint32_t)(unsigned long)table);
     rx3_image_publish_tables(table, 0, 0);
     /* Once a published table points at them, they stay. */
-    assert(!rx3_images.release_native(&logo));
-    assert(!rx3_images.replace_native(&theme, 0x100, dark, 0, 2, 2));
+    assert(!rx3_images_owned.release_native(&logo) && rx3_images.replaced(0x63f));
+    assert(!rx3_images_owned.replace_native(&theme, 0x100, dark, 0, 2, 2));
     /* Replaced records never reach a conversion policy. */
     struct rx3_native_image native;
     assert(!rx3_images.native_image(0x63f, &native));

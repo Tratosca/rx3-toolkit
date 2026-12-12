@@ -37,6 +37,7 @@
 - The Toolkit screen builds the lists of these options from the manifests too, and checks the saved choices against them. SYNC MODE now lists Nearest compatible key first, in the same order as UTILITY.
 - Stem preparation, the OverCue export, the samples settings reader and the UI check are split into named steps under the ruff complexity ceiling, and what they produce does not change. Two functions keep their exemption on purpose, with the reason on the same line: the UI check's table of synthetic bridge replies and the 0.6.0 fixture generator.
 - A module registers its hooks, keys, pads, lights, images, text policy, BROWSE column or marker, panel row, screen client, UTILITY row and providers from `start()` without naming an owner, and the core releases them when the module stops (module API 28). Each module's `stop()` keeps only its own cleanup, and the owner-taking entries leave the module API.
+- A module that replaces a stock image hands its pixels to the core through `images->replace()`, without naming an owner (module API 29). The core keeps its own copy for as long as an image table needs it, so the logo module frees its artwork right after it starts.
 
 ## 1.1.1
 

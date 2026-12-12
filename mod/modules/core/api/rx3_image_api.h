@@ -31,15 +31,6 @@ struct rx3_image_policy {
 };
 
 struct rx3_image_service {
-    /* Replace one stock record with colour-keyed RGB565 pixels (format 2).
-       `light` may be null. Register before the performance tables are built.
-       The pixels stay referenced by the published table: release_native
-       returns nonzero only while nothing has published them, and only then
-       may the caller free them. */
-    int (*replace_native)(const void *owner, unsigned int image,
-                          const uint16_t *dark, const uint16_t *light,
-                          unsigned int width, unsigned int height);
-    int (*release_native)(const void *owner);
     /* Nonzero once both tables exist. */
     int (*variants_ready)(void);
     /* Render thread. Private, replaced and table-resident records return 0. */
@@ -49,6 +40,9 @@ struct rx3_image_service {
     /* Render thread, at a render-pass boundary. */
     void (*select_variant)(int light);
     int (*light_active)(void);
+    /* Nonzero while a module's pixels replace this stock image: from replace()
+       until its module stops, and for good once a published table has them. */
+    int (*replaced)(unsigned int image);
     /* Only from start(). The core keeps what this registers for the module
        that is starting and releases it when that module stops. */
     unsigned int (*recolour)(unsigned int source, uint16_t from, uint16_t to);
@@ -59,6 +53,13 @@ struct rx3_image_service {
        shared fill adapter; when its module stops, the dark table is
        selected again. */
     int (*use_variants)(const struct rx3_image_policy *);
+    /* Replace one stock record with colour-keyed RGB565 pixels (format 2),
+       before the performance tables are built. `light` may be null. The core
+       copies the pixels, so the caller may free its own at once. It frees the
+       copy when the module stops, unless a published table points at it:
+       then the copy stays for the life of the process. */
+    int (*replace)(unsigned int image, const uint16_t *dark, const uint16_t *light,
+                   unsigned int width, unsigned int height);
 };
 extern const struct rx3_image_service rx3_images;
 #endif
