@@ -13,6 +13,11 @@ struct rx3_images_owned {
     void (*unregister_owner)(const void *owner);
     int (*claim_variants)(const void *owner, const struct rx3_image_policy *);
     void (*release_variants)(const void *owner);
+    int (*replace_native)(const void *owner, unsigned int image,
+                          const uint16_t *dark, const uint16_t *light,
+                          unsigned int width, unsigned int height);
+    /* 0 once a published table points at the copies: they stay. */
+    int (*release_native)(const void *owner);
 };
 extern const struct rx3_images_owned rx3_images_owned;
 /* The player's image-table pointer and its stock size. The private extended

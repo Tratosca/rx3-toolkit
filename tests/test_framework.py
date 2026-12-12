@@ -318,18 +318,20 @@ static unsigned current(void) { return 0; }
 static void chosen(unsigned c) { (void)c; }
 static const struct rx3_utility_choice choice={label,choices,2u,28u,current,chosen};
 static void replacement(void) {}
+static const uint16_t pixel[1]={0xf800};
 static unsigned fail, stops;
 static int start(const struct rx3_services *s) {
     framework=s;
     return s->hook(&first,0x1000,0,(void *)replacement,0) &&
            s->hook(&second,0x2000,0,(void *)replacement,0) &&
-           s->images->recolour(0xa0fu,1,2) && s->panels->register_row(&row) &&
+           s->images->recolour(0xa0fu,1,2) && s->images->replace(0x63fu,pixel,0,1,1) &&
+           s->panels->register_row(&row) &&
            s->utility->add_row(&choice) && s->provide_mix(mix) && !fail;
 }
 /* Everything but the trampolines is gone when stop() runs. */
 static void stop(void) {
     note('S'); stops++;
-    assert(!rx3_image_count() && !rx3_panel_find(5));
+    assert(!rx3_image_count() && !rx3_images.replaced(0x63fu) && !rx3_panel_find(5));
     assert(rx3_mix_claim(other)); rx3_mix_release(other);
 }
 const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",0,start,stop,0,0,0,0,0,0};

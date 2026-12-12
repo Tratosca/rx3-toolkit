@@ -107,13 +107,13 @@ void *rx3_image_resolve(unsigned int id,void *(*lookup)(unsigned int),const void
     return v->record;
 }
 
-/* Native record replacements. The pixels belong to the contributor and stay
-   referenced by every table built after registration. */
+/* Native record replacements. The pixels are the core's own copies, which
+   every table built after registration references. */
 #define REPLACEMENT_LIMIT 4u
 struct replacement {
     const void *owner;
     unsigned int image, width, height;
-    const uint16_t *dark, *light;
+    uint16_t *dark, *light;
 };
 static struct replacement replacements[REPLACEMENT_LIMIT];
 static uint8_t *dark_table, *light_table;
@@ -140,17 +140,40 @@ static int replaced(unsigned int image)
     return 0;
 }
 
+static uint16_t *kept_copy(const uint16_t *pixels, size_t bytes)
+{
+    void *copy = mmap(0, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
+    if (copy == MAP_FAILED) return 0;
+    memcpy(copy, pixels, bytes);
+    return copy;
+}
+
+static void drop_copies(struct replacement *r)
+{
+    size_t bytes = (size_t)r->width * r->height * 2u;
+    if (r->dark) munmap(r->dark, bytes);
+    if (r->light) munmap(r->light, bytes);
+    memset(r, 0, sizeof(*r));
+}
+
 static int replace_native(const void *owner, unsigned int image, const uint16_t *dark,
                           const uint16_t *light, unsigned int width, unsigned int height)
 {
     if (!owner || !dark || !width || !height || width > 0xffffu || height > 0xffffu ||
         image >= RX3_STOCK_IMAGE_COUNT || replaced(image) ||
         __atomic_load_n(&tables_published, __ATOMIC_SEQ_CST)) return 0;
+    size_t bytes = (size_t)width * height * 2u;
     for (unsigned int i = 0; i < REPLACEMENT_LIMIT; i++) {
         struct replacement *r = &replacements[i];
         if (r->owner) continue;
-        r->image = image; r->width = width; r->height = height;
-        r->dark = dark; r->light = light; r->owner = owner;
+        r->width = width; r->height = height;
+        r->dark = kept_copy(dark, bytes);
+        r->light = light ? kept_copy(light, bytes) : 0;
+        if (!r->dark || (light && !r->light)) {
+            drop_copies(r);
+            return 0;
+        }
+        r->image = image; r->owner = owner;
         return 1;
     }
     return 0;
@@ -160,7 +183,7 @@ static int release_native(const void *owner)
 {
     if (__atomic_load_n(&tables_published, __ATOMIC_SEQ_CST)) return 0;
     for (unsigned int i = 0; i < REPLACEMENT_LIMIT; i++)
-        if (replacements[i].owner == owner) memset(&replacements[i], 0, sizeof(replacements[i]));
+        if (replacements[i].owner == owner) drop_copies(&replacements[i]);
     return 1;
 }
 
@@ -314,10 +337,9 @@ unsigned int rx3_image_contributions(void)
 
 const struct rx3_images_owned rx3_images_owned={
     register_recolour, rx3_image_register_bitmap, unregister_owner,
-    claim_variants, release_variants
+    claim_variants, release_variants, replace_native, release_native
 };
 const struct rx3_image_service rx3_images={
-    replace_native, release_native,
-    variants_ready, native_image, publish_variant, select_variant, light_active,
-    0, 0, 0 /* recolour, bitmap, use_variants: the module runtime's */
+    variants_ready, native_image, publish_variant, select_variant, light_active, replaced,
+    0, 0, 0, 0 /* recolour, bitmap, use_variants, replace: the module runtime's */
 };

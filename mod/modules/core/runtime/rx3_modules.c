@@ -53,7 +53,7 @@ static struct rx3_services services = {
    when the module stops. Startup is serial: `starting` is the module whose
    start() runs, and its descriptor is the owner the services see. */
 enum owned_kind {
-    OWNED_HOOK, OWNED_INPUT, OWNED_IMAGES, OWNED_VARIANTS, OWNED_DECK_STREAM,
+    OWNED_HOOK, OWNED_INPUT, OWNED_IMAGES, OWNED_VARIANTS, OWNED_NATIVE, OWNED_DECK_STREAM,
     OWNED_MASTER, OWNED_BEAT_FX, OWNED_TEXT, OWNED_BROWSE, OWNED_ROW,
     OWNED_SCREEN, OWNED_UTILITY, OWNED_MIX, OWNED_WAVEFORM
 };
@@ -130,6 +130,13 @@ static unsigned int bitmap(unsigned int source, const uint16_t *pixels,
     unsigned int image = o ? rx3_images_owned.register_bitmap(o, source, pixels, width, height) : 0;
     if (image) own(OWNED_IMAGES, o);
     return image;
+}
+static int replace(unsigned int image, const uint16_t *dark, const uint16_t *light,
+                   unsigned int width, unsigned int height)
+{
+    const void *o = owner();
+    return o && rx3_images_owned.replace_native(o, image, dark, light, width, height) &&
+           own(OWNED_NATIVE, o);
 }
 static int use_variants(const struct rx3_image_policy *policy)
 {
@@ -208,6 +215,7 @@ static void bind_services(void)
     input.close_panels_on_mode_keys = close_panels_on_mode_keys;
     images = rx3_images;
     images.recolour = recolour; images.bitmap = bitmap; images.use_variants = use_variants;
+    images.replace = replace;
     audio = rx3_audio;
     audio.on_deck_stream = on_deck_stream; audio.on_master = on_master;
     audio.on_beat_fx = on_beat_fx;
@@ -243,6 +251,7 @@ static void release_owned(unsigned int module)
         case OWNED_INPUT: rx3_input_owned.unregister_owner(o); break;
         case OWNED_IMAGES: rx3_images_owned.unregister_owner(o); break;
         case OWNED_VARIANTS: rx3_images_owned.release_variants(o); break;
+        case OWNED_NATIVE: rx3_images_owned.release_native(o); break;
         case OWNED_DECK_STREAM: rx3_audio_owned.release_deck_stream(o); break;
         case OWNED_MASTER: rx3_audio_owned.release_master(o); break;
         case OWNED_BEAT_FX: rx3_audio_owned.release_beat_fx(o); break;

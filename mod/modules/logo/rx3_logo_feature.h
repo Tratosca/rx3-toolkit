@@ -13,12 +13,8 @@ static void *main_logo_light_pixels;
 static int main_logo_ready;
 static int main_logo_light_ready;
 
-/* Read one artwork file into an anonymous mapping the player can draw from.
- *
- * The mapping is anonymous rather than a mapping of the file: the artwork sits
- * on the RAM copy of /root/pdj, which the module rewrites on every insertion,
- * and a file-backed mapping would show the player half of a replacement while
- * it was still being written.
+/* Read one artwork file into an anonymous mapping. The core copies it when
+ * the logo is registered, and the module frees the mapping straight after.
  *
  * Returns the pixels and fills the size, or null with the reason on the log.
  */
@@ -112,15 +108,8 @@ static int logo_feature_install(void)
     return 1;
 }
 
-/* Once a published image table references the artwork, it and its placement
-   stay for the life of the process. */
-static void logo_feature_remove(int release_pixels)
+static void logo_free_pixels(void)
 {
-    if (!release_pixels) {
-        log_line("logo retained: the published image table references it");
-        return;
-    }
-    logo_restore_position((uint32_t *)LOGO_PLACEMENT);
     if (main_logo_pixels)
         munmap(main_logo_pixels,
                (size_t)main_logo_width * main_logo_height * LOGO_BYTES_PER_PIXEL);

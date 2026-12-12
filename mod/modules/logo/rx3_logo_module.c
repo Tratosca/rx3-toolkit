@@ -4,7 +4,6 @@
  * it. */
 #include "../core/api/rx3_module_api.h"
 static const struct rx3_services *framework;
-static const unsigned char logo_owner;
 #define log_line framework->log_line
 #define log_number framework->log_number
 #include "rx3_logo_decl.h"
@@ -21,17 +20,20 @@ static int logo_configured(void)
 static int logo_start(const struct rx3_services *services)
 {
     framework = services;
-    if (!services->images || !services->images->replace_native) return 0;
+    if (!services->images || !services->images->replace) return 0;
     /* Read once at startup: the artwork has no controls, and the player asks
        for it while it builds the screen rather than when a deck loads. */
     if (!logo_feature_install()) {
         log_line("module failed: logo artwork or placement");
         return 0;
     }
-    if (!services->images->replace_native(&logo_owner, LOGO_IMAGE_INDEX,
-                                          main_logo_pixels,
-                                          main_logo_light_ready ? main_logo_light_pixels : 0,
-                                          main_logo_width, main_logo_height)) {
+    /* The core keeps its own copy of the pixels. */
+    int replaced = services->images->replace(LOGO_IMAGE_INDEX, main_logo_pixels,
+                                             main_logo_light_ready ? main_logo_light_pixels : 0,
+                                             main_logo_width, main_logo_height);
+    logo_free_pixels();
+    if (!replaced) {
+        logo_restore_position((uint32_t *)LOGO_PLACEMENT);
         log_line("module failed: logo image could not be registered");
         return 0;
     }
@@ -41,10 +43,15 @@ static int logo_start(const struct rx3_services *services)
     return 1;
 }
 
+/* Once a published image table has the artwork, it keeps its placement too. */
 static void logo_stop(void)
 {
     if (!framework || !framework->images) return;
-    logo_feature_remove(framework->images->release_native(&logo_owner));
+    if (framework->images->replaced(LOGO_IMAGE_INDEX)) {
+        log_line("logo retained: the published image table references it");
+        return;
+    }
+    logo_restore_position((uint32_t *)LOGO_PLACEMENT);
 }
 
 const struct rx3_module rx3_logo_module = {
