@@ -138,4 +138,8 @@ static inline int rx3_use_image_variants(const struct rx3_image_policy *policy)
 static inline int rx3_replace_image(unsigned int image, const uint16_t *dark, const uint16_t *light,
                                     unsigned int width, unsigned int height)
 { RX3_CALL(images, replace, image, dark, light, width, height); }
+
+/* Text (rx3_text_api.h). */
+static inline int rx3_use_text_policy(const struct rx3_text_policy *policy)
+{ RX3_CALL(text, use_policy, policy); }
 #endif

@@ -655,7 +655,7 @@ static int theme_feature_install(void)
         return 0;
     if (!rx3_use_image_variants(&theme_policy))
         return 0;
-    if (!rx3_framework->text || !rx3_framework->text->use_policy(&theme_text_policy))
+    if (!rx3_use_text_policy(&theme_text_policy))
         return 0;
     /* The fill substitution is the theme; the key only turns it on. So a key
        that cannot be watched leaves a working feature with no switch, which is
