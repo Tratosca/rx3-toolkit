@@ -11,6 +11,7 @@
  * both come from the same decode path to keep phase, delay and gain aligned.
  */
 #include "../core/api/rx3_module_api.h"
+#include "rx3_stems_mix.h"
 static const struct rx3_services *framework;
 #define log_line framework->log_line
 #define log_number framework->log_number
@@ -150,7 +151,7 @@ static int stems_start(const struct rx3_services *services)
 {
     framework = services;
     if (!services->audio || !services->input || !services->panels ||
-        !services->provide_mix || !services->provide_waveform || !services->memory ||
+        !services->memory ||
         !services->loader) return 0;
     stems_dir = getenv("RX3_STEMS_DIR");
     if (stems_dir && !stems_dir[0]) stems_dir = 0;

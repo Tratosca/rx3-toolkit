@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: MPL-2.0 */
 #include "../core/api/rx3_module_api.h"
+#include "rx3_stems_mix.h"
 #include "rx3_stemwave_decl.h"
 static const struct rx3_services *framework;
 #define EX_WAVE_RENEW_CHECK ((unsigned long)0x0012fc60)

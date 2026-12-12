@@ -49,6 +49,33 @@ class RuntimeTransitionTests(unittest.TestCase):
                             "-I", str(MODULES), str(source), "-o", str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
 
+    def test_stemwave_reads_stems_only_while_stems_publishes(self):
+        feature = (MODULES / "stems/rx3_stems_feature.h").read_text()
+        readers = feature[feature.index("struct stems_mix_state stems_mix_read("):
+                          feature.index("static int stems_setting_is")]
+        self.run_c(r'''
+#include "stems/rx3_stems_mix.h"
+static unsigned int stems_publishing;
+static struct stems_mix_state stems_mix_state(unsigned int deck) {
+    struct stems_mix_state state = {deck + 1u, 3u, 1u}; return state;
+}
+static unsigned int stems_waveform(unsigned d, unsigned m, unsigned f, uint8_t *o, unsigned c) {
+    (void)d; (void)m; (void)f; (void)o; return c;
+}
+''' + readers + r'''
+int main(void) {
+    uint8_t out[4];
+    assert(!stems_mix_read(0).ready && !stems_wave_read(0, 1, 0, out, 4));
+    stems_publishing = 1;
+    assert(stems_mix_read(1).selected == 2 && stems_wave_read(1, 1, 3, out, 4) == 4);
+    assert(!stems_mix_read(2).ready && !stems_wave_read(2, 1, 0, out, 4));
+    assert(!stems_wave_read(0, 1, 4, out, 4) && !stems_wave_read(0, 1, 0, 0, 4));
+    stems_publishing = 0;
+    assert(!stems_mix_read(0).ready && !stems_wave_read(0, 1, 0, out, 4));
+    return 0;
+}
+''')
+
     def test_track_path_never_selects_appledouble_for_an_audio_file(self):
         core = MODULES / "stems/rx3_stems_module.c"
         self.run_c(r'''

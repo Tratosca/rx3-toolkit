@@ -13,7 +13,7 @@ static unsigned int stemwave_axis_reported;
 /* Availability and selected roles are published together by the stems loader. */
 static struct stemwave_selection stemwave_selection_for(unsigned int deck)
 {
-    struct rx3_mix_state state = framework->mix_state(deck);
+    struct stems_mix_state state = stems_mix_read(deck);
     struct stemwave_selection selection = {
         .selected = state.ready ? state.selected : state.available,
         .available = state.available
@@ -31,7 +31,7 @@ static int hooked_ex_wave_renew_check(unsigned int deck)
     unsigned int shape = *(const uint32_t *)(player + WAVEFORM_MODE_OFFSET);
     struct stemwave_selection selection = stemwave_selection_for(deck);
     /* Probe before overview or column writes; absence is not a render hint. */
-    if (framework->waveform(deck, 0u, shape==WAVEFORM_3BAND?3u:shape, state->package_amplitudes, 0u) == 0xfffffffeu)
+    if (stems_wave_read(deck, 0u, shape==WAVEFORM_3BAND?3u:shape, state->package_amplitudes, 0u) == 0xfffffffeu)
         return result;
     if (shape == WAVEFORM_3BAND)
         stemwave_blue_overview(state, (uint8_t *)(WAVEFORM_3BAND_BASE + deck * WAVEFORM_3BAND_BYTES), selection);
@@ -56,7 +56,7 @@ static int hooked_ex_wave_renew_check(unsigned int deck)
     if (!count || shape > WAVEFORM_3BAND)
         return result;
     struct waveform_column *columns = (struct waveform_column *)(WAVEFORM_COLUMNS_BASE + deck * WAVEFORM_COLUMN_STRIDE);
-    unsigned int embedded = framework->waveform(deck, selection.selected, shape==WAVEFORM_3BAND?3u:shape, state->package_amplitudes, count);
+    unsigned int embedded = stems_wave_read(deck, selection.selected, shape==WAVEFORM_3BAND?3u:shape, state->package_amplitudes, count);
     if (embedded == 0xfffffffeu) return result;
     if (embedded == 0xffffffffu) {
         if (!stemwave_axis_reported) {

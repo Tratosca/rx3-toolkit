@@ -3,7 +3,6 @@
 #define RX3_MODULE_API_H
 #include "rx3_platform.h"
 #include "rx3_hook_types.h"
-#include "rx3_mix_types.h"
 #include "rx3_notice_api.h"
 #include "rx3_dsp.h"
 #include "rx3_panel_api.h"
@@ -32,17 +31,9 @@ struct rx3_text_observation {
 };
 struct rx3_services {
     void (*log_line)(const char *);
-    struct rx3_mix_state (*mix_state)(unsigned int deck);
     const struct rx3_notice_service *notices;
     const struct rx3_dsp_service *dsp;
     const struct rx3_panel_service *panels;
-    /* Copies BLUE (format 0, stride 1), RGB (1, stride 2), legacy 3Band
-       (2, stride 3), or PWV7 (3, stride 3) columns on the native 150 Hz grid. Never
-       returns a provider pointer. count must equal the complete track axis.
-       Returns 0 for unavailable, count on success, UINT32_MAX for axis mismatch. */
-    /* 0xfffffffe: intentional audio-only package, preserve native display.
-       0xffffffff: incompatible column axis. A count=0 probe writes nothing. */
-    unsigned int (*waveform)(unsigned int deck, unsigned int mask, unsigned int format, uint8_t *out, unsigned int count);
     const struct rx3_image_service *images;
     const struct rx3_browse_service *browse;
     const struct rx3_screen_service *screen;
@@ -55,13 +46,6 @@ struct rx3_services {
        shutdown or the render thread only. Null when unavailable. */
     int (*write_guarded)(unsigned long address, const void *expected,
                          const void *replacement, unsigned int length);
-    /* The single provider behind mix_state() and waveform(). A second
-       provider is refused. Readers run on render and waveform threads: no
-       allocation, I/O or waiting. Provide from start(): the provider is
-       withdrawn when its module stops. */
-    int (*provide_mix)(struct rx3_mix_state (*)(unsigned int deck));
-    int (*provide_waveform)(unsigned int (*)(unsigned int deck, unsigned int mask,
-                            unsigned int format, uint8_t *out, unsigned int count));
     const struct rx3_loader_service *loader;
     const struct rx3_text_service *text;
     /* The options a module declares in its manifest (rx3_settings_api.h). */
