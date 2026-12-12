@@ -26,9 +26,9 @@ static int logo_start(void)
         return 0;
     }
     /* The core keeps its own copy of the pixels. */
-    int replaced = rx3_framework->images->replace(LOGO_IMAGE_INDEX, main_logo_pixels,
-                                             main_logo_light_ready ? main_logo_light_pixels : 0,
-                                             main_logo_width, main_logo_height);
+    int replaced = rx3_replace_image(LOGO_IMAGE_INDEX, main_logo_pixels,
+                                     main_logo_light_ready ? main_logo_light_pixels : 0,
+                                     main_logo_width, main_logo_height);
     logo_free_pixels();
     if (!replaced) {
         logo_restore_position((uint32_t *)LOGO_PLACEMENT);

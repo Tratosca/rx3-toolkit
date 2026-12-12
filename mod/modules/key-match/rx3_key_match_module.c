@@ -67,7 +67,7 @@ static int start(void)
     static const uint8_t icon_guard[8]={0x77,0x0,0x50,0xe3,0x4,0x40,0x2d,0xe5};
     for(unsigned colour=0;colour<COLOUR_COUNT;colour++) {
         for(unsigned i=0;i<5;i++) {
-            coloured_images[colour][i]=rx3_framework->images->recolour(0xa0fu+i,0x07e0u,colours[colour]);
+            coloured_images[colour][i]=rx3_recolour(0xa0fu+i,0x07e0u,colours[colour]);
             if(!coloured_images[colour][i])return 0;
         }
     }

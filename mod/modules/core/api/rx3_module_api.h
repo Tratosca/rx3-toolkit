@@ -126,4 +126,16 @@ static inline int rx3_on_master(rx3_master_fn master)
 { RX3_CALL(audio, on_master, master); }
 static inline int rx3_claim_beat_fx(const struct rx3_beat_fx_client *client)
 { RX3_CALL(audio, on_beat_fx, client); }
+
+/* Images (rx3_image_api.h). */
+static inline unsigned int rx3_recolour(unsigned int source, uint16_t from, uint16_t to)
+{ RX3_CALL(images, recolour, source, from, to); }
+static inline unsigned int rx3_bitmap(unsigned int source, const uint16_t *pixels,
+                                      unsigned int width, unsigned int height)
+{ RX3_CALL(images, bitmap, source, pixels, width, height); }
+static inline int rx3_use_image_variants(const struct rx3_image_policy *policy)
+{ RX3_CALL(images, use_variants, policy); }
+static inline int rx3_replace_image(unsigned int image, const uint16_t *dark, const uint16_t *light,
+                                    unsigned int width, unsigned int height)
+{ RX3_CALL(images, replace, image, dark, light, width, height); }
 #endif

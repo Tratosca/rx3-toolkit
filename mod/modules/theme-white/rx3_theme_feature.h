@@ -653,7 +653,7 @@ static int theme_feature_install(void)
         (void *)theme_browse_rect, (void **)&original_theme_browse_rect);
     if (!original_theme_browse_rect)
         return 0;
-    if (!rx3_framework->images->use_variants(&theme_policy))
+    if (!rx3_use_image_variants(&theme_policy))
         return 0;
     if (!rx3_framework->text || !rx3_framework->text->use_policy(&theme_text_policy))
         return 0;

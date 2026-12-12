@@ -186,7 +186,7 @@ static int register_artwork(void)
             unsigned int c=(foreground*coverage+background*(16u-coverage)+8u)/16u;
             pixels[y*26+x]=coverage?(uint16_t)(((c>>3)<<11)|((c>>2)<<5)|(c>>3)):0xf81fu;
         }
-        eye_images[variant]=rx3_framework->images->bitmap(0xbf3u,pixels,26u,24u);
+        eye_images[variant]=rx3_bitmap(0xbf3u,pixels,26u,24u);
         if(!eye_images[variant]) return 0;
     }
     return 1;
