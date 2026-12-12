@@ -85,7 +85,7 @@ static void oc_unlock(struct oc_deck *d) {OC_STORE(d->gate,0);}
 static void oc_log(unsigned int deck,const char *event,unsigned int a,unsigned int b)
 {
     char line[256];int n=snprintf(line,sizeof(line),"overcue deck=%u %s a=%u b=%u\n",deck+1,event,a,b);
-    int fd=open("/tmp/rx3-stems.log",O_WRONLY|O_CREAT|O_APPEND,0600);
+    int fd=open("/tmp/rx3-core.log",O_WRONLY|O_CREAT|O_APPEND,0600);
     if(fd>=0){
         if(n>0&&(unsigned int)n<sizeof(line)) {
             ssize_t written=write(fd,line,(unsigned int)n);

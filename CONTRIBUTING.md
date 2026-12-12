@@ -73,7 +73,7 @@ Static tests do not cover the device. Run this sequence before claiming a runtim
 8. on the sample row, drag the level past the seam between the two halves and off the end of the screen, and confirm it tracks and stops at the ends;
 9. switch the display mode mid-set and confirm the row's lettering and its ground move together;
 10. confirm a hardware pad-mode key still returns the row to STATUS;
-11. inspect `RX3_RUNTIME/session.txt` and `/tmp/rx3-stems.log` on failure, where the pad glyph atlas reports the artwork it loaded and the image ids it took;
+11. inspect `RX3_RUNTIME/session.txt` and `/tmp/rx3-core.log` on failure, where the pad glyph atlas reports the artwork it loaded and the image ids it took;
 12. insert a drive and confirm the loading notice appears once the player is back, and clears itself a few seconds later;
 13. change the deck's language in Utility, reinsert, and confirm the notice follows it;
 14. raise a notice while a track plays and confirm the audio does not stutter and the player does not freeze;

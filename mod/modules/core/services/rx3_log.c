@@ -5,7 +5,7 @@ extern size_t strlen(const char *);
 
 /* Where the log goes. RX3_LOG_FILE moves it; nothing else does. Read once in
    initialize(), so a hook that logs never touches the environment. */
-static const char *log_file_path = "/tmp/rx3-stems.log";
+static const char *log_file_path = "/tmp/rx3-core.log";
 /* The log lives on the drive a DJ is playing from. Past this it stops, once,
    with a line saying so, rather than filling the medium during a set. */
 #define LOG_LIMIT_BYTES 0x20000
