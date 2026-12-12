@@ -3,7 +3,6 @@
 #include "rx3_modules.h"
 #include "../services/rx3_hooks.h"
 #include "../services/rx3_log.h"
-#include "../services/rx3_mix_state.h"
 #include "../services/rx3_notice.h"
 #include "../services/rx3_input.h"
 #include "../services/rx3_images.h"
@@ -51,8 +50,8 @@ static const struct rx3_settings_service settings = { setting };
 /* Not const: the firmware writer is bound by the core at startup, so host
    builds of this unit never link the ARM instruction adapter. */
 static struct rx3_services services = {
-    .log_line = log_line, .mix_state = rx3_mix_read, .notices = &rx3_notices,
-    .dsp = &rx3_dsp, .waveform = rx3_wave_read, .log_number = rx3_log_number,
+    .log_line = log_line, .notices = &rx3_notices,
+    .dsp = &rx3_dsp, .log_number = rx3_log_number,
     .memory = &rx3_memory, .loader = &rx3_loader, .settings = &settings,
     .module_active = rx3_module_active
     /* The other services are bound below, with their owner-less entries. */
@@ -64,12 +63,10 @@ static struct rx3_services services = {
 enum owned_kind {
     OWNED_HOOK, OWNED_INPUT, OWNED_IMAGES, OWNED_VARIANTS, OWNED_NATIVE, OWNED_DECK_STREAM,
     OWNED_MASTER, OWNED_BEAT_FX, OWNED_TEXT, OWNED_BROWSE, OWNED_ROW,
-    OWNED_SCREEN, OWNED_UTILITY, OWNED_MIX, OWNED_WAVEFORM
+    OWNED_SCREEN, OWNED_UTILITY
 };
 struct owned {
     const void *item;
-    rx3_mix_reader mix;
-    rx3_wave_reader wave;
     unsigned char module, kind;
 };
 #define RX3_OWNED_LIMIT 96u
@@ -89,8 +86,6 @@ static const void *owner(void)
 static int own(unsigned int kind, const void *item)
 {
     owned[owned_count].item = item;
-    owned[owned_count].mix = 0;
-    owned[owned_count].wave = 0;
     owned[owned_count].module = (unsigned char)starting;
     owned[owned_count].kind = (unsigned char)kind;
     owned_count++;
@@ -194,20 +189,6 @@ static int add_utility_row(const struct rx3_utility_choice *row)
 {
     return owner() && utility_add && utility_add(row) && own(OWNED_UTILITY, row);
 }
-static int provide_mix(rx3_mix_reader reader)
-{
-    if (!owner() || !rx3_mix_claim(reader)) return 0;
-    own(OWNED_MIX, 0);
-    owned[owned_count - 1].mix = reader;
-    return 1;
-}
-static int provide_waveform(rx3_wave_reader reader)
-{
-    if (!owner() || !rx3_wave_claim(reader)) return 0;
-    own(OWNED_WAVEFORM, 0);
-    owned[owned_count - 1].wave = reader;
-    return 1;
-}
 
 static struct rx3_input_service input;
 static struct rx3_image_service images;
@@ -235,7 +216,6 @@ static void bind_services(void)
     services.input = &input; services.images = &images; services.audio = &audio;
     services.text = &text; services.browse = &browse; services.panels = &panels;
     services.screen = &screen;
-    services.provide_mix = provide_mix; services.provide_waveform = provide_waveform;
     services.hook = hook;
     services.stock_code = hook_original_code;
 }
@@ -270,8 +250,6 @@ static void release_owned(unsigned int module)
         case OWNED_ROW: rx3_panels_unregister_row(entry->item); break;
         case OWNED_SCREEN: rx3_screen_release(entry->item); break;
         case OWNED_UTILITY: utility_drop(entry->item); break;
-        case OWNED_MIX: rx3_mix_release(entry->mix); break;
-        case OWNED_WAVEFORM: rx3_wave_release(entry->wave); break;
         default: break;
         }
     }

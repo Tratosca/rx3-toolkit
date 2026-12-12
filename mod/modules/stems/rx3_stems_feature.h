@@ -101,11 +101,15 @@ static void stems_light(unsigned int deck, unsigned int control, struct rx3_ligh
     if (!stems_any_deck_loading()) stems_blink_idle();
 }
 
-/* Publish values through the sharing framework, never the PCM context. */
-static struct rx3_mix_state stems_mix_state(unsigned int deck)
+/* Whether Stemwave may read the two functions below: set once the stream is
+   hooked, cleared first when Stems stops. */
+static unsigned int stems_publishing;
+
+/* Publish values to Stemwave, never the PCM context. */
+static struct stems_mix_state stems_mix_state(unsigned int deck)
 {
     const struct stems_deck_context *context = &stems_decks[deck];
-    struct rx3_mix_state state = {
+    struct stems_mix_state state = {
         stems_selected(context), stems_available(context),
         __atomic_load_n(&context->reader, __ATOMIC_SEQ_CST) &&
         __atomic_load_n(&context->armed, __ATOMIC_SEQ_CST) &&
@@ -175,6 +179,20 @@ done:
     return copied;
 }
 
+struct stems_mix_state stems_mix_read(unsigned int deck)
+{
+    struct stems_mix_state empty = {0, 0, 0};
+    if (deck >= 2u || !__atomic_load_n(&stems_publishing, __ATOMIC_SEQ_CST)) return empty;
+    return stems_mix_state(deck);
+}
+
+unsigned int stems_wave_read(unsigned int deck, unsigned int mask, unsigned int format,
+                             uint8_t *out, unsigned int count)
+{
+    return deck < 2u && format < 4u && out && __atomic_load_n(&stems_publishing, __ATOMIC_SEQ_CST)
+        ? stems_waveform(deck, mask, format, out, count) : 0;
+}
+
 static int stems_setting_is(const char *value, const char *word)
 {
     if (!value) return 0;
@@ -198,17 +216,17 @@ static int stems_feature_install(void)
         !framework->input->on_pad(20u, stems_pad) ||
         !framework->input->on_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
         !framework->loader->claim(&stems_decks)) return 0;
-    if (!framework->provide_mix(stems_mix_state) ||
-        !framework->provide_waveform(stems_waveform)) return 0;
+    __atomic_store_n(&stems_publishing, 1u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&stems_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
     return framework->panels->register_row(&stems_row);
 }
 
-/* The core has already withdrawn the providers and the row, and drained the
-   stream, pad and LED callbacks; the deck drains below cover the waveform
-   readers. */
+/* The core has already withdrawn the row, and drained the stream, pad and LED
+   callbacks. Stemwave stops reading here; the deck drains below cover a
+   waveform read already under way. */
 static void stems_feature_remove(void)
 {
+    __atomic_store_n(&stems_publishing, 0u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&stems_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
     /* Queued loads are dropped and a running one finishes before this
        returns; pending requests are released below. */

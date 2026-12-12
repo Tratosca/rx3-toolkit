@@ -16,22 +16,18 @@ EXTRACTED = ('logo/rx3_logo_module.c', 'theme-white/rx3_theme_module.c',
 MOCKS = r'''
 #include "core/api/rx3_module_api.h"
 static unsigned installs, removals, rows, pads, keys, leds, modes;
-static unsigned masters, streams, mixes, waves, fail_at, calls;
+static unsigned masters, streams, fail_at, calls;
 static const struct rx3_pad_row *row;
 static rx3_pad_handler pad;
 static rx3_key_handler key;
 static rx3_deck_stream_fn stream;
 static rx3_master_fn master;
-static struct rx3_mix_state (*mix)(unsigned);
-static unsigned (*wave)(unsigned, unsigned, unsigned, uint8_t *, unsigned);
 static int step(void) { return ++calls != fail_at; }
 static int register_row(const struct rx3_pad_row *r) { if (!step()) return 0; rows++; row = r; return 1; }
 static rx3_light_fn lights[2];
 static int blink_on(void) { return 1; }
 static void blink_restart(void) {}
 static int shift_held(unsigned c) { (void)c; return 0; }
-static int provide_mix(struct rx3_mix_state (*f)(unsigned)) { if (!step()) return 0; mixes++; mix = f; return 1; }
-static int provide_wave(unsigned (*f)(unsigned, unsigned, unsigned, uint8_t *, unsigned)) { if (!step()) return 0; waves++; wave = f; return 1; }
 static unsigned jobs, loader_releases;
 static int loader_claim(const void *o) { assert(o); return step(); }
 /* Jobs run where they are submitted: the order a worker would give them. */
@@ -50,7 +46,7 @@ static int on_stream(rx3_deck_stream_fn f) { assert(f); if (!step()) return 0; s
 static int on_master(rx3_master_fn f) { assert(f); if (!step()) return 0; masters++; master = f; return 1; }
 /* What the core releases before a module's stop() runs. */
 static void core_stop(void (*stop)(void)) {
-    row = 0; pad = 0; key = 0; lights[0] = lights[1] = 0; stream = 0; master = 0; mix = 0; wave = 0;
+    row = 0; pad = 0; key = 0; lights[0] = lights[1] = 0; stream = 0; master = 0;
     if (stop) stop();
 }
 static void quiet(const char *s) { assert(s); }
@@ -74,7 +70,7 @@ static const char *no_setting(const char *key) { (void)key; return 0; }
 static const struct rx3_settings_service settings = {no_setting};
 static const struct rx3_services services = {.log_line = quiet, .log_number = quiet_number,
     .panels = &panels, .input = &input, .audio = &audio, .memory = &memory_mock,
-    .provide_mix = provide_mix, .provide_waveform = provide_wave, .loader = &loader,
+    .loader = &loader,
     .settings = &settings};
 '''
 
@@ -82,15 +78,19 @@ static const struct rx3_services services = {.log_line = quiet, .log_number = qu
 class ModuleUnitTests(unittest.TestCase):
     run_units = test_framework.FrameworkTests.run_units
 
-    def test_every_module_unit_imports_libc_only(self):
-        """No core or sibling symbol can be reached: each unit links alone."""
+    def test_every_module_imports_libc_only(self):
+        """No core or other module's symbol can be reached: each module links
+        alone. The units of one module directory may share symbols."""
         units = [unit for unit in hook_units() if not unit.startswith('core/')]
         self.assertTrue(set(EXTRACTED) <= set(units))
+        modules: dict[str, list[pathlib.Path]] = {}
+        for unit in units:
+            modules.setdefault(unit.split('/')[0], []).append(MODULES / unit)
         with tempfile.TemporaryDirectory() as temporary:
-            for unit in units:
-                with self.subTest(unit=unit):
-                    output = pathlib.Path(temporary) / (pathlib.Path(unit).stem + '.so')
-                    compile_arm_hook(MODULES / unit, output)
+            for module, sources in modules.items():
+                with self.subTest(module=module):
+                    output = pathlib.Path(temporary) / (module + '.so')
+                    compile_arm_hook(sources[0], output, sources=tuple(sources[1:]))
                     self.assertEqual(undefined_symbols(output) - ALLOWED, set())
 
     def test_logo_and_theme_link_against_mock_services(self):
@@ -186,17 +186,21 @@ int main(void) {
     def test_stems_runs_on_mock_services_and_cleans_partial_starts(self):
         self.run_units(MOCKS + r'''
 extern const struct rx3_module rx3_stems_module;
+#include "stems/rx3_stems_mix.h"
 int main(void) {
     setenv("RX3_STEMS_DIR", "/nonexistent-stems", 1);
     assert(rx3_stems_module.configured());
     assert(rx3_stems_module.start(&services));
-    assert(streams == 1 && pads == 1 && leds == 1 && mixes == 1 && waves == 1 && rows == 1);
+    assert(streams == 1 && pads == 1 && leds == 1 && rows == 1);
     assert(row && row->panel_id == 2);
     /* No stem files: the deck stays stock, its pads stay native. */
     rx3_stems_module.track_will_load(0, (void *)1, "/usb/Contents/track.wav");
     rx3_stems_module.track_did_load(0, (void *)1, "/usb/Contents/track.wav");
-    struct rx3_mix_state state = mix(0);
+    struct stems_mix_state state = stems_mix_read(0);
     assert(!state.available && !state.ready);
+    uint8_t column[3];
+    /* No package: nothing to copy, and no waveform until one is loaded. */
+    assert(!stems_wave_read(0, 0, 0, column, 1) && !stems_wave_read(2, 0, 0, column, 1));
     for (unsigned code = 0x4117; code <= 0x411e; code++) {
         struct rx3_pad_event press = {code, 0, 1, 0, 2};
         assert(!pad(&press));
@@ -206,7 +210,7 @@ int main(void) {
     assert(out[0].left == 1 && out[1].right == -1);
     core_stop(rx3_stems_module.stop);
     assert(loader_releases == 1);
-    for (unsigned at = 1; at <= 7; at++) {
+    for (unsigned at = 1; at <= 5; at++) {
         calls = 0; fail_at = at;
         assert(!rx3_stems_module.start(&services));
         core_stop(rx3_stems_module.stop);

@@ -227,7 +227,7 @@ int main(void){
     rx3_modules_track_will_load(1,0,0);assert(loads==1);
     rx3_modules_stop();assert(stopped==1);return 0;
 }
-''', ['core/runtime/rx3_modules.c','core/services/rx3_mix_state.c',
+''', ['core/runtime/rx3_modules.c',
               'core/services/rx3_notice.c','core/services/rx3_dsp.c',
               'core/services/rx3_panels.c'], flags=('-pthread',))
 
@@ -282,7 +282,7 @@ int main(void) {
     assert(started[1]==2);
     return 0;
 }
-''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
     def test_the_core_releases_what_a_module_registered_in_start(self):
         self.run_units('''
@@ -290,7 +290,6 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include "core/services/rx3_images.h"
 #include "core/services/rx3_panels.h"
-#include "core/services/rx3_mix_state.h"
 static struct installed_hook first, second;
 static char trace[64]; static unsigned traced, stuck;
 static void note(char c) { trace[traced++]=c; }
@@ -304,8 +303,6 @@ void log_line(const char *s) { assert(s); }
 static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
 static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
 static const struct rx3_services *framework;
-static struct rx3_mix_state mix(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
-static struct rx3_mix_state other(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
 static const struct rx3_pad_widget widgets[1]={{RX3_PAD_BUTTON,1}};
 static const struct rx3_pad_row row={.panel_id=5,.count=1,.widgets=widgets};
 static const uint16_t label[]={'X',0},dark[]={'D',0},light[]={'L',0};
@@ -322,13 +319,12 @@ static int start(const struct rx3_services *s) {
            s->hook(&second,0x2000,0,(void *)replacement,0) &&
            s->images->recolour(0xa0fu,1,2) && s->images->replace(0x63fu,pixel,0,1,1) &&
            s->panels->register_row(&row) &&
-           s->utility->add_row(&choice) && s->provide_mix(mix) && !fail;
+           s->utility->add_row(&choice) && !fail;
 }
 /* Everything but the trampolines is gone when stop() runs. */
 static void stop(void) {
     note('S'); stops++;
     assert(!rx3_image_count() && !rx3_images.replaced(0x63fu) && !rx3_panel_find(5));
-    assert(rx3_mix_claim(other)); rx3_mix_release(other);
 }
 RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
 int main(void) {
@@ -351,7 +347,7 @@ int main(void) {
     assert(!strcmp(trace,"IiUdD") && stops==2 && rx3_image_count()==1 && rx3_panel_find(5));
     return 0;
 }
-''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
     def test_a_module_reads_the_live_choice_then_the_session_value(self):
         self.run_units('''
@@ -383,7 +379,7 @@ int main(void) {
     rx3_modules_stop();
     return 0;
 }
-''', ['core/runtime/rx3_modules.c', 'core/services/rx3_mix_state.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
     def test_search_module_has_no_link_to_core_state(self):
         self.run_units('''
@@ -476,31 +472,8 @@ int main(void) {
     assert(rx3_stemwave_module.track_did_load);
     return 0;
 }
-''', ['now-playing/rx3_now_playing_module.c', 'stems/rx3_stemwave_module.c'],
-                       ['-D_POSIX_C_SOURCE=200809L'])
-
-    def test_mix_provider_owns_only_its_registration_and_publishes_values(self):
-        self.run_units(r'''
-#include "core/services/rx3_mix_state.h"
-static struct rx3_mix_state first(unsigned int deck) {
-    struct rx3_mix_state value={deck ? 2u:1u,15u,1u};return value;
-}
-static struct rx3_mix_state second(unsigned int deck) {
-    (void)deck;struct rx3_mix_state value={0,3,0};return value;
-}
-int main(void) {
-    assert(!rx3_mix_read(0).ready && !rx3_mix_claim(0));
-    assert(rx3_mix_claim(first) && !rx3_mix_claim(second));
-    assert(rx3_mix_read(0).selected==1 && rx3_mix_read(1).selected==2);
-    struct rx3_mix_state copy=rx3_mix_read(0);copy.selected=0;
-    assert(!copy.selected && rx3_mix_read(0).selected==1);
-    assert(!rx3_mix_read(2).ready);
-    rx3_mix_release(second);assert(rx3_mix_read(0).ready);
-    rx3_mix_release(first);assert(!rx3_mix_read(0).ready);
-    assert(rx3_mix_claim(second));assert(rx3_mix_read(1).available==3);
-    return 0;
-}
-''', ['core/services/rx3_mix_state.c'])
+''', ['now-playing/rx3_now_playing_module.c', 'stems/rx3_stemwave_module.c', 'stems/rx3_stems_module.c'],
+                       ['-D_DEFAULT_SOURCE', '-D_DARWIN_C_SOURCE', '-Wno-unused-function', '-Wno-unused-variable'])
 
     def test_host_build_uses_only_packaged_manifest_files_and_known_imports(self):
         patches = discover_patches()
