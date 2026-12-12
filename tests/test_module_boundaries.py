@@ -21,7 +21,7 @@ class ModuleBoundaryTests(unittest.TestCase):
     # too, so it only ever shrinks.
     CORE_NAMES_MODULE = {
         # The core's log still has the name of the stems prototype it grew from.
-        ('module.sh', 'stems'), ('rx3_core_hook.c', 'stems'), ('services/rx3_log.c', 'stems'),
+        ('module.sh', 'stems'), ('services/rx3_log.c', 'stems'),
         # The word, in a log line, not the logging module.
         ('services/rx3_log.c', 'logging'),
     }

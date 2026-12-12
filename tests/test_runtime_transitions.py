@@ -832,7 +832,7 @@ int main(void) {
 #include <unistd.h>
 extern int gettimeofday(void *, void *);
 static unsigned samples_mode, calls, overlay_panel, native_beatfx_selected;
-static unsigned beatfx_reselect_pending,beatfx_reselect_phase,beatfx_reselect_generation,refreshes,parked;
+static unsigned beatfx_reselect_pending,refreshes,parked;
 static unsigned playing_loop=1,muted_vocal=1,held_sample=1,must_be_closed;
 /* A status panel that owns the pads until the core leaves it. */
 static void rx3_panel_activate(unsigned id){if(id!=3)samples_mode=0;}
@@ -873,13 +873,13 @@ int main(void) {
    beatfx_reselect_pending=panel==5;samples_mode=1;parked=1;
    event[8]=0x13+key;event[11]=2;must_be_closed=0;
    int (*hook)(void *,const void *)=dispatch?hooked_on_physical_key:hooks[key];
-   unsigned before=refreshes,gen=beatfx_reselect_generation;
+   unsigned before=refreshes;
    assert(hook(players[deck],event)==7 && samples_mode);
    assert(overlay_panel==(panel<4?panel:0) && native_beatfx_selected==(panel==4));
    assert(beatfx_reselect_pending==(panel==5) && refreshes==before);
    event[11]=0;must_be_closed=1;
    assert(hook(players[deck],event)==7);
-   assert(refreshes==before+1 && beatfx_reselect_generation==gen+1);
+   assert(refreshes==before+1);
    /* Nested native dispatch must not clear and refresh a second time. */
    assert(hooks[key](players[deck],event)==7 && refreshes==before+1);
  }
@@ -895,9 +895,9 @@ int main(void) {
         self.run_c(r'''
 #define CUSTOM_TAB_OFFSET_Y 21u
 #define CUSTOM_TAB_TOUCH_BOTTOM 431
-static unsigned overlay_panel, native_beatfx_selected, beatfx_reselect_pending, beatfx_reselect_phase;
+static unsigned overlay_panel, native_beatfx_selected, beatfx_reselect_pending;
 static unsigned samples_callbacks_enabled=1,tab_assets_ready=1,samples_mode;
-static unsigned beatfx_reselect_generation,refreshes,parked;
+static unsigned refreshes,parked;
 static unsigned playing_loop=1,muted_vocal=1;
 #define STATUS_PANEL 3u
 struct rx3_pad_row {unsigned panel_id;};
@@ -923,11 +923,10 @@ int main(void){
  for(unsigned i=0;i<4;i++){
    assert(performance_tab_touch(x[i],y[i]));
    assert(i==3?native_beatfx_selected:overlay_panel==i+1);
-   unsigned gen=beatfx_reselect_generation;
    assert(performance_tab_touch(x[i],y[i]));
    assert(!overlay_panel&&!samples_mode&&!parked);
    assert(native_beatfx_selected==(i==3));
-   assert(beatfx_reselect_generation==gen+(i!=3) && playing_loop && muted_vocal);
+   assert(playing_loop && muted_vocal);
  }
  assert(!performance_tab_touch(1135,383)); /* gap below QUANTIZE */
  assert(performance_tab_touch(1135,431)&&overlay_panel==1);
@@ -960,11 +959,9 @@ int main(void){
         core = MODULES / "core/rx3_core_hook.c"
         self.run_c(r'''
 static unsigned overlay_panel,native_beatfx_selected,beatfx_reselect_pending;
-static unsigned beatfx_reselect_phase,beatfx_reselect_started_ms;
-static unsigned beatfx_reselect_generation,clock_ms,refreshes,writes;
+static unsigned clock_ms,refreshes,writes;
 static int render_probe_enabled;
 static int native_values[16];
-static unsigned int now_ms(void){return clock_ms;}
 static void native_set(int value){native_values[writes++]=value;}
 static void (*original_set_beatfx_selected)(int)=native_set;
 static void rx3_panel_activate(unsigned id){(void)id;}

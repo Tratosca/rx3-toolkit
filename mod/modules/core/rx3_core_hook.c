@@ -25,12 +25,10 @@
 #define REFRESH_GLYPH   ((unsigned long)0x001d07b0)
 #define SET_BEATFX_STORAGE ((unsigned long)0x001331fc)
 
-#define LOG_FILE  "/tmp/rx3-stems.log"
 #define READY_FILE "/tmp/rx3-performance.ready"
 #define RENDER_PROBE_FILE "/tmp/rx3-render-probe.log"
 
 #define RX3_DIAGNOSTIC_ONLY 0
-#define RX3_PITCH_DIAGNOSTIC 1
 #define BEATFX_LEFT_LAYER 0x1701u
 #define XPAD_RIGHT_LAYER  0x1801u
 #define HEADER_LAYER      0x0101u
@@ -203,10 +201,7 @@ static void *performance_right_glyph;
 static void *left_tab_glyph;
 static void *right_tab_glyph;
 static void *stock_status_glyph;
-static volatile unsigned int beatfx_reselect_generation;
 static volatile unsigned int beatfx_reselect_pending;
-static volatile unsigned int beatfx_reselect_phase;
-static volatile unsigned int beatfx_reselect_started_ms;
 
 static const struct rx3_pad_row *row_for_id(unsigned int panel_id);
 static const struct rx3_pad_row *row_for_slot(unsigned int slot);
@@ -662,7 +657,7 @@ static void *watch_patch_state(void *unused)
             performance_window_ready)
             __atomic_store_n(&performance_refresh_pending, 1u, __ATOMIC_SEQ_CST);
         ticks++;
-        if (RX3_PITCH_DIAGNOSTIC && ticks % 100u == 0u)
+        if (ticks % 100u == 0u)
             rx3_modules_report();
         if(ticks%100u==0u) {
             struct rx3_browse_metrics m;
@@ -999,7 +994,7 @@ static uint32_t performance_status_image(unsigned int status_panel,
 
 
 /* The tab strip. The stock STATUS / BEAT FX row is captured as it goes past --
-   see the image id below -- and redrawn at the KEY / STEMS position, so the
+   see the image id below -- and redrawn at the custom tabs' position, so the
    frame, the corner radius and the palette are rbp's own rather than a
    reconstruction. Drawing the boxes by hand was tried and rejected: the theme
    colours are not exposed, and every literal guess looked foreign. */
@@ -1451,8 +1446,6 @@ static void restore_status(void)
 {
     log_line("native STATUS requested");
     beatfx_reselect_pending = 0u;
-    beatfx_reselect_phase = 0u;
-    (void)__sync_add_and_fetch(&beatfx_reselect_generation, 1u);
     rx3_panel_activate(0u);
     overlay_panel = 0u;
     native_beatfx_selected = 0u;
@@ -1533,8 +1526,6 @@ static void select_custom_panel(unsigned int panel)
     if (render_probe_enabled)
         log_number("probe: custom panel selected = ", (unsigned long)panel);
     beatfx_reselect_pending = 0u;
-    beatfx_reselect_phase = 0u;
-    (void)__sync_add_and_fetch(&beatfx_reselect_generation, 1u);
     rx3_panel_activate(panel);
     overlay_panel = panel;
     /* BeatFxAndXPad is dispatched only while the firmware's binary state is
@@ -1552,7 +1543,6 @@ static void pump_beatfx_reselect(void)
     /* Queue the complete native layers once. No provisional STATUS state:
        that round trip blinked the panels and left the tab image stale. */
     beatfx_reselect_pending=0u;
-    beatfx_reselect_phase=0u;
     refresh_performance_ui();
     log_line("native Beat FX subtree refresh queued");
 }
@@ -1574,13 +1564,10 @@ static void hooked_set_beatfx_selected(int selected)
     park_native_performance_touches(0);
     unsigned int changed=(unsigned int)(selected!=0)!=native_beatfx_selected;
     native_beatfx_selected = selected != 0;
-    (void)__sync_add_and_fetch(&beatfx_reselect_generation, 1u);
     beatfx_reselect_pending=0u;
-    beatfx_reselect_phase=0u;
     original_set_beatfx_selected(selected);
     if (leaving_custom_panel && selected) {
         beatfx_reselect_pending=1u;
-        beatfx_reselect_started_ms=now_ms();
     } else if(leaving_custom_panel || changed) {
         refresh_performance_ui();
     }

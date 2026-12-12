@@ -10,8 +10,8 @@
  * size they want.
  *
  * So a label is artwork here too, one image per character, composed at draw
- * time. One image per whole caption was tried first and cannot work: the KEY
- * centre shows a key and a move, `3A (+1)`, which is twenty-four keys times
+ * time. One image per whole caption was tried first and cannot work: a row's
+ * centre can show a key and a move, `3A (+1)`, which is twenty-four keys times
  * twenty-five shifts, and the sample row shows a volume.
  *
  * The cells are keyed rather than opaque, and the file says which. Ink

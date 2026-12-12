@@ -54,7 +54,7 @@ struct rx3_pad_cell { int x1, x2; };
 
 /* The gap between controls, by how many there are.
  *
- * The first five entries are the stems strip's own, measured on the row rather
+ * The first five entries were measured on the first row the mod drew rather
  * than derived, and solving with them reproduces its widths exactly: 595, 288,
  * 187 and 139. That is not a coincidence in the original -- each gap was picked
  * so the width left over divides exactly, 576 by two, 561 by three, 556 by
