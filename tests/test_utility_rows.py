@@ -11,6 +11,7 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 SOURCE = r'''
 #define _DEFAULT_SOURCE
+#define RX3_PLATFORM_H /* host headers instead */
 #include <assert.h>
 #include <fcntl.h>
 #include <stdint.h>
@@ -20,10 +21,10 @@ SOURCE = r'''
 #include <sys/mman.h>
 #include <unistd.h>
 static void log_line(const char *line) { (void)line; }
-static int rx3_write_guarded(unsigned long a, const void *e, const void *w, size_t n)
+static int rx3_write_guarded(unsigned long a, const void *e, const void *w, unsigned int n)
 { (void)a; (void)e; (void)w; (void)n; return 0; }
 static int rx3_rename(const char *from, const char *to) { return rename(from, to); }
-#include "rx3_utility.h"
+#include "rx3_utility.c"
 
 static int same(const uint16_t *wide, const char *text)
 {

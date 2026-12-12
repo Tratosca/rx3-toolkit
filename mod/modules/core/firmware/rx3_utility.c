@@ -14,9 +14,10 @@
  * is left in RAM (RX3_SETTINGS_PENDING) two seconds after the last one, for
  * the shell to merge into RX3_RUNTIME/settings.cfg on the drive.
  */
-#ifndef RX3_UTILITY_H
-#define RX3_UTILITY_H
-#include "../api/rx3_utility_api.h"
+#include "../api/rx3_platform.h"
+#include "../services/rx3_log.h"
+#include "rx3_patch.h"
+#include "rx3_utility.h"
 
 #define RX3_UTILITY_STOCK_TABLE 0x005140b8u
 #define RX3_UTILITY_STOCK_COUNT 33u
@@ -117,7 +118,7 @@ static const uint16_t *rx3_utility_shown(struct rx3_utility_row *own, uint32_t *
 
 /* A module's row is taken only before the table is built; a removed row stays
    in the table, showing its last choice and calling nobody. */
-static int rx3_utility_add(const struct rx3_utility_choice *row)
+int rx3_utility_add(const struct rx3_utility_choice *row)
 {
     if (rx3_utility_table || rx3_utility_added_count >= RX3_UTILITY_ADDED_ROWS || !row ||
         !row->label || !row->choices || row->count < 2u || !row->current || !row->chosen ||
@@ -127,7 +128,7 @@ static int rx3_utility_add(const struct rx3_utility_choice *row)
     return 1;
 }
 
-static void rx3_utility_drop(const struct rx3_utility_choice *row)
+void rx3_utility_drop(const struct rx3_utility_choice *row)
 {
     for (unsigned i = 0; i < rx3_utility_added_count; i++)
         if (__atomic_load_n(&rx3_utility_added[i], __ATOMIC_SEQ_CST) == row)
@@ -304,7 +305,7 @@ static void rx3_utility_collect(const uint16_t *child_label)
 /* The value the DJ chose for a live option, for its module; null when the
    key has no live row, and the module's environment then holds its value.
    Any thread: the string never changes, only which one is current. */
-static const char *rx3_utility_setting(const char *key)
+const char *rx3_utility_setting(const char *key)
 {
     if (!key) return 0;
     for (unsigned i = 0; i < rx3_utility_row_count; i++) {
@@ -364,7 +365,7 @@ static void rx3_utility_flush(uint64_t now_us)
 }
 
 /* Utility commits a choice into word 4 of the row it shows. */
-static void rx3_utility_poll(uint64_t now_us)
+void rx3_utility_poll(uint64_t now_us)
 {
     if (!rx3_utility_table) return;
     uint32_t table = *(const uint32_t *)rx3_utility_count_literals[0];
@@ -395,7 +396,7 @@ static int rx3_utility_write_literal(unsigned long address, uint32_t expected,
     return rx3_write_guarded(address, &expected, &wanted, sizeof(wanted));
 }
 
-static void rx3_utility_remove(void)
+void rx3_utility_remove(void)
 {
     if (!rx3_utility_table) return;
     uint32_t count = (uint32_t)(unsigned long)rx3_utility_table;
@@ -445,7 +446,7 @@ static int rx3_utility_added_fits(const uint32_t *stock, const struct rx3_utilit
     return before[1] && before[2] >= 2u;
 }
 
-static void rx3_utility_install(void)
+void rx3_utility_install(void)
 {
     if (rx3_utility_table) return;
     if (*(const uint32_t *)RX3_UTILITY_STOCK_TABLE != RX3_UTILITY_STOCK_COUNT ||
@@ -526,5 +527,3 @@ static void rx3_utility_install(void)
     if (failed) rx3_utility_remove();
     else log_line("toolkit: RX3 TOOLKIT section installed in Utility");
 }
-
-#endif /* RX3_UTILITY_H */
