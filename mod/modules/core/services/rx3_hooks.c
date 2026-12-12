@@ -2,6 +2,7 @@
 #include "../api/rx3_platform.h"
 #include "rx3_hooks.h"
 #include "../firmware/rx3_patch.h"
+#include "rx3_log.h"
 
 struct hook_record {
     unsigned long address;
@@ -10,7 +11,6 @@ struct hook_record {
     struct installed_hook *owner;
     int detached;
 };
-#define RX3_HOOK_LIMIT 48u
 static struct hook_record records[RX3_HOOK_LIMIT];
 
 /*
@@ -129,7 +129,10 @@ static void *install_owned_hook(struct installed_hook *handle, unsigned long add
         if ((address >= other && address - other < 8u) ||
             (other > address && other - address < 8u)) return 0;
     }
-    if (!slot) return 0;
+    if (!slot) {
+        rx3_log_number("hook refused, every record in use: address = ", address);
+        return 0;
+    }
     void *original = pc_ldr ? install_raw_pc_ldr_hook(slot, address, guard, replacement, published) :
                              install_raw_hook(slot, address, guard, replacement, published);
     if (!original) return 0;

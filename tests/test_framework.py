@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Compile the public contracts without the performance implementation."""
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -350,6 +351,61 @@ int main(void) {
     return 0;
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
+    def test_a_full_hook_pool_fails_the_start_and_rolls_the_module_back(self):
+        self.run_units(r'''
+#include "core/api/rx3_module_api.h"
+#include "core/runtime/rx3_modules.h"
+#include "core/services/rx3_hooks.h"
+static unsigned installed, released, stopped, refused;
+static unsigned long refused_at;
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
+    (void)a;(void)g;(void)o; h->record=(struct hook_record *)1; installed++; return r;
+}
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { (void)h; return 1; }
+int release_hook(struct installed_hook *h) { h->record=0; released++; return 1; }
+void log_line(const char *s) { assert(s); }
+void rx3_log_number(const char *s, unsigned long v) {
+    if (strstr(s,"every handle in use")) { refused++; refused_at=v; }
+}
+static void replacement(void) {}
+/* One hook more than the pool holds. */
+static int start(void) {
+    for (unsigned long i=0; i<=RX3_HOOK_LIMIT; i++)
+        if (!rx3_hook(0x1000+16*i,0,(void *)replacement,0)) return 0;
+    return 1;
+}
+static void stop(void) { stopped++; }
+RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
+    assert(installed==RX3_HOOK_LIMIT && refused==1 && refused_at==0x1000+16*RX3_HOOK_LIMIT);
+    assert(released==RX3_HOOK_LIMIT && stopped==1);
+    return 0;
+}
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
+    def test_the_shipped_hooks_fit_the_pool_with_margin(self):
+        # Every hook can be live at once: modules have no conflicts. Count the
+        # core's handles and the modules' rx3_hook() calls, an upper bound.
+        hooks = (MODULES / 'core/services/rx3_hooks.h').read_text()
+        limit = int(re.search(r'#define RX3_HOOK_LIMIT (\d+)u', hooks).group(1))
+        modules = sum(p.read_text().count('rx3_hook(') for p in MODULES.rglob('*.[ch]')
+                      if p.relative_to(MODULES).parts[0] != 'core')
+        skip = {'rx3_hooks.c', 'rx3_hooks.h', 'rx3_modules.c', 'rx3_module_api.h'}
+        core_sources = [p.read_text() for p in (MODULES / 'core').rglob('*.[ch]') if p.name not in skip]
+        holders = {'installed_hook'}
+        for text in core_sources:
+            holders |= set(re.findall(r'struct (\w+) \{[^}]*struct installed_hook \w+;', text))
+        core = sum(len(names.split(','))
+                   for text in core_sources
+                   for kind, names in re.findall(r'^static struct (\w+) ([^;(]*);', text, re.M)
+                   if kind in holders)
+        self.assertGreaterEqual(modules, 20)
+        self.assertGreaterEqual(core, 20)
+        self.assertLessEqual(core + modules + 8, limit, f'{core} core and {modules} module hooks')
 
     def test_a_module_reads_the_live_choice_then_the_session_value(self):
         self.run_units('''
