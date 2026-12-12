@@ -45,7 +45,7 @@ static unsigned int theme_seen_count;
 
 static int theme_light_active(void)
 {
-    return framework->images->light_active();
+    return rx3_framework->images->light_active();
 }
 
 static unsigned int theme_fill_channel(unsigned int fill, unsigned int shift)
@@ -248,7 +248,7 @@ static int theme_key(const struct rx3_key_event *event)
        the unit and arrives on channel 0, so its own channel never holds the
        modifier. Either deck's SHIFT completes the combination, which is also
        what the hand does: one is pressed on whichever side is free. */
-    if (event->operation == THEME_KEY_PRESS && framework->input->shift_held(RX3_NO_DECK)) {
+    if (event->operation == THEME_KEY_PRESS && rx3_framework->input->shift_held(RX3_NO_DECK)) {
         theme_shortcut_swallowed = 1u;
         __sync_bool_compare_and_swap(&theme_toggle_pending, 0, 1);
         return 1;
@@ -364,9 +364,9 @@ static void theme_run_pending_toggle(void)
            find the start still armed and go light again on its own. */
         theme_light_armed = 0;
         int light = !theme_light_active();
-        framework->images->select_variant(light);
+        rx3_framework->images->select_variant(light);
         theme_light_shown = light;
-        framework->text->invalidate();
+        rx3_framework->text->invalidate();
         theme_forget_counter_cautions();
         /* The main screen's ground is painted when the screen is entered and
            never again. Enter it once more, as leaving SHORTCUT does, so the
@@ -393,7 +393,7 @@ static void theme_run_pending_toggle(void)
     if (theme_refresh_pending) {
         theme_refresh_pending = 0;
         ((void (*)(void))0x0018e214)();
-        framework->panels->refresh();
+        rx3_framework->panels->refresh();
         ((void (*)(void))0x00101aac)();
     }
 }
@@ -462,7 +462,7 @@ static void theme_refresh_text_for_view(void)
     }
     if (theme_light_active() && view != theme_last_text_view &&
         (view == 3 || view == 7 || view == 12))
-        framework->text->invalidate();
+        rx3_framework->text->invalidate();
     theme_last_text_view = view;
 }
 
@@ -567,8 +567,8 @@ static int theme_write_word(unsigned long address, const void *expected,
                             const void *wanted, unsigned int length)
 {
     if (!memcmp((const void *)address, wanted, length)) return 1;
-    return framework->write_guarded &&
-           framework->write_guarded(address, expected, wanted, length);
+    return rx3_framework->write_guarded &&
+           rx3_framework->write_guarded(address, expected, wanted, length);
 }
 
 /* Put the waveform pane into the mode the rest of the interface is in.
@@ -653,17 +653,17 @@ static int theme_feature_install(void)
         (void *)theme_browse_rect, (void **)&original_theme_browse_rect);
     if (!original_theme_browse_rect)
         return 0;
-    if (!framework->images->use_variants(&theme_policy))
+    if (!rx3_framework->images->use_variants(&theme_policy))
         return 0;
-    if (!framework->text || !framework->text->use_policy(&theme_text_policy))
+    if (!rx3_framework->text || !rx3_framework->text->use_policy(&theme_text_policy))
         return 0;
     /* The fill substitution is the theme; the key only turns it on. So a key
        that cannot be watched leaves a working feature with no switch, which is
        worth saying and is not worth refusing the feature over. */
-    if (!framework->input->on_key(20u, theme_key))
+    if (!rx3_framework->input->on_key(20u, theme_key))
         log_line("light theme: no live switch, SHIFT+SHORTCUT will not toggle it");
     utility_install_theme_row();
-    framework->images->select_variant(0);
+    rx3_framework->images->select_variant(0);
     log_line("light theme: solid fills are ready to be replaced");
     return 1;
 }
@@ -677,7 +677,7 @@ static void theme_feature_remove(void)
     theme_refresh_pending = 0;
     theme_home_repaint_pending = 0;
     if (theme_light_shown) {
-        framework->images->select_variant(0);
+        rx3_framework->images->select_variant(0);
         theme_waveform_apply(0);
         theme_light_shown = 0;
     }

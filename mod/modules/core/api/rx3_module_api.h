@@ -67,10 +67,13 @@ struct rx3_services {
        module compares before it calls a native function it does not hook. */
     const uint8_t *(*stock_code)(unsigned long address);
 };
+/* The services of the unit that includes this header. RX3_MODULE hands its
+   address to the core, which fills it before start(): a module stores nothing. */
+static const struct rx3_services *rx3_framework __attribute__((unused));
 struct rx3_module {
     const char *name;
     int (*configured)(void);
-    int (*start)(const struct rx3_services *);
+    int (*start)(void);
     void (*stop)(void);
     /* On the native load thread, after the original load and providers. */
     void (*track_did_load)(unsigned int deck, void *reader, const void *track_info);
@@ -84,6 +87,8 @@ struct rx3_module {
     /* Watcher thread, every 50 ms, even when rbp draws nothing. Return
        promptly: no allocation, I/O or waiting. */
     void (*tick)(void);
+    /* Filled by the core before start(). Set by RX3_MODULE. */
+    const struct rx3_services **services;
 };
 /* Declares a module. The core starts the modules in link order, which is
    the manifests' `order`, and stops them in reverse. */
@@ -94,5 +99,5 @@ struct rx3_module {
 #endif
 #define RX3_MODULE(symbol, ...) \
     __attribute__((used, section(RX3_MODULE_SECTION))) \
-    const struct rx3_module symbol = { __VA_ARGS__ }
+    const struct rx3_module symbol = { .services = &rx3_framework, __VA_ARGS__ }
 #endif

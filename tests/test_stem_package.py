@@ -121,7 +121,7 @@ static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,memory_available_kb,mock_held};
 static const struct rx3_services stem_services={.memory=&memory_mock};
-static const struct rx3_services *framework=&stem_services;
+static const struct rx3_services *rx3_framework=&stem_services;
 static unsigned mapped,checks,cancel_at;
 static void *tracked_map(void *a,size_t n,int p,int f,int d,off_t o) {
  void *result=mmap(a,n,p,f,d,o);if(result!=MAP_FAILED)mapped++;return result;

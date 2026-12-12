@@ -61,7 +61,7 @@ static int hooked_ex_wave_renew_check(unsigned int deck)
     if (embedded == 0xffffffffu) {
         if (!stemwave_axis_reported) {
             stemwave_axis_reported=1u;
-            framework->log_line("stem waveform: package axis mismatch, keeping native waveform");
+            rx3_framework->log_line("stem waveform: package axis mismatch, keeping native waveform");
         }
         return result;
     }
@@ -72,7 +72,7 @@ static int hooked_ex_wave_renew_check(unsigned int deck)
             stemwave_decode_columns(columns, state->package_amplitudes, count, shape);
         if (!stemwave_package_reported) {
             stemwave_package_reported=1u;
-            framework->log_line("stem waveform: rendered embedded package waveform");
+            rx3_framework->log_line("stem waveform: rendered embedded package waveform");
         }
     } else if (supported) {
         stemwave_render_columns(columns, count, shape, &style);
@@ -82,7 +82,7 @@ static int hooked_ex_wave_renew_check(unsigned int deck)
     __atomic_store_n(&state->columns, count, __ATOMIC_SEQ_CST);
     if (!(stemwave_reported_shapes & (1u << shape))) {
         stemwave_reported_shapes |= 1u << shape;
-        framework->log_line("stem waveform: rendered a new shape");
+        rx3_framework->log_line("stem waveform: rendered a new shape");
     }
     return result;
 }
@@ -100,18 +100,18 @@ static int stemwave_feature_install(void)
        Hardware validation is pending. */
     const char *stems = getenv("RX3_STEMS_DIR");
     if (!stems || !stems[0]) {
-        framework->log_line("stemwave refused: stems provider not configured");
+        rx3_framework->log_line("stemwave refused: stems provider not configured");
         return 0;
     }
     static const uint8_t renew_guard[8] = {0x56, 0x0e, 0x80, 0xe2, 0x01, 0x20, 0x41, 0xe2};
     if (!stemwave_enabled || memcmp((const void *)WAVEFORM_REQUEST_RENEW, renew_guard, 8u))
         return 0;
-    original_ex_wave_renew_check = (ex_wave_renew_check_fn)framework->hook(
+    original_ex_wave_renew_check = (ex_wave_renew_check_fn)rx3_framework->hook(
         &ex_wave_renew_hook, EX_WAVE_RENEW_CHECK, ex_wave_renew_guard,
         hooked_ex_wave_renew_check, (void **)&original_ex_wave_renew_check);
     if (!original_ex_wave_renew_check)
         return 0;
-    framework->log_line("stem waveform: refresh hook installed");
+    rx3_framework->log_line("stem waveform: refresh hook installed");
     return 1;
 }
 

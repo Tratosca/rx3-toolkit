@@ -65,7 +65,7 @@ static void samples_read_config(const char *path, struct samples_config *into)
 /* The bank loads as one job on the core's shared loader. */
 static int samples_loader_stopping(void)
 {
-    return framework->loader->stopping(&samples_enabled);
+    return rx3_framework->loader->stopping(&samples_enabled);
 }
 
 static void samples_release_slot(unsigned int pad)
@@ -79,7 +79,7 @@ static void samples_release_slot(unsigned int pad)
     samples_slots[pad].gain = SAMPLES_GAIN_UNITY;
     if (slot->block) {
         munmap(slot->block, slot->block_size);
-        framework->memory->release(&samples_enabled, slot->block_size);
+        rx3_framework->memory->release(&samples_enabled, slot->block_size);
     }
     memset(slot, 0, sizeof(*slot));
 }
@@ -126,7 +126,7 @@ static void samples_load_bank(void *unused)
         size_t allocation = (bytes + 4095u) & ~4095u;
         /* Recorded in the shared ledger; the bank's own 16 MiB ceiling is
            the limit, as it always was. */
-        const struct rx3_memory_service *memory = framework->memory;
+        const struct rx3_memory_service *memory = rx3_framework->memory;
         void *block = memory->reserve(&samples_enabled, allocation, 0u)
             ? mmap(0, allocation, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0)
             : MAP_FAILED;
@@ -212,7 +212,7 @@ static int samples_pad(const struct rx3_pad_event *event)
     unsigned int pad = code - 0x4117u;
     if (!operation) {
         if (__atomic_load_n(&samples_config.shift_silence, __ATOMIC_SEQ_CST) &&
-            (framework->input->shift_held(1u) || framework->input->shift_held(2u))) {
+            (rx3_framework->input->shift_held(1u) || rx3_framework->input->shift_held(2u))) {
             /* One press that stops everything, rather than eight. */
             samples_stop(1);
         } else {
@@ -294,13 +294,13 @@ static void samples_feature_remove(void)
 {
     __atomic_store_n(&samples_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&samples_mode, 0u, __ATOMIC_SEQ_CST);
-    framework->loader->release(&samples_enabled);
+    rx3_framework->loader->release(&samples_enabled);
     for (unsigned int pad = 0; pad < SAMPLES_PAD_COUNT; pad++) samples_release_slot(pad);
 }
 
 static int samples_feature_install(void)
 {
-    const struct rx3_input_service *input = framework->input;
+    const struct rx3_input_service *input = rx3_framework->input;
     if (!samples_enabled) return 0;
     struct samples_config defaults;
     samples_config_defaults(&defaults);
@@ -311,7 +311,7 @@ static int samples_feature_install(void)
         log_line("samples disabled: physical pad-mode dispatcher guard rejected");
         return 0;
     }
-    if (!framework->audio->on_master(samples_master)) return 0;
+    if (!rx3_framework->audio->on_master(samples_master)) return 0;
     /* Ahead of Stems: the bank owns the pads while its panel is up. */
     if (!input->on_pad(10u, samples_pad)) return 0;
     if (!input->on_key(10u, samples_key)) return 0;
@@ -322,10 +322,10 @@ static int samples_feature_install(void)
         samples_slots[pad].gain = SAMPLES_GAIN_UNITY;
     }
     const struct rx3_load_job bank = {samples_load_bank, 0, 0};
-    if (!framework->loader->claim(&samples_enabled) ||
-        !framework->loader->submit(&samples_enabled, &bank)) return 0;
+    if (!rx3_framework->loader->claim(&samples_enabled) ||
+        !rx3_framework->loader->submit(&samples_enabled, &bank)) return 0;
     __atomic_store_n(&samples_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
-    if (!framework->panels->register_row(&samples_row)) return 0;
+    if (!rx3_framework->panels->register_row(&samples_row)) return 0;
     log_line("sample playback installed; hardware validation pending");
     return 1;
 }

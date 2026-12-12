@@ -16,7 +16,7 @@ static int bpm = 12000, bpm_reads, idles, loading;
 static int deck_bpm(unsigned int deck) { (void)deck; bpm_reads++; return bpm; }
 static const struct rx3_audio_service audio = {.deck_bpm = deck_bpm};
 static const struct rx3_services services = {.audio = &audio};
-static const struct rx3_services *framework = &services;
+static const struct rx3_services *rx3_framework = &services;
 #include "stems/rx3_stems_decl.h"
 #define TAB_IMAGE_STEMS 0x1601u
 static int blink_phase_is_on(void) { return 1; }

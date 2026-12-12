@@ -3,9 +3,8 @@
  * LED colours and panel; the core owns the native pad, key, LED and master
  * bus hooks and calls the module through typed services. */
 #include "../core/api/rx3_module_api.h"
-static const struct rx3_services *framework;
-#define log_line framework->log_line
-#define log_number framework->log_number
+#define log_line rx3_framework->log_line
+#define log_number rx3_framework->log_number
 
 static size_t str_length(const char *s)
 {
@@ -26,19 +25,18 @@ static int samples_configured(void)
     return samples && samples[0] != '\0';
 }
 
-static int samples_start(const struct rx3_services *services)
+static int samples_start(void)
 {
-    framework = services;
-    if (!services->input || !services->audio || !services->panels || !services->memory ||
-        !services->loader) return 0;
+    if (!rx3_framework->input || !rx3_framework->audio || !rx3_framework->panels || !rx3_framework->memory ||
+        !rx3_framework->loader) return 0;
     samples_enabled = samples_configured();
     return samples_feature_install();
 }
 
 static void samples_stop_module(void)
 {
-    if (!framework || !framework->input || !framework->audio || !framework->panels ||
-        !framework->loader) return;
+    if (!rx3_framework || !rx3_framework->input || !rx3_framework->audio || !rx3_framework->panels ||
+        !rx3_framework->loader) return;
     samples_feature_remove();
     samples_enabled = 0;
 }

@@ -261,7 +261,7 @@ static uint8_t theme_shift_held[3];
 static int shift_held(unsigned channel){return channel<3 && theme_shift_held[channel];}
 static const struct rx3_input_service input={.shift_held=shift_held};
 static const struct rx3_services services={.input=&input};
-static const struct rx3_services *framework=&services;
+static const struct rx3_services *rx3_framework=&services;
 """ + function(samples, "samples_stop") + function(samples, "samples_leave_mode") + function(samples, "samples_key") + function(samples, "samples_active_voices") + function(samples, "samples_pad") + function(samples, "samples_master") + r"""
 /* The core's pad chain: the bank first, then the player exactly once. */
 static int hooked_on_key_pad(void *self, const void *raw) {
@@ -460,7 +460,7 @@ static struct rx3_harmonic_reference reference(void) {
 }
 static const struct rx3_browse_service browse={.reference=reference};
 static const struct rx3_services services={.browse=&browse};
-static const struct rx3_services *framework=&services;
+static const struct rx3_services *rx3_framework=&services;
 #include "core/api/rx3_panel_api.h"
 static uint16_t keyshift_labels[2][3][12];
 static int keyshift_track_key[2], shifts[2];
@@ -1070,7 +1070,7 @@ static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,memory_available_kb,mock_held};
 static const struct rx3_services services={.memory=&memory_mock};
-static const struct rx3_services *framework=&services;
+static const struct rx3_services *rx3_framework=&services;
 #include "stems/rx3_stems_io.h"
 ''' + function(MODULES / "stems/rx3_stems_module.c", "release_payload") + function(loader, "stems_load_payload") + function(loader, "stems_load_set") + r'''
 static void write_fixture(FILE *f, const struct stem_header *h, unsigned bytes) {

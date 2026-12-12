@@ -61,9 +61,9 @@ class BeatFxEqTests(unittest.TestCase):
         self.run_units(HARNESS + r'''
 int main(void) {
     /* A refused service fails the start; the core releases the rest. */
-    for (refuse = 1; refuse <= 3; refuse++) assert(!rx3_beatfx_eq_module.start(&services));
+    for (refuse = 1; refuse <= 3; refuse++) assert(!(*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()));
     refuse = 0;
-    assert(rx3_beatfx_eq_module.start(&services) && !rx3_beatfx_eq_module.stop);
+    assert((*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()) && !rx3_beatfx_eq_module.stop);
     /* All three lit at start; NOISE, CRUSH, FILTER stay native. */
     for (unsigned c = 0; c < 3; c++) assert(lit(c) == RX3_LIGHT_ON);
     for (unsigned c = 3; c < 6; c++) assert(lit(c) == RX3_LIGHT_NATIVE);
@@ -83,7 +83,7 @@ int main(void) {
         self.run_units(HARNESS + r'''
 static void doubler(struct rx3_stereo *b, unsigned n) { for (unsigned i = 0; i < n; i++) b[i].left *= 2; }
 int main(void) {
-    assert(rx3_beatfx_eq_module.start(&services));
+    assert((*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()));
     struct rx3_stereo b[64], r[64];
     static const unsigned types[] = {RX3_BEAT_FX_ECHO, RX3_BEAT_FX_ROLL, RX3_BEAT_FX_HELIX};
     for (unsigned k = 0; k < 30; k++) {
@@ -101,7 +101,7 @@ int main(void) {
     def test_a_dark_band_bypasses_the_effect(self):
         self.run_units(HARNESS + r'''
 int main(void) {
-    assert(rx3_beatfx_eq_module.start(&services));
+    assert((*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()));
     /* An effect that changes nothing: every combination sums back flat. */
     for (unsigned mask = 0; mask < 8; mask++) {
         bands = mask;
@@ -135,7 +135,7 @@ int main(void) {
     def test_a_band_change_is_ramped(self):
         self.run_units(HARNESS + r'''
 int main(void) {
-    assert(rx3_beatfx_eq_module.start(&services));
+    assert((*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()));
     struct rx3_stereo b[1];
     float last = 0;
     for (unsigned t = 0; t < 2000; t++) {
@@ -168,7 +168,7 @@ static float silence_through(void) {
     return peak;
 }
 int main(void) {
-    assert(rx3_beatfx_eq_module.start(&services));
+    assert((*rx3_beatfx_eq_module.services=&services,rx3_beatfx_eq_module.start()));
     bands = BAND_MID | BAND_HIGH;  /* SPACE dark */
     /* ECHO: the band left the effect input, the tail rings on. */
     fx_type = RX3_BEAT_FX_ECHO; assert(silence_through() > 0.95f);

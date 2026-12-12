@@ -119,8 +119,8 @@ static void keyshift_effective_poll(void)
         int key;
         do {
             key=keyshift_base_key(deck);
-            if(framework->browse && framework->browse->deck_key)
-                framework->browse->deck_key(deck,rx3_harmonic_shifted(key,keyshift_tempo_semitones(deck)),
+            if(rx3_framework->browse && rx3_framework->browse->deck_key)
+                rx3_framework->browse->deck_key(deck,rx3_harmonic_shifted(key,keyshift_tempo_semitones(deck)),
                                             rx3_keyshift_semitones(deck));
         } while(key!=keyshift_base_key(deck));
         __atomic_store_n(&keyshift_refresh_pending,1u,__ATOMIC_SEQ_CST);
@@ -136,7 +136,7 @@ static void keyshift_effective_remove(void)
 }
 static int keyshift_effective_install(void)
 {
-    if(!framework->module_active("effective-key"))return 0;
+    if(!rx3_framework->module_active("effective-key"))return 0;
 #if defined(__arm__)
     if(memcmp((const void *)EFFECTIVE_TEMPO_RATE,effective_tempo_rate_guard,8) ||
        memcmp((const void *)EFFECTIVE_TEMPO_RANGE,effective_tempo_range_guard,8) ||

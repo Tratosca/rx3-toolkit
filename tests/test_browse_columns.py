@@ -344,7 +344,7 @@ static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const unsigned char b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
@@ -401,7 +401,7 @@ static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const uint16_t caption[]={'B',0};
@@ -442,7 +442,7 @@ static struct rx3_services services;
 /* The runtime's half: the column registers for its module, and hooks go through the core. */
 static void bind_module(int (*add)(const struct rx3_browse_column *)){
     browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
-    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+    services.hook=install_hook;services.stock_code=hook_original_code;rx3_framework=&services;
 }
 int main(void){
     const uint16_t caption[]={'B',0};
@@ -488,7 +488,7 @@ static int held_down;
 /* As the core's touch hook asks the screen: a press begins a gesture once. */
 static int touch(int x,int y,int pressed){int r=rx3_screen_touch(x,y,pressed,!held_down);held_down=pressed;return r;}
 int main(void){
-    const uint16_t label[]={'B',0};framework=&services;choice.field=13;choice.caption=label;
+    const uint16_t label[]={'B',0};rx3_framework=&services;choice.field=13;choice.caption=label;
     assert(rx3_screen.claim(&column_screen));
     assert(observed_sort(8)==136 && observed_sort(0x4008)==8 && observed_sort(0xc004)==132 && observed_sort(2)==2);
     native_task=task_id;
@@ -553,7 +553,7 @@ static void start(const uint16_t *s,void *g,unsigned lane){assert(s==scroll_text
 static void show(void *g,unsigned value){assert(g==glyph && value==1);showed++;}
 static void run(unsigned lane){assert(lane==1);uint8_t *s=states+0x74;int x=(int)word(s+0x58)-3;put_word(s+0x58,(unsigned)x);assert(x>=-134);assert(word(s+0x48)==234);steps++;}
 int main(void){
-    static const struct rx3_services services={.browse=&rx3_browse};framework=&services;
+    static const struct rx3_services services={.browse=&rx3_browse};rx3_framework=&services;
     const uint16_t caption[]={'B',0};choice.field=13;choice.caption=caption;shown=&choice;
     scroll_state=states;scroll_strings=strings;scroll_ids=ids;track_layout=layout;
     unsigned root=1;root_pointer=&root;object_by_id=object;put_half(ids+0x118,9);put_half(glyph+0x1c,1020);
@@ -599,7 +599,7 @@ int main(void){
     const char *choices[]={"13","15","7","11","10","14","15junk",0};unsigned fields[]={13,15,7,11,10,13,13,13};
     for(unsigned i=0;i<8;i++) {
         chosen=choices[i];expected=fields[i];
-        assert(rx3_browse_columns_module.start(&api) && shown==&choice);
+        assert((*rx3_browse_columns_module.services=&api,rx3_browse_columns_module.start()) && shown==&choice);
         rx3_browse_columns_module.stop();assert(!shown);
     }
     assert(registered==8);return 0;

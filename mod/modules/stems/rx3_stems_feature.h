@@ -60,7 +60,7 @@ static int stems_pad(const struct rx3_pad_event *event)
         if (pad < 4u || !stems_echo_pads) {
             stems_toggle(context, bit);
         } else {
-            int bpm = framework->audio->deck_bpm(deck);
+            int bpm = rx3_framework->audio->deck_bpm(deck);
             __atomic_store_n(&context->echo_report, (unsigned int)bpm + 1u, __ATOMIC_SEQ_CST);
             stems_echo_out(context, bit, stems_beat_frames(bpm));
         }
@@ -204,7 +204,7 @@ static int stems_feature_install(void)
 {
     /* STEM PADS: bottom keeps the roles on pads 5 to 7, echo moves them to
        pads 1 to 3 and echoes them out from pads 5 to 7. */
-    stems_echo_pads = (unsigned int)stems_setting_is(framework->settings->value("stems.pads"), "echo");
+    stems_echo_pads = (unsigned int)stems_setting_is(rx3_framework->settings->value("stems.pads"), "echo");
 #ifdef RX3_OVERCUE_PROTOTYPE
     if(getenv("RX3_OVERCUE_ROOT")&&!rx3_overcue_start())return 0;
 #endif
@@ -212,13 +212,13 @@ static int stems_feature_install(void)
         stems_decks[i].selection = 0u;
         stems_decks[i].transition_cursor = TRANSITION_FRAMES;
     }
-    if (!framework->audio->on_deck_stream(stems_stream) ||
-        !framework->input->on_pad(20u, stems_pad) ||
-        !framework->input->on_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
-        !framework->loader->claim(&stems_decks)) return 0;
+    if (!rx3_framework->audio->on_deck_stream(stems_stream) ||
+        !rx3_framework->input->on_pad(20u, stems_pad) ||
+        !rx3_framework->input->on_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
+        !rx3_framework->loader->claim(&stems_decks)) return 0;
     __atomic_store_n(&stems_publishing, 1u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&stems_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
-    return framework->panels->register_row(&stems_row);
+    return rx3_framework->panels->register_row(&stems_row);
 }
 
 /* The core has already withdrawn the row, and drained the stream, pad and LED
@@ -230,7 +230,7 @@ static void stems_feature_remove(void)
     __atomic_store_n(&stems_callbacks_enabled, 0u, __ATOMIC_SEQ_CST);
     /* Queued loads are dropped and a running one finishes before this
        returns; pending requests are released below. */
-    framework->loader->release(&stems_decks);
+    rx3_framework->loader->release(&stems_decks);
     for (unsigned int deck = 0; deck < 2u; deck++) {
         stems_release_request(stems_pending_loads[deck]);
         stems_pending_loads[deck] = 0;

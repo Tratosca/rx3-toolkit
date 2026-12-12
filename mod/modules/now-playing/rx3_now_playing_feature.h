@@ -414,17 +414,17 @@ static int now_playing_feature_install(void)
         memcmp((const void *)NOW_PLAYING_PLAY_BPM, now_playing_play_bpm_guard, 8) ||
         memcmp((const void *)NOW_PLAYING_PLAY_TEMPO, now_playing_play_tempo_guard, 8) ||
         memcmp((const void *)NOW_PLAYING_ON_AIR, now_playing_on_air_guard, 8)) {
-        framework->log_line("now playing refused: an accessor prologue differs");
+        rx3_framework->log_line("now playing refused: an accessor prologue differs");
         return 0;
     }
     now_playing_screen_title = !memcmp((const void *)NOW_PLAYING_TITLE_LITERALS,
                                        now_playing_title_literals_guard, 8);
     if (!now_playing_screen_title)
-        framework->log_line("now playing: title line not found, titles come from the load record");
+        rx3_framework->log_line("now playing: title line not found, titles come from the load record");
     if (socketpair(NOW_PLAYING_AF_UNIX, NOW_PLAYING_DGRAM | NOW_PLAYING_NONBLOCK, 0,
                    now_playing_wake)) {
         now_playing_wake[0] = now_playing_wake[1] = -1;
-        framework->log_line("now playing refused: no wake-up socket");
+        rx3_framework->log_line("now playing refused: no wake-up socket");
         return 0;
     }
     now_playing_socket = socket(NOW_PLAYING_AF_INET, NOW_PLAYING_DGRAM, 0);
@@ -432,35 +432,35 @@ static int now_playing_feature_install(void)
     if (now_playing_socket < 0 ||
         setsockopt(now_playing_socket, NOW_PLAYING_SOL_SOCKET, NOW_PLAYING_SO_BROADCAST,
                    &on, sizeof(on))) {
-        framework->log_line("now playing refused: no broadcast socket");
+        rx3_framework->log_line("now playing refused: no broadcast socket");
         return 0;
     }
 
-    original_now_playing_status = (now_playing_status_fn)framework->hook(
+    original_now_playing_status = (now_playing_status_fn)rx3_framework->hook(
         &now_playing_status_hook, NOW_PLAYING_STATUS_UPDATED,
         now_playing_status_guard, (void *)hooked_now_playing_status, (void **)&original_now_playing_status);
-    original_now_playing_load = (now_playing_load_fn)framework->hook(
+    original_now_playing_load = (now_playing_load_fn)rx3_framework->hook(
         &now_playing_load_hook, NOW_PLAYING_LOAD_TRACK,
         now_playing_load_guard, (void *)hooked_now_playing_load, (void **)&original_now_playing_load);
-    original_now_playing_unload = (now_playing_unload_fn)framework->hook(
+    original_now_playing_unload = (now_playing_unload_fn)rx3_framework->hook(
         &now_playing_unload_hook, NOW_PLAYING_UNLOAD_RESULT,
         now_playing_unload_guard, (void *)hooked_now_playing_unload, (void **)&original_now_playing_unload);
-    original_now_playing_mixer = (now_playing_mixer_fn)framework->hook(
+    original_now_playing_mixer = (now_playing_mixer_fn)rx3_framework->hook(
         &now_playing_mixer_hook, NOW_PLAYING_MIXER_ON_AIR_UPDATE,
         now_playing_mixer_guard, (void *)hooked_now_playing_mixer, (void **)&original_now_playing_mixer);
     if (!original_now_playing_status || !original_now_playing_load ||
         !original_now_playing_unload || !original_now_playing_mixer) {
-        framework->log_line("now playing refused: a player event prologue differs");
+        rx3_framework->log_line("now playing refused: a player event prologue differs");
         return 0;
     }
 
     __atomic_store_n(&now_playing_running, 1, __ATOMIC_SEQ_CST);
     if (pthread_create(&now_playing_thread, 0, now_playing_worker, 0)) {
-        framework->log_line("now playing refused: the worker did not start");
+        rx3_framework->log_line("now playing refused: the worker did not start");
         return 0;
     }
     now_playing_thread_started = 1;
-    framework->log_line("now playing: deck state broadcast on UDP 50123 over the USB link");
+    rx3_framework->log_line("now playing: deck state broadcast on UDP 50123 over the USB link");
     return 1;
 }
 

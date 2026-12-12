@@ -358,7 +358,8 @@ unsigned int rx3_modules_start(void)
         log_line("module configured:");
         log_line(module->name);
         starting = (int)i;
-        int started = module->start(&services);
+        if (module->services) *module->services = &services;
+        int started = module->start();
         starting = -1;
         if (!started) {
             failures++;

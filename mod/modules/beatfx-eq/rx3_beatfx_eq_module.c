@@ -8,8 +8,6 @@
  * (C674x, FX FREQUENCY routine), read from its firmware. */
 #include "../core/api/rx3_module_api.h"
 
-static const struct rx3_input_service *input;
-static const struct rx3_audio_service *audio;
 
 #define BAND_LOW  1u
 #define BAND_MID  2u
@@ -107,7 +105,7 @@ static void split(struct path *p, struct rx3_stereo *block, struct rx3_stereo *k
 /* ROLL records the whole signal when its output is split. */
 static void capture(struct rx3_stereo *block, unsigned int frames)
 {
-    if (splits_output(audio->beat_fx_type())) neutral(&capture_path);
+    if (splits_output(rx3_framework->audio->beat_fx_type())) neutral(&capture_path);
     else split(&capture_path, block, 0, frames, 1);
 }
 
@@ -117,7 +115,7 @@ static void send(struct rx3_stereo *block, unsigned int frames)
        blocks are far shorter, recheck if the player's buffer size changes. */
     if (frames > RX3_BEAT_FX_CAPTURE_FRAMES) { dry_frames = 0; return; }
     /* Latched for ret(): the effect may switch inside the native call. */
-    output_split = splits_output(audio->beat_fx_type());
+    output_split = splits_output(rx3_framework->audio->beat_fx_type());
     split(&effect_path, block, dry, frames, !output_split);
     dry_frames = frames;
 }
@@ -156,16 +154,15 @@ static void light(unsigned int deck, unsigned int control, struct rx3_light *sta
                                                                                 : RX3_LIGHT_OFF;
 }
 
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    input = services->input; audio = services->audio;
-    if (!input || !audio || !audio->beat_fx_type) return 0;
+    if (!rx3_framework->input || !rx3_framework->audio || !rx3_framework->audio->beat_fx_type) return 0;
     __atomic_store_n(&bands, BAND_ALL, __ATOMIC_SEQ_CST);
     neutral(&effect_path); neutral(&capture_path); neutral(&output_path);
     dry_frames = output_split = 0;
     /* What these register goes when the module stops, or if one is refused. */
-    return input->on_key(10u, on_key) && input->on_lights(RX3_LIGHTS_MIXER, light) &&
-           audio->on_beat_fx(&client);
+    return rx3_framework->input->on_key(10u, on_key) && rx3_framework->input->on_lights(RX3_LIGHTS_MIXER, light) &&
+           rx3_framework->audio->on_beat_fx(&client);
 }
 
 RX3_MODULE(rx3_beatfx_eq_module, .name = "beatfx-eq", .start = start);
