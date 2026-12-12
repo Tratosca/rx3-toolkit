@@ -154,4 +154,10 @@ static inline int rx3_claim_screen(const struct rx3_screen_client *client)
 /* UTILITY rows (rx3_utility_api.h). */
 static inline int rx3_add_utility_row(const struct rx3_utility_choice *row)
 { RX3_CALL(utility, add_row, row); }
+
+/* BROWSE (rx3_browse_api.h). */
+static inline int rx3_add_column(const struct rx3_browse_column *column)
+{ RX3_CALL(browse, add_column, column); }
+static inline int rx3_add_marker(const struct rx3_browse_marker *marker)
+{ RX3_CALL(browse, add_marker, marker); }
 #endif

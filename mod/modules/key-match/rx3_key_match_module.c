@@ -76,7 +76,7 @@ static int start(void)
     original_set=(void *)rx3_framework->hook(&set_hook,SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
     original_show=(void *)rx3_framework->hook(&show_hook,SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
     original_icon=(icon_fn)rx3_framework->hook(&icon_hook,ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
-    if(!original_icon || !original_set || !original_show || !rx3_framework->browse->add_marker(&markers))return 0;
+    if(!original_icon || !original_set || !original_show || !rx3_add_marker(&markers))return 0;
     __atomic_store_n(&enabled,1u,__ATOMIC_SEQ_CST);
     return 1;
 }
