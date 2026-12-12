@@ -312,9 +312,12 @@ unsigned int rx3_image_contributions(void)
     return n + rx3_image_count();
 }
 
+const struct rx3_images_owned rx3_images_owned={
+    register_recolour, rx3_image_register_bitmap, unregister_owner,
+    claim_variants, release_variants
+};
 const struct rx3_image_service rx3_images={
-    register_recolour, unregister_owner, rx3_image_register_bitmap,
-    replace_native, release_native, claim_variants, release_variants,
+    replace_native, release_native,
     variants_ready, native_image, publish_variant, select_variant, light_active,
     0, 0, 0 /* recolour, bitmap, use_variants: the module runtime's */
 };

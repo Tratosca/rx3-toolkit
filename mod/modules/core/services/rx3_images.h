@@ -2,6 +2,19 @@
 #ifndef RX3_IMAGES_H
 #define RX3_IMAGES_H
 #include "../api/rx3_image_api.h"
+/* The owner-taking entries behind the owner-less ones. Only the module
+   runtime calls them: it registers for the module that is starting and
+   releases by that module when it stops. */
+struct rx3_images_owned {
+    unsigned int (*register_recolour)(const void *owner, unsigned int source,
+                                      uint16_t from, uint16_t to);
+    unsigned int (*register_bitmap)(const void *owner, unsigned int source,
+        const uint16_t *pixels, unsigned int width, unsigned int height);
+    void (*unregister_owner)(const void *owner);
+    int (*claim_variants)(const void *owner, const struct rx3_image_policy *);
+    void (*release_variants)(const void *owner);
+};
+extern const struct rx3_images_owned rx3_images_owned;
 /* The player's image-table pointer and its stock size. The private extended
    table adds the tab strip and the glyph atlas reserve after the stock
    records; module.sh patches the player's own bound to match. */

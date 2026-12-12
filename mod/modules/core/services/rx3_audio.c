@@ -205,7 +205,8 @@ int rx3_audio_deck_for_reader(const void *reader)
 }
 
 /* The owner-less entries are the module runtime's, filled where it builds the services. */
-const struct rx3_audio_service rx3_audio = {
+const struct rx3_audio_owned rx3_audio_owned = {
     claim_deck_stream, release_deck_stream, claim_master, release_master,
-    claim_beat_fx, release_beat_fx, deck_bpm, beat_fx_type, 0, 0, 0
+    claim_beat_fx, release_beat_fx
 };
+const struct rx3_audio_service rx3_audio = {deck_bpm, beat_fx_type, 0, 0, 0};

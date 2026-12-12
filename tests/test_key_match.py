@@ -173,18 +173,18 @@ int main(void){
     uint16_t w=2,h=2;uint32_t offset=44;
     memcpy(record+4,&w,2);memcpy(record+6,&h,2);memcpy(record+32,&offset,4);record[24]=2;
     fixture.pixels[0]=0xf81f;fixture.pixels[1]=7755;fixture.pixels[2]=0xffff;fixture.pixels[3]=0;
-    assert(!rx3_images.register_recolour(0,227,7755,0xfc00));
-    unsigned id=rx3_images.register_recolour(&owner,227,7755,0xfc00);assert(id && rx3_image_count()==1);
+    assert(!rx3_images_owned.register_recolour(0,227,7755,0xfc00));
+    unsigned id=rx3_images_owned.register_recolour(&owner,227,7755,0xfc00);assert(id && rx3_image_count()==1);
     assert(rx3_image_resolve(id,lookup,&fixture));
     uint32_t resolved;memcpy(&resolved,(uint8_t *)variants[0].record+12,4);
     assert(resolved==(uint32_t)(unsigned long)variants[0].pixels);
     assert(variants[0].pixels[0]==0xf81f && variants[0].pixels[1]==0xfc00);
     assert(variants[0].pixels[2]==0xffff && variants[0].pixels[3]==0);
-    rx3_images.unregister_owner(&other);assert(rx3_image_count()==1);
+    rx3_images_owned.unregister_owner(&other);assert(rx3_image_count()==1);
     w=1025;memcpy(record+4,&w,2);assert(!rx3_image_resolve(id,lookup,&fixture));
-    rx3_images.unregister_owner(&owner);assert(!rx3_image_count());assert(!rx3_image_resolve(id,lookup,&fixture));
-    for(unsigned i=0;i<IMAGE_LIMIT;i++)assert(rx3_images.register_recolour(&owner,227,7755,0xfc00));
-    assert(!rx3_images.register_recolour(&owner,227,7755,0xfc00));
+    rx3_images_owned.unregister_owner(&owner);assert(!rx3_image_count());assert(!rx3_image_resolve(id,lookup,&fixture));
+    for(unsigned i=0;i<IMAGE_LIMIT;i++)assert(rx3_images_owned.register_recolour(&owner,227,7755,0xfc00));
+    assert(!rx3_images_owned.register_recolour(&owner,227,7755,0xfc00));
     return 0;
 }
 ''',[])

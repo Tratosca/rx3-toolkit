@@ -97,7 +97,6 @@ struct rx3_pad_row {
 struct rx3_panel_service {
     /* Only from start(); the row goes when its module stops. */
     int (*register_row)(const struct rx3_pad_row *);
-    void (*unregister_row)(const struct rx3_pad_row *);
     int (*open)(unsigned int panel_id);
     /* Render thread only: repaint the performance row and tabs now. */
     void (*refresh)(void);

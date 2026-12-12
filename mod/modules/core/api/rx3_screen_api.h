@@ -7,7 +7,7 @@
  * the player's own draw records, borrowed for the call. Every callback is
  * optional and runs on the native UI thread, which draws and dispatches
  * touches: no allocation, I/O or waiting. Clients have process lifetime;
- * claim at start, release at stop.
+ * claim at start: the core releases the client when its module stops.
  */
 struct rx3_screen_client {
     /* Once per native draw, before the core's own pending UI work. */
@@ -25,7 +25,6 @@ struct rx3_screen_client {
 struct rx3_screen_service {
     /* Only from start(); the client is released when its module stops. */
     int (*claim)(const struct rx3_screen_client *);
-    void (*release)(const struct rx3_screen_client *);
     /* UI thread: draw `image_id` over x1,y1..x2,y2, in the window and layer
        of the native record `model`, in that window's coordinates. */
     void (*draw_image)(void *render, const void *model,

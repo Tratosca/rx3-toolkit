@@ -2,6 +2,8 @@
 #ifndef RX3_SCREEN_H
 #define RX3_SCREEN_H
 #include "../api/rx3_screen_api.h"
+/* The module runtime releases a client when its module stops. */
+void rx3_screen_release(const struct rx3_screen_client *);
 /* The core's side of rx3_screen: the native hooks call these. */
 void rx3_screen_bind(void (*draw)(void *, const void *, int, int, int, int, uint32_t),
                      int (*deck_view)(void));

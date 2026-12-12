@@ -19,7 +19,7 @@ static unsigned title_bitmap(unsigned s,const uint16_t *p,unsigned w,unsigned h)
  return rx3_image_register_bitmap(&title_owner,s,p,w,h);
 }
 static struct rx3_image_service title_images;
-static void core_stop(void){rx3_screen.release(&client);rx3_images.unregister_owner(&title_owner);stop();}
+static void core_stop(void){rx3_screen_release(&client);rx3_images_owned.unregister_owner(&title_owner);stop();}
 static unsigned pixels,refreshes,lookups;
 static void fake_draw(void *r,const void *m,int x,int y,int x2,int y2,uint32_t id) {
  (void)r;(void)m;
@@ -93,7 +93,7 @@ assert(lift(0));assert(!title_hidden(0));
 assert(press(0,1));assert(lift(1));
 assert(!title_hidden(0) && !title_hidden(1));
 /* Released mid-gesture: the rest of it is still kept from the player. */
-assert(press(0,1));rx3_screen.release(&client);
+assert(press(0,1));rx3_screen_release(&client);
 assert(lift(0));assert(!title_hidden(0));assert(!press(0,1));
 ''')
 
@@ -154,7 +154,7 @@ int main(void) {
   .log_line=quiet,.log_number=quiet_number};
  assert(start(&services));assert(rx3_screen_clients()==1);
  stop();assert(rx3_screen_clients()==1);
- rx3_screen.release(&client);rx3_images.unregister_owner(&who);
+ rx3_screen_release(&client);rx3_images_owned.unregister_owner(&who);
  assert(start(&services));assert(rx3_screen_clients()==1);
  return 0;
 }
@@ -247,7 +247,7 @@ int main(void){
  memcpy(&offset,record+12,4);assert(offset==(uint32_t)(unsigned long)variants[id-IMAGE_FIRST].pixels);
  assert(!memcmp(variants[id-IMAGE_FIRST].pixels,pixels,sizeof(pixels)));
  assert(source.record[4]==24); /* Source descriptor is unchanged. */
- rx3_images.unregister_owner(&owner);assert(!rx3_image_resolve(id,lookup,&source));
+ rx3_images_owned.unregister_owner(&owner);assert(!rx3_image_resolve(id,lookup,&source));
  return 0;
 }
 ''', [], flags=('-Wno-unused-function',))

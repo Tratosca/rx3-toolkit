@@ -78,7 +78,7 @@ def guarded_hooks(text: str) -> list[tuple[str, int, bytes]]:
     }
     found, seen = [], set()
     for match in re.finditer(
-        r"install_(?:pc_ldr_)?hook\(\s*&(\w+),\s*([A-Za-z_0-9]+),\s*(\w+_guard)", text
+        r"(?:install_(?:pc_ldr_)?|->)hook\(\s*&(\w+),\s*([A-Za-z_0-9]+),\s*(\w+_guard)", text
     ):
         where, guard = match.group(2), match.group(3)
         literal = where.strip().rstrip("uUlL")
@@ -95,7 +95,7 @@ def guarded_hooks(text: str) -> list[tuple[str, int, bytes]]:
 def guarded_calls(text: str) -> list[tuple[str, int, bytes]]:
     """Addresses called directly rather than hooked, but guarded all the same.
 
-    A hook records its guard in the install_hook call. A direct call has nowhere
+    A hook records its guard in the call that installs it. A direct call has nowhere
     to put it, so the convention is a `#define NAME` beside a
     `static const uint8_t name_guard[8]`. This pairs them by that name, which is
     also what keeps the convention honest: a guard nobody can pair with an
@@ -114,7 +114,7 @@ def guarded_calls(text: str) -> list[tuple[str, int, bytes]]:
         )
     }
     hooked = {match.group(1) for match in re.finditer(
-        r"install_(?:pc_ldr_)?hook\([^)]*?(\w+_guard)", text, re.S)}
+        r"(?:install_(?:pc_ldr_)?|->)hook\([^)]*?(\w+_guard)", text, re.S)}
     found = []
     for name, expected in sorted(guards.items()):
         if name in hooked:

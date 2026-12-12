@@ -18,6 +18,5 @@ struct rx3_utility_choice {
 };
 struct rx3_utility_service {
     int (*add_row)(const struct rx3_utility_choice *row);
-    void (*remove_row)(const struct rx3_utility_choice *row);
 };
 #endif

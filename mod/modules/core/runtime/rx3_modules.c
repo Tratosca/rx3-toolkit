@@ -5,6 +5,13 @@
 #include "../services/rx3_log.h"
 #include "../services/rx3_mix_state.h"
 #include "../services/rx3_notice.h"
+#include "../services/rx3_input.h"
+#include "../services/rx3_images.h"
+#include "../services/rx3_audio.h"
+#include "../services/rx3_text.h"
+#include "../services/rx3_browse.h"
+#include "../services/rx3_panels.h"
+#include "../services/rx3_screen.h"
 extern const struct rx3_module *const rx3_bundle[];
 extern const unsigned int rx3_bundle_count;
 #define RX3_MODULE_LIMIT 32u
@@ -35,10 +42,11 @@ static const struct rx3_settings_service settings = { setting };
 /* Not const: the firmware writer is bound by the core at startup, so host
    builds of this unit never link the ARM instruction adapter. */
 static struct rx3_services services = {
-    install_hook, uninstall_hook, log_line, rx3_mix_read, &rx3_notices, &rx3_dsp, &rx3_panels, rx3_wave_read, detach_hook, release_hook, &rx3_images, &rx3_browse, &rx3_screen,
-    &rx3_input, &rx3_audio, rx3_log_number, &rx3_memory, 0,
-    rx3_mix_claim, rx3_mix_release, rx3_wave_claim, rx3_wave_release, &rx3_loader,
-    &rx3_text, &settings, rx3_module_active, 0, 0
+    .log_line = log_line, .mix_state = rx3_mix_read, .notices = &rx3_notices,
+    .dsp = &rx3_dsp, .waveform = rx3_wave_read, .log_number = rx3_log_number,
+    .memory = &rx3_memory, .loader = &rx3_loader, .settings = &settings,
+    .module_active = rx3_module_active
+    /* The other services are bound below, with their owner-less entries. */
 };
 
 /* What each module registers while it starts, so the core can release it
@@ -59,7 +67,8 @@ struct owned {
 static struct owned owned[RX3_OWNED_LIMIT];
 static unsigned int owned_count;
 static int starting = -1;
-static const struct rx3_utility_service *bound_utility;
+static int (*utility_add)(const struct rx3_utility_choice *);
+static void (*utility_drop)(const struct rx3_utility_choice *);
 
 /* The owner for a registration, or 0 outside start() or when the record is
    full: then nothing is registered, and the module's start fails. */
@@ -90,27 +99,27 @@ static void *hook(struct installed_hook *handle, unsigned long address,
 static int on_pad(unsigned int priority, rx3_pad_handler handler)
 {
     const void *o = owner();
-    return o && rx3_input.register_pad(o, priority, handler) && own(OWNED_INPUT, o);
+    return o && rx3_input_owned.register_pad(o, priority, handler) && own(OWNED_INPUT, o);
 }
 static int on_key(unsigned int priority, rx3_key_handler handler)
 {
     const void *o = owner();
-    return o && rx3_input.register_key(o, priority, handler) && own(OWNED_INPUT, o);
+    return o && rx3_input_owned.register_key(o, priority, handler) && own(OWNED_INPUT, o);
 }
 static int on_lights(unsigned int refresh, rx3_light_fn light)
 {
     const void *o = owner();
-    return o && rx3_input.register_lights(o, refresh, light) && own(OWNED_INPUT, o);
+    return o && rx3_input_owned.register_lights(o, refresh, light) && own(OWNED_INPUT, o);
 }
 static int close_panels_on_mode_keys(void)
 {
     const void *o = owner();
-    return o && rx3_input.claim_mode_keys(o) && own(OWNED_INPUT, o);
+    return o && rx3_input_owned.claim_mode_keys(o) && own(OWNED_INPUT, o);
 }
 static unsigned int recolour(unsigned int source, uint16_t from, uint16_t to)
 {
     const void *o = owner();
-    unsigned int image = o ? rx3_images.register_recolour(o, source, from, to) : 0;
+    unsigned int image = o ? rx3_images_owned.register_recolour(o, source, from, to) : 0;
     if (image) own(OWNED_IMAGES, o);
     return image;
 }
@@ -118,44 +127,44 @@ static unsigned int bitmap(unsigned int source, const uint16_t *pixels,
                            unsigned int width, unsigned int height)
 {
     const void *o = owner();
-    unsigned int image = o ? rx3_images.register_bitmap(o, source, pixels, width, height) : 0;
+    unsigned int image = o ? rx3_images_owned.register_bitmap(o, source, pixels, width, height) : 0;
     if (image) own(OWNED_IMAGES, o);
     return image;
 }
 static int use_variants(const struct rx3_image_policy *policy)
 {
     const void *o = owner();
-    return o && rx3_images.claim_variants(o, policy) && own(OWNED_VARIANTS, o);
+    return o && rx3_images_owned.claim_variants(o, policy) && own(OWNED_VARIANTS, o);
 }
 static int on_deck_stream(rx3_deck_stream_fn stream)
 {
     const void *o = owner();
-    return o && rx3_audio.claim_deck_stream(o, stream) && own(OWNED_DECK_STREAM, o);
+    return o && rx3_audio_owned.claim_deck_stream(o, stream) && own(OWNED_DECK_STREAM, o);
 }
 static int on_master(rx3_master_fn master)
 {
     const void *o = owner();
-    return o && rx3_audio.claim_master(o, master) && own(OWNED_MASTER, o);
+    return o && rx3_audio_owned.claim_master(o, master) && own(OWNED_MASTER, o);
 }
 static int on_beat_fx(const struct rx3_beat_fx_client *client)
 {
     const void *o = owner();
-    return o && rx3_audio.claim_beat_fx(o, client) && own(OWNED_BEAT_FX, o);
+    return o && rx3_audio_owned.claim_beat_fx(o, client) && own(OWNED_BEAT_FX, o);
 }
 static int use_policy(const struct rx3_text_policy *policy)
 {
     const void *o = owner();
-    return o && rx3_text.claim(o, policy) && own(OWNED_TEXT, o);
+    return o && rx3_text_owned.claim(o, policy) && own(OWNED_TEXT, o);
 }
 static int add_column(const struct rx3_browse_column *column)
 {
     const void *o = owner();
-    return o && rx3_browse.column && rx3_browse.column(o, column) && own(OWNED_BROWSE, o);
+    return o && rx3_browse_owned.column && rx3_browse_owned.column(o, column) && own(OWNED_BROWSE, o);
 }
 static int add_marker(const struct rx3_browse_marker *marker)
 {
     const void *o = owner();
-    return o && rx3_browse.marker && rx3_browse.marker(o, marker) && own(OWNED_BROWSE, o);
+    return o && rx3_browse_owned.marker && rx3_browse_owned.marker(o, marker) && own(OWNED_BROWSE, o);
 }
 static int register_row(const struct rx3_pad_row *row)
 {
@@ -167,7 +176,7 @@ static int claim_screen(const struct rx3_screen_client *client)
 }
 static int add_utility_row(const struct rx3_utility_choice *row)
 {
-    return owner() && bound_utility && bound_utility->add_row(row) && own(OWNED_UTILITY, row);
+    return owner() && utility_add && utility_add(row) && own(OWNED_UTILITY, row);
 }
 static int provide_mix(rx3_mix_reader reader)
 {
@@ -231,17 +240,17 @@ static void release_owned(unsigned int module)
         const struct owned *entry = &owned[i - 1];
         if (entry->module != module) continue;
         switch (entry->kind) {
-        case OWNED_INPUT: rx3_input.unregister_owner(o); break;
-        case OWNED_IMAGES: rx3_images.unregister_owner(o); break;
-        case OWNED_VARIANTS: rx3_images.release_variants(o); break;
-        case OWNED_DECK_STREAM: rx3_audio.release_deck_stream(o); break;
-        case OWNED_MASTER: rx3_audio.release_master(o); break;
-        case OWNED_BEAT_FX: rx3_audio.release_beat_fx(o); break;
-        case OWNED_TEXT: rx3_text.release(o); break;
-        case OWNED_BROWSE: if (rx3_browse.unregister_owner) rx3_browse.unregister_owner(o); break;
-        case OWNED_ROW: rx3_panels.unregister_row(entry->item); break;
-        case OWNED_SCREEN: rx3_screen.release(entry->item); break;
-        case OWNED_UTILITY: bound_utility->remove_row(entry->item); break;
+        case OWNED_INPUT: rx3_input_owned.unregister_owner(o); break;
+        case OWNED_IMAGES: rx3_images_owned.unregister_owner(o); break;
+        case OWNED_VARIANTS: rx3_images_owned.release_variants(o); break;
+        case OWNED_DECK_STREAM: rx3_audio_owned.release_deck_stream(o); break;
+        case OWNED_MASTER: rx3_audio_owned.release_master(o); break;
+        case OWNED_BEAT_FX: rx3_audio_owned.release_beat_fx(o); break;
+        case OWNED_TEXT: rx3_text_owned.release(o); break;
+        case OWNED_BROWSE: if (rx3_browse_owned.unregister_owner) rx3_browse_owned.unregister_owner(o); break;
+        case OWNED_ROW: rx3_panels_unregister_row(entry->item); break;
+        case OWNED_SCREEN: rx3_screen_release(entry->item); break;
+        case OWNED_UTILITY: utility_drop(entry->item); break;
         case OWNED_MIX: rx3_mix_release(entry->mix); break;
         case OWNED_WAVEFORM: rx3_wave_release(entry->wave); break;
         default: break;
@@ -274,13 +283,13 @@ static void stop_module(unsigned int module)
     forget_owned(module);
 }
 
-void rx3_modules_bind_utility(const struct rx3_utility_service *bound)
+void rx3_modules_bind_utility(int (*add)(const struct rx3_utility_choice *),
+                              void (*drop)(const struct rx3_utility_choice *))
 {
-    bound_utility = bound;
-    if (!bound) { services.utility = 0; return; }
-    utility = *bound;
+    utility_add = add;
+    utility_drop = drop;
     utility.add_row = add_utility_row;
-    services.utility = &utility;
+    services.utility = add && drop ? &utility : 0;
 }
 /* The core's Utility rows, which hold the live choices. */
 void rx3_modules_bind_settings(const struct rx3_settings_service *live)

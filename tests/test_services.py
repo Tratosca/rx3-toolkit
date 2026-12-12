@@ -53,9 +53,9 @@ static int watch(const struct rx3_key_event *e) { keys_seen += e->key == RX3_KEY
 static const char a = 0, b = 0;
 int main(void) {
     /* Registration order does not decide dispatch order; priority does. */
-    assert(rx3_input.register_pad(&b, 20, second));
-    assert(rx3_input.register_pad(&a, 10, first));
-    assert(!rx3_input.register_pad(&a, 10, first));
+    assert(rx3_input_owned.register_pad(&b, 20, second));
+    assert(rx3_input_owned.register_pad(&a, 10, first));
+    assert(!rx3_input_owned.register_pad(&a, 10, first));
     assert(installed == 1);
     int (*pad)(void *, const void *) = hooked(0x003060e8u);
     uint8_t player[0x80] = {0}; player[0x26] = 2; player[0x74] = 2;
@@ -68,19 +68,19 @@ int main(void) {
     first_takes = 1; player_calls = 0;
     assert(pad(player, event) == 1 && second_calls == 2 && !player_calls);
     /* Removing one client keeps the shared hook for the other. */
-    rx3_input.unregister_owner(&a);
+    rx3_input_owned.unregister_owner(&a);
     assert(!detached); pad(player, event); assert(second_calls == 3 && player_calls == 1);
-    rx3_input.unregister_owner(&b);
+    rx3_input_owned.unregister_owner(&b);
     assert(detached == 1 && released == 1);
     /* SHIFT is tracked before handlers run; a consumed key returns 0. */
-    assert(rx3_input.register_key(&a, 10, watch));
+    assert(rx3_input_owned.register_key(&a, 10, watch));
     int (*key)(void *, unsigned, unsigned, unsigned, unsigned, unsigned, unsigned) = hooked(0x0037ad64u);
     assert(key(0, RX3_KEY_SHIFT, 0, 2, 0, 0, 0) == 9 && keys_seen == 1);
     assert(rx3_input.shift_held(2) && rx3_input.shift_held(RX3_NO_DECK) && !rx3_input.shift_held(1));
     assert(key(0, 0x0210u, 0, 0, 0, 0, 0) == 0);
     assert(key(0, RX3_KEY_SHIFT, 3, 2, 0, 0, 0) == 9 && !rx3_input.shift_held(RX3_NO_DECK));
     /* A refused restore keeps the trampoline and passes everything through. */
-    refuse_detach = 1; rx3_input.unregister_owner(&a);
+    refuse_detach = 1; rx3_input_owned.unregister_owner(&a);
     assert(key(0, 0x0210u, 0, 0, 0, 0, 0) == 9);
     return 0;
 }
@@ -128,9 +128,9 @@ static void set_led(unsigned i, unsigned id, unsigned channel) {
 static const char owner = 0;
 int main(void) {
     led_state_writer = fake_state; led_colour_writer = fake_colour; led_force_writer = fake_force;
-    assert(rx3_input.register_lights(&owner, RX3_LIGHTS_SLIP_LOOP, slip));
-    assert(!rx3_input.register_lights(&owner, RX3_LIGHTS_SLIP_LOOP, slip));
-    assert(rx3_input.register_lights(&owner, RX3_LIGHTS_PADS, pads));
+    assert(rx3_input_owned.register_lights(&owner, RX3_LIGHTS_SLIP_LOOP, slip));
+    assert(!rx3_input_owned.register_lights(&owner, RX3_LIGHTS_SLIP_LOOP, slip));
+    assert(rx3_input_owned.register_lights(&owner, RX3_LIGHTS_PADS, pads));
     uint8_t list[16] = {0}; uint8_t *base = &entries[0][0]; uint16_t n = 6;
     memcpy(list + 4, &n, 2); memcpy(list + 8, &base, sizeof(base));
     /* SLIP LOOP, deck 2: only its own pads 1 to 8 (IDs 18 to 25) are asked. */
@@ -160,8 +160,8 @@ int main(void) {
     assert(writes[2].led == entries[2] && writes[3].flag == 0 && writes[3].rgb == 0xff0000);
     /* The mixer refresh forces the COLOR FX LEDs it is answered for: SPACE 46,
        DUB ECHO 43, SWEEP 42; FILTER (41) left native, 99 is not a COLOR FX. */
-    assert(rx3_input.register_lights(&owner, RX3_LIGHTS_MIXER, mixer));
-    assert(!rx3_input.register_lights(&owner, RX3_LIGHTS_MIXER, mixer));
+    assert(rx3_input_owned.register_lights(&owner, RX3_LIGHTS_MIXER, mixer));
+    assert(!rx3_input_owned.register_lights(&owner, RX3_LIGHTS_MIXER, mixer));
     count = 0; set_led(0, 46, 0); set_led(1, 43, 0); set_led(2, 42, 0);
     set_led(3, 41, 0); set_led(4, 99, 0); set_led(5, 44, 0);
     void (*mixer_refresh)(void *, void *) = hooked(0x002d0874u);
@@ -171,7 +171,7 @@ int main(void) {
     assert(writes[1].led == entries[1] && writes[1].state == 10);
     assert(writes[2].led == entries[2] && writes[2].state == 12 && writes[2].period == 500);
     /* The last owner gone, every native refresh is handed back. */
-    rx3_input.unregister_owner(&owner);
+    rx3_input_owned.unregister_owner(&owner);
     assert(detached == 3 && released == 3);
     return 0;
 }
@@ -296,8 +296,8 @@ static void fx_ret(struct rx3_stereo *o, unsigned n) { (void)n; o[0].left += 1; 
 static const struct rx3_beat_fx_client fx = {fx_capture, fx_send, fx_ret};
 static const char owner = 0, other = 0;
 int main(void) {
-    assert(rx3_audio.claim_deck_stream(&owner, deck_client));
-    assert(!rx3_audio.claim_deck_stream(&other, deck_client));
+    assert(rx3_audio_owned.claim_deck_stream(&owner, deck_client));
+    assert(!rx3_audio_owned.claim_deck_stream(&other, deck_client));
     unsigned long (*stream)(void *, unsigned long, struct rx3_stereo *, unsigned long) = hooked(0x000c292cu);
     /* ARM32 layout: the reader pointer sits at byte 4 of TimeStretch. */
     int reader = 0; uint8_t stretch[16] = {0}; void *pointer = &reader; memcpy(stretch + 4, &pointer, sizeof(pointer));
@@ -309,18 +309,18 @@ int main(void) {
     rx3_audio_track_loading(1); deck_seen = 9;
     stream(stretch, 44, out, 1); assert(deck_seen == 9);
     /* The master client runs before the talkover attenuator. */
-    assert(rx3_audio.claim_master(&owner, master_client));
+    assert(rx3_audio_owned.claim_master(&owner, master_client));
     void (*talkover)(void *, void *, struct rx3_stereo *, int) = hooked(0x0009c750u);
     out[0].left = 0; talkover(0, 0, out, 1); assert(seen_by_talkover == 0.5f);
     /* Only the owner releases; release detaches, drains and frees. */
-    rx3_audio.release_master(&other); assert(!detached);
-    rx3_audio.release_master(&owner); assert(detached == 1 && released == 1);
-    rx3_audio.release_deck_stream(&owner); assert(detached == 2 && released == 2);
-    assert(rx3_audio.claim_deck_stream(&other, deck_client) && installed == 3);
+    rx3_audio_owned.release_master(&other); assert(!detached);
+    rx3_audio_owned.release_master(&owner); assert(detached == 1 && released == 1);
+    rx3_audio_owned.release_deck_stream(&owner); assert(detached == 2 && released == 2);
+    assert(rx3_audio_owned.claim_deck_stream(&other, deck_client) && installed == 3);
     /* BEAT FX: the pre-capture records the client's copy, the bus keeps its
        own block; send runs before the effect, ret after it. */
-    assert(rx3_audio.claim_beat_fx(&owner, &fx) && installed == 5);
-    assert(!rx3_audio.claim_beat_fx(&other, &fx));
+    assert(rx3_audio_owned.claim_beat_fx(&owner, &fx) && installed == 5);
+    assert(!rx3_audio_owned.claim_beat_fx(&other, &fx));
     void (*capture)(void *, const struct rx3_stereo *, int) = hooked(0x0008af50u);
     void (*operate)(void *, struct rx3_stereo *, int, int) = hooked(0x0008a52cu);
     /* BeatEffectManager+0x4c names the effect for the client. */
@@ -330,7 +330,7 @@ int main(void) {
     /* Longer than the copy: recorded as is. */
     static struct rx3_stereo big[RX3_BEAT_FX_CAPTURE_FRAMES + 1];
     big[0].left = 5; capture(manager, big, RX3_BEAT_FX_CAPTURE_FRAMES + 1); assert(recorded == 5);
-    rx3_audio.release_beat_fx(&owner); assert(detached == 4 && released == 4);
+    rx3_audio_owned.release_beat_fx(&owner); assert(detached == 4 && released == 4);
     return 0;
 }
 ''', ['core/services/rx3_audio.c'], ['-D_DEFAULT_SOURCE', '-D_DARWIN_C_SOURCE'])
@@ -349,11 +349,11 @@ int main(void) {
     static uint8_t table[RX3_NATIVE_IMAGE_COUNT * 44u];
     /* One policy owner; drawing is reported to it, never for private IDs.
        Released before any table exists, so no firmware pointer is written. */
-    assert(rx3_images.claim_variants(&theme, &policy) && !rx3_images.claim_variants(&logo, &policy));
+    assert(rx3_images_owned.claim_variants(&theme, &policy) && !rx3_images_owned.claim_variants(&logo, &policy));
     rx3_image_drawn(0x10); assert(drawn == 0x10);
     rx3_image_drawn(0x1700); assert(drawn == 0x10);
     assert(!rx3_images.variants_ready() && !rx3_images.light_active());
-    rx3_images.release_variants(&theme); assert(released == 1);
+    rx3_images_owned.release_variants(&theme); assert(released == 1);
     assert(rx3_images.replace_native(&logo, 0x63f, dark, light, 2, 2));
     assert(!rx3_images.replace_native(&theme, 0x63f, dark, 0, 2, 2));
     assert(!rx3_images.replace_native(&logo, RX3_NATIVE_IMAGE_COUNT, dark, 0, 2, 2));

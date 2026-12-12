@@ -60,4 +60,5 @@ void rx3_panel_activate(unsigned int id)
 static void (*refresh_action)(void);
 void rx3_panels_bind_refresh(void (*action)(void)) { refresh_action = action; }
 static void refresh(void) { if (refresh_action) refresh_action(); }
-const struct rx3_panel_service rx3_panels = {register_row, unregister_row, open_panel, refresh};
+void rx3_panels_unregister_row(const struct rx3_pad_row *row) { unregister_row(row); }
+const struct rx3_panel_service rx3_panels = {register_row, open_panel, refresh};

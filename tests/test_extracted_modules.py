@@ -15,8 +15,8 @@ EXTRACTED = ('logo/rx3_logo_module.c', 'theme-white/rx3_theme_module.c',
 # Services a module may be handed, as mocks that record what they are asked.
 MOCKS = r'''
 #include "core/api/rx3_module_api.h"
-static unsigned installs, removals, rows, unrows, pads, keys, leds, modes, unregisters;
-static unsigned masters, streams, releases, mixes, waves, withdrawals, fail_at, calls;
+static unsigned installs, removals, rows, pads, keys, leds, modes;
+static unsigned masters, streams, mixes, waves, fail_at, calls;
 static const struct rx3_pad_row *row;
 static rx3_pad_handler pad;
 static rx3_key_handler key;
@@ -26,24 +26,12 @@ static struct rx3_mix_state (*mix)(unsigned);
 static unsigned (*wave)(unsigned, unsigned, unsigned, uint8_t *, unsigned);
 static int step(void) { return ++calls != fail_at; }
 static int register_row(const struct rx3_pad_row *r) { if (!step()) return 0; rows++; row = r; return 1; }
-static void unregister_row(const struct rx3_pad_row *r) { if (r == row) row = 0; unrows++; }
-static int register_pad(const void *o, unsigned p, rx3_pad_handler h) { assert(o && h && p); if (!step()) return 0; pads++; pad = h; return 1; }
-static int register_key(const void *o, unsigned p, rx3_key_handler h) { assert(o && h && p); if (!step()) return 0; keys++; key = h; return 1; }
 static rx3_light_fn lights[2];
-static int register_lights(const void *o, unsigned r, rx3_light_fn f) { assert(o && f && r <= 1); if (!step()) return 0; leds++; lights[r] = f; return 1; }
 static int blink_on(void) { return 1; }
 static void blink_restart(void) {}
-static int claim_modes(const void *o) { assert(o); if (!step()) return 0; modes++; return 1; }
-static void unregister_owner(const void *o) { assert(o); unregisters++; pad = 0; key = 0; }
 static int shift_held(unsigned c) { (void)c; return 0; }
-static int claim_stream(const void *o, rx3_deck_stream_fn f) { assert(o && f); if (!step()) return 0; streams++; stream = f; return 1; }
-static void release_stream(const void *o) { assert(o); releases++; stream = 0; }
-static int claim_master(const void *o, rx3_master_fn f) { assert(o && f); if (!step()) return 0; masters++; master = f; return 1; }
-static void release_master(const void *o) { assert(o); releases++; master = 0; }
 static int provide_mix(struct rx3_mix_state (*f)(unsigned)) { if (!step()) return 0; mixes++; mix = f; return 1; }
-static void withdraw_mix(struct rx3_mix_state (*f)(unsigned)) { if (f == mix) mix = 0; withdrawals++; }
 static int provide_wave(unsigned (*f)(unsigned, unsigned, unsigned, uint8_t *, unsigned)) { if (!step()) return 0; waves++; wave = f; return 1; }
-static void withdraw_wave(unsigned (*f)(unsigned, unsigned, unsigned, uint8_t *, unsigned)) { if (f == wave) wave = 0; withdrawals++; }
 static unsigned jobs, loader_releases;
 static int loader_claim(const void *o) { assert(o); return step(); }
 /* Jobs run where they are submitted: the order a worker would give them. */
@@ -75,22 +63,18 @@ static int mock_reserve(const void *o, unsigned long bytes, unsigned long floor_
 static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,plenty,mock_held};
-static const struct rx3_panel_service panels = {.register_row = register_row, .unregister_row = unregister_row};
-static const struct rx3_input_service input = {.register_pad = register_pad, .register_key = register_key,
-    .register_lights = register_lights, .claim_mode_keys = claim_modes,
-    .unregister_owner = unregister_owner, .shift_held = shift_held,
+static const struct rx3_panel_service panels = {.register_row = register_row};
+static const struct rx3_input_service input = {.shift_held = shift_held,
     .blink_on = blink_on, .blink_restart = blink_restart,
     .on_pad = on_pad, .on_key = on_key, .on_lights = on_lights, .close_panels_on_mode_keys = close_modes};
 static int deck_bpm(unsigned d) { (void)d; return 12000; }
-static const struct rx3_audio_service audio = {.claim_deck_stream = claim_stream, .release_deck_stream = release_stream,
-    .claim_master = claim_master, .release_master = release_master, .deck_bpm = deck_bpm,
+static const struct rx3_audio_service audio = {.deck_bpm = deck_bpm,
     .on_deck_stream = on_stream, .on_master = on_master};
 static const char *no_setting(const char *key) { (void)key; return 0; }
 static const struct rx3_settings_service settings = {no_setting};
 static const struct rx3_services services = {.log_line = quiet, .log_number = quiet_number,
     .panels = &panels, .input = &input, .audio = &audio, .memory = &memory_mock,
-    .provide_mix = provide_mix, .withdraw_mix = withdraw_mix,
-    .provide_waveform = provide_wave, .withdraw_waveform = withdraw_wave, .loader = &loader,
+    .provide_mix = provide_mix, .provide_waveform = provide_wave, .loader = &loader,
     .settings = &settings};
 '''
 

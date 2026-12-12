@@ -22,14 +22,14 @@ static const struct rx3_pad_row row={.panel_id=7,.scope=RX3_PAD_SCOPE_DECK,.coun
     .widgets=widgets,.slider_get=get,.slider_set=set};
 static const struct rx3_services *api;
 static int start(const struct rx3_services *s){api=s;return api->panels->register_row(&row);}
-static void stop(void){api->panels->unregister_row(&row);}
+static void stop(void){rx3_panels_unregister_row(&row);}
 int main(void){
     struct rx3_services services={.panels=&rx3_panels};
     assert(start(&services)); assert(rx3_panel_count()==1);
     assert(rx3_panel_find(7)==&row); assert(start(&services));
     struct rx3_pad_row other=row;
     assert(!services.panels->register_row(&other));
-    services.panels->unregister_row(&other);assert(rx3_panel_find(7)==&row);
+    rx3_panels_unregister_row(&other);assert(rx3_panel_find(7)==&row);
     assert(services.panels->open(7));assert(rx3_panel_take_open()==7);
     assert(rx3_panel_take_open()==0);assert(!services.panels->open(8));
     row.slider_set(0,1,37,0);assert(row.slider_get(1,1)==37);
@@ -39,7 +39,7 @@ int main(void){
     const struct rx3_pad_widget status={RX3_PAD_STATUS,1};
     other.widgets=&status;other.count=1;other.kind=status_kind;other.slider_get=0;
     assert(services.panels->register_row(&other));
-    services.panels->unregister_row(&other);
+    rx3_panels_unregister_row(&other);
     other=row;other.count=9;assert(!services.panels->register_row(&other));
     assert(!rx3_panel_count());return 0;
 }

@@ -225,7 +225,7 @@ int main(void){
   tables[i].pixels[0]=0x07e0;tables[i].pixels[1]=i?0xffff:0x0000;
   tables[i].pixels[2]=0xf81f;tables[i].pixels[3]=0xffff;
  }
- static int owner;unsigned id=rx3_images.register_recolour(&owner,227,0x07e0,0xf800);
+ static int owner;unsigned id=rx3_images_owned.register_recolour(&owner,227,0x07e0,0xf800);
  assert(rx3_image_resolve(id,lookup,&tables[0]));assert(variants[0].pixels[0]==0xf800);
  current=1;assert(rx3_image_resolve(id,lookup,&tables[1]));assert(variants[0].pixels[1]==0xffff);
  uint32_t off=48;memcpy(tables[1].record+32,&off,4);

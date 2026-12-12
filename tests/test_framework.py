@@ -67,7 +67,8 @@ __attribute__((weak)) void log_line(const char *s) { (void)s; }
 __attribute__((weak)) void rx3_log_number(const char *s, unsigned long v) { (void)s; (void)v; }
 ''')
             if 'core/runtime/rx3_modules.c' in units:
-                body += '\n#include \"core/api/rx3_browse_api.h\"\nconst struct rx3_browse_service rx3_browse={0};\n'
+                body += ('\n#include \"core/services/rx3_browse.h\"\nconst struct rx3_browse_service rx3_browse={0};\n'
+                         'const struct rx3_browse_owned rx3_browse_owned={0};\n')
             source.write_text(body)
             binary = directory / 'test'
             subprocess.run([compiler, '-std=c11', '-O2', '-Wall', '-Wextra', '-Werror',
@@ -181,7 +182,7 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include <sched.h>
 static unsigned entered, finish, done, stopping, stopped, texts, reports, loads;
-static int start(const struct rx3_services *s){assert(s->detach_hook && s->release_hook);return 1;}
+static int start(const struct rx3_services *s){assert(s->hook);return 1;}
 static void stop(void){assert(__atomic_load_n(&done,__ATOMIC_SEQ_CST));stopped++;}
 static void audio(unsigned rate){
     assert(rate==48000);__atomic_store_n(&entered,1,__ATOMIC_SEQ_CST);
@@ -250,7 +251,7 @@ int main(void){
 static unsigned int enabled=1, fail=1, started[2], stopped[2], sequence;
 static int configured(void) { return enabled; }
 static int start_a(const struct rx3_services *s) { assert(s->log_line); started[0]++; return 1; }
-static int start_b(const struct rx3_services *s) { assert(s->install_hook); started[1]++; return !fail; }
+static int start_b(const struct rx3_services *s) { assert(s->hook); started[1]++; return !fail; }
 static void stop_a(void) { stopped[0]=++sequence; }
 static void stop_b(void) { stopped[1]=++sequence; }
 const struct rx3_module rx3_search_module={RX3_MODULE_API_VERSION,sizeof(struct rx3_module),"a",configured,start_a,stop_a,0,0,0,0,0,0};
@@ -306,7 +307,6 @@ int release_hook(struct installed_hook *h) { note(h==&first?'R':'r'); return 1; 
 void log_line(const char *s) { assert(s); }
 static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
 static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
-static const struct rx3_utility_service utility={added,removed};
 static const struct rx3_services *framework;
 static struct rx3_mix_state mix(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
 static struct rx3_mix_state other(unsigned deck) { (void)deck; struct rx3_mix_state s={0,0,0}; return s; }
@@ -337,7 +337,7 @@ const struct rx3_module *const rx3_bundle[]={&rx3_search_module};
 const unsigned int rx3_bundle_count=1;
 int main(void) {
     setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
-    rx3_modules_bind_utility(&utility);
+    rx3_modules_bind_utility(added,removed);
     /* A start that fails halfway: hooks detached newest first, the rest
        released, stop(), then the trampolines. */
     fail=1; assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
