@@ -20,8 +20,6 @@ class ModuleBoundaryTests(unittest.TestCase):
     # the goal is an empty table. A name that disappears must leave the table
     # too, so it only ever shrinks.
     CORE_NAMES_MODULE = {
-        # The core's log still has the name of the stems prototype it grew from.
-        ('module.sh', 'stems'), ('services/rx3_log.c', 'stems'),
         # The word, in a log line, not the logging module.
         ('services/rx3_log.c', 'logging'),
     }

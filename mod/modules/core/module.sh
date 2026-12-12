@@ -10,7 +10,7 @@ module_begin core core
 CORE_SRC=/mnt/iso/modules/core/librx3_core.so
 CORE_LIB=/root/pdj/librx3_core.so
 CORE_READY=/tmp/rx3-performance.ready
-CORE_LOG=/tmp/rx3-stems.log
+CORE_LOG=/tmp/rx3-core.log
 CORE_INSTALLED=0
 CORE_RESIDENT=0
 CORE_GLYPHS_SRC=/mnt/iso/modules/core/glyph-atlas-dark.rgb565

@@ -30,7 +30,7 @@ class CoreAfterLaunchTests(unittest.TestCase):
     def run_hook(self, log_file):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
-            core_log = root / "rx3-stems.log"
+            core_log = root / "rx3-core.log"
             target = root / log_file if log_file else core_log
             target.write_text("RX3 performance hook active\n", encoding="utf-8")
             session = root / "session.txt"
