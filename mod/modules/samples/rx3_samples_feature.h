@@ -300,22 +300,21 @@ static void samples_feature_remove(void)
 
 static int samples_feature_install(void)
 {
-    const struct rx3_input_service *input = rx3_framework->input;
     if (!samples_enabled) return 0;
     struct samples_config defaults;
     samples_config_defaults(&defaults);
     samples_publish_config(&defaults);
     /* The physical pad-mode dispatcher is what lets a pad-mode key leave the
        panel on 1.19; without it the pads could be kept by the bank. */
-    if (!input->close_panels_on_mode_keys()) {
+    if (!rx3_close_panels_on_mode_keys()) {
         log_line("samples disabled: physical pad-mode dispatcher guard rejected");
         return 0;
     }
     if (!rx3_framework->audio->on_master(samples_master)) return 0;
     /* Ahead of Stems: the bank owns the pads while its panel is up. */
-    if (!input->on_pad(10u, samples_pad)) return 0;
-    if (!input->on_key(10u, samples_key)) return 0;
-    if (!input->on_lights(RX3_LIGHTS_PADS, samples_light))
+    if (!rx3_on_pad(10u, samples_pad)) return 0;
+    if (!rx3_on_key(10u, samples_key)) return 0;
+    if (!rx3_lights(RX3_LIGHTS_PADS, samples_light))
         log_line("sample LEDs unavailable: guard rejected");
     for (unsigned int pad = 0; pad < SAMPLES_PAD_COUNT; pad++) {
         samples_slots[pad].position = SAMPLE_SLOT_IDLE;

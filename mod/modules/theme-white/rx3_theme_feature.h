@@ -660,7 +660,7 @@ static int theme_feature_install(void)
     /* The fill substitution is the theme; the key only turns it on. So a key
        that cannot be watched leaves a working feature with no switch, which is
        worth saying and is not worth refusing the feature over. */
-    if (!rx3_framework->input->on_key(20u, theme_key))
+    if (!rx3_on_key(20u, theme_key))
         log_line("light theme: no live switch, SHIFT+SHORTCUT will not toggle it");
     utility_install_theme_row();
     rx3_framework->images->select_variant(0);

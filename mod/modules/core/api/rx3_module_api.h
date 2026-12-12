@@ -100,4 +100,22 @@ struct rx3_module {
 #define RX3_MODULE(symbol, ...) \
     __attribute__((used, section(RX3_MODULE_SECTION))) \
     const struct rx3_module symbol = { .services = &rx3_framework, __VA_ARGS__ }
+
+/* Registrations, in flat functions. Each one belongs to the module whose
+   start() runs, and the core undoes it when that module stops. A missing
+   service answers 0. */
+#define RX3_CALL(family, entry, ...) \
+    __typeof__(rx3_framework->family->entry) call = \
+        rx3_framework && rx3_framework->family ? rx3_framework->family->entry : 0; \
+    return call ? call(__VA_ARGS__) : 0
+
+/* Input (rx3_input_api.h). */
+static inline int rx3_on_pad(unsigned int priority, rx3_pad_handler handler)
+{ RX3_CALL(input, on_pad, priority, handler); }
+static inline int rx3_on_key(unsigned int priority, rx3_key_handler handler)
+{ RX3_CALL(input, on_key, priority, handler); }
+static inline int rx3_lights(unsigned int refresh, rx3_light_fn light)
+{ RX3_CALL(input, on_lights, refresh, light); }
+static inline int rx3_close_panels_on_mode_keys(void)
+{ RX3_CALL(input, close_panels_on_mode_keys, ); }
 #endif

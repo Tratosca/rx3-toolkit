@@ -156,12 +156,12 @@ static void light(unsigned int deck, unsigned int control, struct rx3_light *sta
 
 static int start(void)
 {
-    if (!rx3_framework->input || !rx3_framework->audio || !rx3_framework->audio->beat_fx_type) return 0;
+    if (!rx3_framework->audio || !rx3_framework->audio->beat_fx_type) return 0;
     __atomic_store_n(&bands, BAND_ALL, __ATOMIC_SEQ_CST);
     neutral(&effect_path); neutral(&capture_path); neutral(&output_path);
     dry_frames = output_split = 0;
     /* What these register goes when the module stops, or if one is refused. */
-    return rx3_framework->input->on_key(10u, on_key) && rx3_framework->input->on_lights(RX3_LIGHTS_MIXER, light) &&
+    return rx3_on_key(10u, on_key) && rx3_lights(RX3_LIGHTS_MIXER, light) &&
            rx3_framework->audio->on_beat_fx(&client);
 }
 

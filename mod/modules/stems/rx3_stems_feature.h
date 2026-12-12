@@ -213,8 +213,8 @@ static int stems_feature_install(void)
         stems_decks[i].transition_cursor = TRANSITION_FRAMES;
     }
     if (!rx3_framework->audio->on_deck_stream(stems_stream) ||
-        !rx3_framework->input->on_pad(20u, stems_pad) ||
-        !rx3_framework->input->on_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
+        !rx3_on_pad(20u, stems_pad) ||
+        !rx3_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
         !rx3_framework->loader->claim(&stems_decks)) return 0;
     __atomic_store_n(&stems_publishing, 1u, __ATOMIC_SEQ_CST);
     __atomic_store_n(&stems_callbacks_enabled, 1u, __ATOMIC_SEQ_CST);
