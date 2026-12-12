@@ -65,6 +65,8 @@ int main(void) {
     def test_rating_shows_the_native_stars_like_any_other_field(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
@@ -135,13 +137,13 @@ int main(void) {
     db[0]=(unsigned long)connection;
     put_word(context_rows+0x6f3c,(unsigned long)db);
     put_word(context_rows+0x17ea8,1);put_word(context_rows+0x17eac,42);put_half(context_rows+0x17eb0,4);
-    const uint16_t caption[]={'R',0};const struct rx3_browse_column col={10,caption};
+    const uint16_t caption[]={'R',0};choice.field=10;choice.caption=caption;
     for(unsigned pass=0;pass<2;pass++) {
         memset(message,0,sizeof(message));invalidate_metadata();
         put_word(message+0x1c,68);put_half(message+0x80,2);
         put_half(message+0x84,13);put_half(message+0x98,1);put_half(message+0x9a,'B');
         put_half(message+0x9c,13);put_half(message+0xb0,1);put_half(message+0xb2,'0');
-        number=0;missing=pass;before=requests;process(context_rows,message,&col,0);
+        number=0;missing=pass;before=requests;process(context_rows,message,&column_rows,0);
         unsigned entry=0x84+22+half(message+0x98)*2;
         assert(track_list && requests==before+1);
         if(!pass) {
@@ -157,6 +159,8 @@ int main(void) {
     def test_sorted_by_rating_the_native_column_keeps_bpm_and_key(self):
         self.run_units(r"""
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
@@ -177,12 +181,13 @@ static void done(void *db){(void)db;}
 static void drop(void *p){(void)p;}
 static unsigned get_key(void *db,unsigned id){(void)db;assert(id==42);keys++;return 7;}
 static uint8_t context_rows[0x18000],message[8192];
-static void page(unsigned category,const struct rx3_browse_column *col) {
+static void page(unsigned category,unsigned field) {
+    choice.field=field;
     memset(message,0,sizeof(message));invalidate_metadata();
     put_word(message+0x1c,68);put_half(message+0x80,2);
     put_half(message+0x84,category);put_half(message+0x98,1);put_half(message+0x9a,'R');
     put_half(message+0x9c,category);put_half(message+0xb0,1);put_half(message+0xb2,'x');
-    process(context_rows,message,col,0);
+    process(context_rows,message,&column_rows,0);
 }
 static unsigned native_text(unsigned row,uint16_t *out) {
     unsigned entry=0x84;
@@ -200,22 +205,22 @@ int main(void) {
     metadata=meta;records=rec;next_record=next;format=fmt;skip=done;free_text=drop;track_key=get_key;
     put_word(context_rows+0x6f3c,(unsigned long)db);
     put_word(context_rows+0x17ea8,1);put_word(context_rows+0x17eac,42);put_half(context_rows+0x17eb0,4);
-    const uint16_t caption[]={'R',0};const struct rx3_browse_column rating={10,caption},bpm={13,caption};
+    const uint16_t caption[]={'R',0};choice.caption=caption;
     uint16_t text[256];
     assert(semantic_field(100,0)==10 && semantic_field(100,13)==10);
     /* MENU > SORT > RATING: the native column would repeat the stars. */
-    page(100,&rating);
+    page(100,10);
     assert(native_text(0,text)==100 && same(text,"BPM"));
     assert(native_text(1,text)==13 && same(text,"124.0 bpm - 4A") && secondary_field==13 && keys);
     /* Tapping the Rating heading preserves that BPM and key. */
     preserve_field=13;preserve_db=(unsigned)(unsigned long)db;preserve_depth=word((uint8_t *)db+4);
-    page(13,&rating);
+    page(13,10);
     assert(native_text(1,text)==13 && same(text,"124.0 bpm - 4A"));
     /* Unsorted, the native composite is left to the firmware. */
-    preserve_field=0;secondary_field=0;page(13,&rating);
+    preserve_field=0;secondary_field=0;page(13,10);
     assert(native_text(1,text)==13 && same(text,"x"));
     /* Another third column keeps a preserved rating rather than a blank. */
-    preserve_field=10;page(100,&bpm);
+    preserve_field=10;page(100,13);
     assert(native_text(1,text)==10 && text[0]==0x2605 && text[3]==0x2606 && !text[5]);
     return 0;
 }
@@ -250,6 +255,8 @@ int main(void) {
     def test_row_extension_survives_native_utf16_strings_and_capacity(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
@@ -278,11 +285,13 @@ int main(void) {
     assert(!rx3_browse_owned.column(0,0) && !rx3_browse_owned.marker(0,0));
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_preserved_column_keeps_filter_header_and_native_green(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){return h->record!=0;}
 const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
@@ -302,13 +311,15 @@ int main(void){
     assert(category==7);
     return 0;
 }
-''', [])
+''', [], flags=('-Wno-unused-function',))
 
     def test_shared_hook_keeps_the_other_provider_registered(self):
         self.run_units(r'''
 static int firmware_guard(const void *a,const void *b,size_t n){(void)a;(void)b;assert(n==8);return 0;}
 #define memcmp firmware_guard
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 #undef memcmp
 static unsigned installed,detached,released,paints,loads;
 static int native_load(unsigned event){loads++;return (int)event;}
@@ -324,39 +335,55 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static const unsigned char a=1;
+static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&a,c);}
+static struct rx3_browse_service browse;
+static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
+static const struct rx3_screen_service screen={.claim=claim};
+static struct rx3_services services;
+/* The runtime's half: the column registers for its module, and hooks go through the core. */
+static void bind_module(int (*add)(const struct rx3_browse_column *)){
+    browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
+    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+}
 int main(void){
-    const unsigned char a=1,b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
-    const struct rx3_browse_column col={13,caption};const struct rx3_browse_marker mark={category};
-    assert(rx3_browse_owned.column(&a,&col) && rx3_browse_owned.marker(&b,&mark));
-    assert(installed==13 && rx3_browse_count());
+    const unsigned char b=2,other=3;static const uint16_t caption[]={'B','P','M',0};
+    const struct rx3_browse_marker mark={category};
+    bind_module(add);choice.field=13;choice.caption=caption;
+    /* Nine hooks of the module, four of the core's row service. */
+    assert(column_start() && rx3_browse_owned.marker(&b,&mark));
+    assert(installed==13 && rx3_browse_count() && shown==&choice);
     assert(list_load1(42)==0 && list_load2(42)==0 && loads==0);
-    column=0;assert(list_load1(42)==42 && list_load2(42)==42 && loads==2);column=&col;
+    shown=0;assert(list_load1(42)==42 && list_load2(42)==42 && loads==2);shown=&choice;
     uint32_t heading[21]={0};heading[2]=123;heading[4]=0x0801;
     unsigned root=0;root_pointer=&root;
     uint8_t context[0x18000]={0};unsigned count=1;memcpy(context+0x17ea8,&count,4);
     put_half(context+0x17eb0,4);list_context=context;
     caption_object=heading;caption_ready=1;track_list=1;
     assert(native_track_layout());
-    rx3_browse_caption(0,heading,paint);assert(paints==1);
-    rx3_browse_caption(0,caption_model,paint);assert(paints==1);
-    track_list=0;rx3_browse_caption(0,heading,paint);assert(paints==1);
+    column_caption(0,heading,paint);assert(paints==1);
+    column_caption(0,caption_model,paint);assert(paints==1);
+    track_list=0;column_caption(0,heading,paint);assert(paints==1);
     track_list=1;put_half(context+0x17eb0,7);assert(!native_track_layout());
-    rx3_browse_caption(0,heading,paint);assert(paints==1);
-    assert(!rx3_browse_owned.column(&other,&col) && !rx3_browse_owned.marker(&other,&mark));
-    rx3_browse_owned.unregister_owner(&other);assert(column==&col && marker==&mark);
-    rx3_browse_owned.unregister_owner(&a);assert(!column && marker==&mark && detached==9);
-    rx3_browse_owned.unregister_owner(&b);assert(!rx3_browse_count() && detached==13 && released==13);
-    assert(rx3_browse_owned.column(&a,&col) && installed==26);
-    rx3_browse_owned.unregister_owner(&a);assert(detached==26 && released==26);
+    column_caption(0,heading,paint);assert(paints==1);
+    assert(!rx3_browse_owned.column(&other,&column_rows) && !rx3_browse_owned.marker(&other,&mark));
+    rx3_browse_owned.unregister_owner(&other);assert(column==&column_rows && marker==&mark);
+    /* The runtime detaches the module's own hooks; the row service keeps its four for the marker. */
+    rx3_browse_owned.unregister_owner(&a);assert(!column && marker==&mark && !detached);
+    rx3_browse_owned.unregister_owner(&b);assert(!rx3_browse_count() && detached==4 && released==4);
+    assert(rx3_browse_owned.column(&a,&column_rows) && installed==17);
+    rx3_browse_owned.unregister_owner(&a);assert(detached==8 && released==8);
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_failed_touch_hook_leaves_marker_and_no_partial_column(self):
         self.run_units(r'''
 static int firmware_guard(const void *a,const void *b,size_t n){(void)a;(void)b;(void)n;return 0;}
 #define memcmp firmware_guard
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 #undef memcmp
 static unsigned detached,released;
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)g;(void)r;return a==0x11d83cu?0:(void *)1;}
@@ -365,25 +392,39 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static const unsigned a=1,b=2;
+static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&b,c);}
+static struct rx3_browse_service browse;
+static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
+static const struct rx3_screen_service screen={.claim=claim};
+static struct rx3_services services;
+/* The runtime's half: the column registers for its module, and hooks go through the core. */
+static void bind_module(int (*add)(const struct rx3_browse_column *)){
+    browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
+    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+}
 int main(void){
-    unsigned a=1,b=2;const uint16_t caption[]={'B',0};
+    const uint16_t caption[]={'B',0};
     const struct rx3_browse_marker mark={category};
-    const struct rx3_browse_column col={13,caption};
+    bind_module(add);choice.field=13;choice.caption=caption;
     assert(rx3_browse_owned.marker(&a,&mark));
-    assert(!rx3_browse_owned.column(&b,&col));
-    assert(!column && marker==&mark && original_rows);
-    assert(!original_load[0] && !original_load[1] && detached==1 && released==1);
-    rx3_browse_owned.unregister_owner(&b);assert(marker==&mark && detached==1);
-    rx3_browse_owned.unregister_owner(&a);assert(!rx3_browse_count() && detached==5 && released==5);
+    /* The module refuses before it registers a column; the runtime then
+     * removes the hooks it did install. */
+    assert(!column_start());
+    assert(!column && !shown && marker==&mark && original_rows && original_load[0] && !original_load[1]);
+    rx3_browse_owned.unregister_owner(&b);assert(marker==&mark && !detached);
+    rx3_browse_owned.unregister_owner(&a);assert(!rx3_browse_count() && detached==4 && released==4);
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_failed_sort_hook_rolls_back_without_stopping_key_match(self):
         self.run_units(r'''
 static int firmware_guard(const void *a,const void *b,size_t n){(void)a;(void)b;(void)n;return 0;}
 #define memcmp firmware_guard
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 #undef memcmp
 static unsigned detached,released,fail_at;
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)g;(void)r;if(a==fail_at)return 0;h->record=(void *)1;return (void *)1;}
@@ -392,27 +433,40 @@ const uint8_t *hook_original_code(unsigned long a){return (const uint8_t *)a;}
 int detach_hook(struct installed_hook *h){(void)h;detached++;return 1;}
 int release_hook(struct installed_hook *h){h->record=0;released++;return 1;}
 static unsigned category(unsigned a,unsigned b,unsigned c){(void)a;(void)b;return c;}
+static const unsigned a=1,b=2;
+static int add(const struct rx3_browse_column *c){return rx3_browse_owned.column(&b,c);}
+static struct rx3_browse_service browse;
+static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
+static const struct rx3_screen_service screen={.claim=claim};
+static struct rx3_services services;
+/* The runtime's half: the column registers for its module, and hooks go through the core. */
+static void bind_module(int (*add)(const struct rx3_browse_column *)){
+    browse=rx3_browse;browse.add_column=add;services.browse=&browse;services.screen=&screen;
+    services.hook=install_hook;services.stock_code=hook_original_code;framework=&services;
+}
 int main(void){
-    unsigned a=1,b=2;const uint16_t caption[]={'B',0};
+    const uint16_t caption[]={'B',0};
     const struct rx3_browse_marker mark={category};
-    const struct rx3_browse_column col={13,caption};
+    bind_module(add);choice.field=13;choice.caption=caption;
     unsigned failures[]={0x104edcu,0x171780u,0x153530u,0x2995c8u,0x2955d8u,0x29992cu};
     for(unsigned i=0;i<sizeof(failures)/sizeof(*failures);i++){
-    fail_at=failures[i];detached=released=0;unsigned expected=3+i;
+    fail_at=failures[i];detached=released=0;
     assert(rx3_browse_owned.marker(&a,&mark));
-    assert(!rx3_browse_owned.column(&b,&col));
-    assert(!column && marker==&mark && original_rows);
-    assert(!original_load[0] && !original_load[1] && detached==expected && released==expected);
-    rx3_browse_owned.unregister_owner(&b);assert(marker==&mark && detached==expected);
-    rx3_browse_owned.unregister_owner(&a);assert(!rx3_browse_count() && detached==expected+4 && released==expected+4);
+    assert(!column_start());
+    assert(!column && !shown && marker==&mark && original_rows);
+    rx3_browse_owned.unregister_owner(&b);assert(marker==&mark && !detached);
+    rx3_browse_owned.unregister_owner(&a);assert(!rx3_browse_count() && detached==4 && released==4);
     }
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_sort_gestures_and_native_request_handoff(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
+#include "core/services/rx3_screen.c"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){(void)h;return 0;}
 int detach_hook(struct installed_hook *h){(void)h;return 1;}
@@ -429,8 +483,13 @@ static int request(void *c,unsigned item,unsigned device){(void)c;assert(device=
 static int sorted(void *c,void *r,void *q,int code,const uint16_t *label){(void)c;(void)r;(void)q;assert(code==0xc004 && !label[0]);return 42;}
 static int validate(void *c,void *m){(void)c;(void)m;return 1;}
 static int passthrough(void *c,void *r,void *q){(void)c;(void)r;(void)q;forwarded++;return 9;}
+static const struct rx3_services services={.browse=&rx3_browse,.screen=&rx3_screen};
+static int held_down;
+/* As the core's touch hook asks the screen: a press begins a gesture once. */
+static int touch(int x,int y,int pressed){int r=rx3_screen_touch(x,y,pressed,!held_down);held_down=pressed;return r;}
 int main(void){
-    const uint16_t label[]={'B',0};struct rx3_browse_column col={13,label};
+    const uint16_t label[]={'B',0};framework=&services;choice.field=13;choice.caption=label;
+    assert(rx3_screen.claim(&column_screen));
     assert(observed_sort(8)==136 && observed_sort(0x4008)==8 && observed_sort(0xc004)==132 && observed_sort(2)==2);
     native_task=task_id;
     original_sort_keys=native_keys;set_sort_type=comparator;
@@ -441,14 +500,14 @@ int main(void){
     sort_keys(9,0xc002,1);assert(compare_flags==0xc2);
     sort_keys(9,0xc001,0);assert(compare_flags==0x81 && compare_second==3 && !compare_third);
     primary_field=4;secondary_field=7;
-    column=&col;track_list=1;browse_visible=is_visible;track_layout=is_visible;menu_visible=is_menu;post_sort=enter;
+    shown=&choice;track_list=1;browse_visible=is_visible;track_layout=is_visible;menu_visible=is_menu;post_sort=enter;
     assert(header_at(434,50)==1 && header_at(855,75)==2 && header_at(1118,99)==3);
     assert(!header_at(1200,100) && !header_at(433,75));
-    assert(rx3_browse_touch(1200,75,1) && !commands);
-    assert(rx3_browse_touch(1200,75,1) && !commands);
-    assert(rx3_browse_touch(1200,75,0) && commands==1 && sort_pending==4);
+    assert(touch(1200,75,1) && !commands);
+    assert(touch(1200,75,1) && !commands);
+    assert(touch(1200,75,0) && commands==1 && sort_pending==4);
     sort_pending=0;sort_observed=4;
-    rx3_browse_touch(1200,75,1);rx3_browse_touch(1200,75,0);assert(sort_pending==132);
+    touch(1200,75,1);touch(1200,75,0);assert(sort_pending==132);
     uint8_t context[0x7000]={0},message[128]={0};unsigned command=0x10fe,magic=0x52583353,device=7;
     memcpy(message+0x24,&command,4);memcpy(message+0x28,&magic,4);memcpy(message+0x68,&device,4);
     native_sort_request=request;original_sort_validate=validate;
@@ -457,27 +516,29 @@ int main(void){
     send_sorted=sorted;original_sort_select=passthrough;
     assert(sort_select(context,0,message)==42 && !sort_pending && context[0x15]==1);
     put_half(message+0x78,3);assert(sort_select(context,0,message)==9 && forwarded==1);
-    rx3_browse_touch(900,75,1);rx3_browse_touch(1200,75,1);rx3_browse_touch(900,75,0);assert(!sort_pending);
-    assert(!rx3_browse_touch(1200,120,1));assert(!rx3_browse_touch(1200,75,1));assert(!rx3_browse_touch(1200,75,0));assert(!sort_pending);
-    visible=0;assert(!rx3_browse_touch(1200,75,1));visible=1;menu=1;assert(!rx3_browse_touch(1200,75,1));
-    menu=0;track_list=0;assert(!rx3_browse_touch(1200,75,1));track_list=1;column=0;assert(!rx3_browse_touch(1200,75,1));
-    rx3_browse_touch(1200,75,0);column=&col;col.field=10;sort_observed=4;
-    rx3_browse_touch(1200,75,1);rx3_browse_touch(1200,75,0);assert(sort_pending==5);
+    touch(900,75,1);touch(1200,75,1);touch(900,75,0);assert(!sort_pending);
+    assert(!touch(1200,120,1));assert(!touch(1200,75,1));assert(!touch(1200,75,0));assert(!sort_pending);
+    visible=0;assert(!touch(1200,75,1));visible=1;menu=1;assert(!touch(1200,75,1));
+    menu=0;track_list=0;assert(!touch(1200,75,1));track_list=1;shown=0;assert(!touch(1200,75,1));
+    touch(1200,75,0);shown=&choice;choice.field=10;sort_observed=4;
+    touch(1200,75,1);touch(1200,75,0);assert(sort_pending==5);
     sort_pending=0;sort_observed=5;
-    rx3_browse_touch(1200,75,1);rx3_browse_touch(1200,75,0);assert(sort_pending==133);
+    touch(1200,75,1);touch(1200,75,0);assert(sort_pending==133);
     assert(sort_for_field(10)==5 && sort_for_field(7)==2 && sort_for_field(15)==12 && sort_for_field(11)==8 && !sort_for_field(255));
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_native_scroll_resets_at_end_and_reuses_native_timers(self):
         self.run_units(r'''
 #include "core/services/rx3_browse.c"
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)o;(void)h;(void)a;(void)g;(void)r;return 0;}
 int hook_is_installed(const struct installed_hook *h){(void)h;return 0;}
 int detach_hook(struct installed_hook *h){(void)h;return 1;}
 int release_hook(struct installed_hook *h){(void)h;return 1;}
-static unsigned timer_delay,timer_calls,steps,shown;
+static unsigned timer_delay,timer_calls,steps,showed;
 static uint8_t states[512],strings[0x4000],ids[512],glyph[84];
 static int layout(void){return 1;}
 static void *object(void *root,int id){assert(root==(void *)1 && id==9);return glyph;}
@@ -489,10 +550,11 @@ static void prepare(unsigned lane,unsigned row){
     put_word(states+0x74+0x38,4);
 }
 static void start(const uint16_t *s,void *g,unsigned lane){assert(s==scroll_text[1] && g==glyph && lane==1);}
-static void show(void *g,unsigned value){assert(g==glyph && value==1);shown++;}
+static void show(void *g,unsigned value){assert(g==glyph && value==1);showed++;}
 static void run(unsigned lane){assert(lane==1);uint8_t *s=states+0x74;int x=(int)word(s+0x58)-3;put_word(s+0x58,(unsigned)x);assert(x>=-134);assert(word(s+0x48)==234);steps++;}
 int main(void){
-    const uint16_t caption[]={'B',0};const struct rx3_browse_column col={13,caption};column=&col;
+    static const struct rx3_services services={.browse=&rx3_browse};framework=&services;
+    const uint16_t caption[]={'B',0};choice.field=13;choice.caption=caption;shown=&choice;
     scroll_state=states;scroll_strings=strings;scroll_ids=ids;track_layout=layout;
     unsigned root=1;root_pointer=&root;object_by_id=object;put_half(ids+0x118,9);put_half(glyph+0x1c,1020);
     const uint16_t full[]={'L','o','n','g',SEP,1,'1','2','8',END,SEP,0};
@@ -502,7 +564,7 @@ int main(void){
     scroll_prepare(1,0);assert(scroll_owned[1] && timer_delay==2000 && timer_calls==1);
     assert(!memcmp(strings+0x1ce4+0x238,full,sizeof(full)) && half(glyph+0x1c)==1020);
     put_word(states+0x74+0x10,4);
-    scroll_start(scroll_text[1],glyph,1);assert(shown==1 && timer_delay==60);
+    scroll_start(scroll_text[1],glyph,1);assert(showed==1 && timer_delay==60);
     uint8_t *s=states+0x74;put_word(s+0x24,1);put_word(s+0x48,110);put_word(s+0x2c,100);put_word(s+0x10,4);
     put_word(s+0x58,(unsigned)-129);
     scroll_run(1);assert((int)word(s+0x58)==-132 && !scroll_phase[1]);
@@ -513,26 +575,33 @@ int main(void){
     assert(steps==104 && timer_calls>=6 && word(s+0x48)==110);
     return 0;
 }
-''',[])
+''', [], flags=('-Wno-unused-function',))
 
     def test_feature_owns_only_the_selected_field(self):
         self.run_units(r'''
-#include "core/api/rx3_module_api.h"
-extern const struct rx3_module rx3_browse_columns_module;
+static int firmware_guard(const void *a,const void *b,size_t n){(void)a;(void)b;(void)n;return 0;}
+#define memcmp firmware_guard
+#include "browse-columns/rx3_browse_columns_module.c"
+#undef memcmp
 static unsigned expected,registered;
-static int add(const struct rx3_browse_column *c){assert(c&&c->caption&&c->field==expected);
-if(expected==10){const uint16_t rating[]={'R','A','T','I','N','G',0};assert(!memcmp(c->caption,rating,sizeof(rating)));}registered++;return 1;}
+static int add(const struct rx3_browse_column *c){assert(c==&column_rows && choice.caption && choice.field==expected);
+if(expected==10){const uint16_t rating[]={'R','A','T','I','N','G',0};assert(!memcmp(choice.caption,rating,sizeof(rating)));}registered++;return 1;}
+static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o){(void)h;(void)a;(void)g;(void)r;(void)o;return (void *)1;}
+static const uint8_t *stock(unsigned long a){static const uint8_t code[8];(void)a;return code;}
+static int claim(const struct rx3_screen_client *c){return c==&column_screen;}
 static const struct rx3_browse_service browse={.add_column=add};
+static const struct rx3_screen_service screen={.claim=claim};
 static const char *chosen;
 static const char *value(const char *key){assert(!strcmp(key,"browse-columns.column"));return chosen;}
 static const struct rx3_settings_service settings={value};
-static const struct rx3_services api={.browse=&browse,.settings=&settings};
+static const struct rx3_services api={.browse=&browse,.settings=&settings,.hook=hook,.stock_code=stock,.screen=&screen};
 int main(void){
     const char *choices[]={"13","15","7","11","10","14","15junk",0};unsigned fields[]={13,15,7,11,10,13,13,13};
     for(unsigned i=0;i<8;i++) {
         chosen=choices[i];expected=fields[i];
-        assert(rx3_browse_columns_module.start(&api));
+        assert(rx3_browse_columns_module.start(&api) && shown==&choice);
+        rx3_browse_columns_module.stop();assert(!shown);
     }
-    assert(registered==8 && !rx3_browse_columns_module.stop);return 0;
+    assert(registered==8);return 0;
 }
-''',['browse-columns/rx3_browse_columns_module.c'])
+''', [], flags=('-Wno-unused-function',))

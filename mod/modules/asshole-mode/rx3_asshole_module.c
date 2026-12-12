@@ -176,7 +176,7 @@ static int title_touch(int x,int y,int pressed)
     return 1;
 }
 static const struct rx3_screen_client client={
-    title_refresh_pending,title_draw_eye,title_text_hidden,title_touch
+    title_refresh_pending,title_draw_eye,title_text_hidden,title_touch,0,0,0
 };
 
 static int register_artwork(void)

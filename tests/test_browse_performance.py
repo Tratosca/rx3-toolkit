@@ -180,13 +180,15 @@ static int artist_text(unsigned t,unsigned aid,unsigned id,uint16_t **name,unsig
  assert(t==7 && aid==42 && id==42 && kind==1 && (drive==2 || drive==3));*name=artist_name;return 0;
 }
 static void free_artist(void *p){assert(p==artist_name);names_freed++;}
+static unsigned wanted_field;
+static void wants(unsigned *field,unsigned *kept){*field=wanted_field;*kept=0;}
 int main(void) {
  setup();original_local_page=server_page;original_local_record=server_original;
  edb_select=select_row;edb_next=next_row;edb_column=column_value;edb_close=close_row;
  table_string=artist_text;edb_free=free_artist;local_key=key_local;
  uint32_t record[9]={42,0,0,0,4};unsigned key=99;
  /* A BPM column reads the content row only: no artist string, no key lookup. */
- struct rx3_browse_column col={0};col.field=13;column=&col;
+ struct rx3_browse_column col={0};col.wanted=wants;wanted_field=13;column=&col;
  assert(local_page_rows(&context,0)==7);
  local_record(&context,record,2,1,1,0);
  assert(selection==1 && closed==1 && names_freed==0 && local_requests==0 && !callbacks);
@@ -198,11 +200,11 @@ int main(void) {
  assert(!local_field(10) && !local_values(database,42,10,value,0,other,&key));
  assert(!local_cached_values(2,42,15,value,0,other,&key));
  /* An artist column fetches the name. */
- col.field=7;local_page_rows(&context,0);local_record(&context,record,2,1,1,0);
+ wanted_field=7;local_page_rows(&context,0);local_record(&context,record,2,1,1,0);
  assert(names_freed==1 && local_requests==0);
  assert(local_cached_values(2,42,7,value,13,other,&key) && value[0]=='D' && value[1]=='J' && other[0]=='1');
  /* A key column fetches the key, including a track without one. */
- col.field=15;local_page_rows(&context,0);local_record(&context,record,2,1,1,0);
+ wanted_field=15;local_page_rows(&context,0);local_record(&context,record,2,1,1,0);
  assert(local_requests==1 && local_cached_values(2,42,15,value,0,other,&key) && key==9);
  assert(value[0]=='5' && value[1]=='A');
  assert(!requests && !key_requests && !frees); /* No DBCCmd format/free or mailbox queries. */

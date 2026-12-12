@@ -237,6 +237,7 @@ static void bind_services(void)
     services.screen = &screen;
     services.provide_mix = provide_mix; services.provide_waveform = provide_waveform;
     services.hook = hook;
+    services.stock_code = hook_original_code;
 }
 
 /* Detach every hook of the module, newest first. 0 when one stays attached. */

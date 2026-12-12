@@ -79,6 +79,9 @@ struct rx3_services {
        them. A hook that cannot be detached leaves the whole module in place. */
     void *(*hook)(struct installed_hook *, unsigned long,
                   const uint8_t[8], void *, void **);
+    /* The eight stock bytes at `address`, also while a hook sits on it: what a
+       module compares before it calls a native function it does not hook. */
+    const uint8_t *(*stock_code)(unsigned long address);
 };
 struct rx3_module {
     const char *name;

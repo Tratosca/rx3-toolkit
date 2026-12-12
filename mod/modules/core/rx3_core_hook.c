@@ -1263,9 +1263,9 @@ static void hooked_draw_image(void *render, void *image)
     }
 
     if (image_id != 0x15c9u && image_id != 0x15cau) {
-        if (rx3_browse_hide_image(image)) return;
+        if (rx3_screen_hide_image(image)) return;
         original_draw_image(render, image);
-        rx3_browse_caption(render,image,draw_text_with_policy);
+        rx3_screen_after_image(render,image,draw_text_with_policy);
         if (message_display_active && text_template_ready) {
             static uint64_t next_message_draw_us;
             uint64_t now=monotonic_enough_us();
@@ -1306,7 +1306,7 @@ static void hooked_draw_text(void *render, void *text)
     if (!RX3_DIAGNOSTIC_ONLY && overlay_panel &&
         is_performance_pad_subtree(window_layer))
         return;
-    if (!RX3_DIAGNOSTIC_ONLY && rx3_browse_draw(render,text,draw_text_with_policy))return;
+    if (!RX3_DIAGNOSTIC_ONLY && rx3_screen_draw_text(render,text,draw_text_with_policy))return;
     if (!RX3_DIAGNOSTIC_ONLY && rx3_screen_hide_text(text)) return;
     if (!message_small_font_ready) {
         uint16_t top=0,bottom=0,font=0;
@@ -1638,14 +1638,6 @@ static void hooked_solve_touch(void *handler, const void *status,
     int y = *(const int *)(event + 8u);
     /* Native TouchStatus already contains screen pixels (1280x800).
        Do not reinterpret lower-screen coordinates as raw ADC samples. */
-
-    if (rx3_browse_touch(pressed ? x : *(const int *)((const uint8_t *)handler+8u),
-                         pressed ? y : *(const int *)((const uint8_t *)handler+0xcu),pressed)) {
-        *(uint8_t *)((uint8_t *)handler+4u)=(uint8_t)pressed;
-        *(int *)((uint8_t *)handler+8u)=x;
-        *(int *)((uint8_t *)handler+0xcu)=y;
-        return;
-    }
 
     if (captured_touch) {
         /* The capture is what makes sliding off a control mean something: every
