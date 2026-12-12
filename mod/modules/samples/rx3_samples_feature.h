@@ -310,7 +310,7 @@ static int samples_feature_install(void)
         log_line("samples disabled: physical pad-mode dispatcher guard rejected");
         return 0;
     }
-    if (!rx3_framework->audio->on_master(samples_master)) return 0;
+    if (!rx3_on_master(samples_master)) return 0;
     /* Ahead of Stems: the bank owns the pads while its panel is up. */
     if (!rx3_on_pad(10u, samples_pad)) return 0;
     if (!rx3_on_key(10u, samples_key)) return 0;

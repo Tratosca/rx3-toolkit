@@ -162,7 +162,7 @@ static int start(void)
     dry_frames = output_split = 0;
     /* What these register goes when the module stops, or if one is refused. */
     return rx3_on_key(10u, on_key) && rx3_lights(RX3_LIGHTS_MIXER, light) &&
-           rx3_framework->audio->on_beat_fx(&client);
+           rx3_claim_beat_fx(&client);
 }
 
 RX3_MODULE(rx3_beatfx_eq_module, .name = "beatfx-eq", .start = start);

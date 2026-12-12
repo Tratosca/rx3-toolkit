@@ -212,7 +212,7 @@ static int stems_feature_install(void)
         stems_decks[i].selection = 0u;
         stems_decks[i].transition_cursor = TRANSITION_FRAMES;
     }
-    if (!rx3_framework->audio->on_deck_stream(stems_stream) ||
+    if (!rx3_on_deck_stream(stems_stream) ||
         !rx3_on_pad(20u, stems_pad) ||
         !rx3_lights(RX3_LIGHTS_SLIP_LOOP, stems_light) ||
         !rx3_framework->loader->claim(&stems_decks)) return 0;
