@@ -36,7 +36,10 @@ done
 printf '\nSOCKETS_TCP_UDP\n'
 cat /proc/net/tcp /proc/net/udp 2>/dev/null
 printf '\nCORE_LOG_TAIL\n'
-if [ -r /tmp/rx3-stems.log ]; then tail -n 80 /tmp/rx3-stems.log; fi
+# Toolkits before the rename wrote the core log under the stems name.
+for log in /tmp/rx3-core.log /tmp/rx3-stems.log; do
+    if [ -r "$log" ]; then tail -n 80 "$log"; break; fi
+done
 printf '\nKERNEL_LOG_TAIL\n'
 dmesg 2>/dev/null | tail -n 80
 printf '\nEND_RX3_ACCEPTANCE_SNAPSHOT\n'
