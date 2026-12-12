@@ -708,7 +708,7 @@ class MessageLanguageTests(unittest.TestCase):
 
     def block(self):
         source = (
-            modules_by_id()["core"].directory / "firmware/rx3_message.h"
+            modules_by_id()["core"].directory / "firmware/rx3_message.c"
         ).read_text(encoding="utf-8")
         begin, end = self.MARKERS
         self.assertIn(begin, source, "the selection is no longer marked for lifting")
@@ -826,7 +826,7 @@ class MessageTranslationTests(unittest.TestCase):
     def test_every_language_has_its_own_line(self):
         source, tables = self.table()
         found = re.search(r"#define RX3_LANGUAGE_COUNT (\d+)u", (
-            modules_by_id()["core"].directory / "firmware/rx3_message.h"
+            modules_by_id()["core"].directory / "firmware/rx3_message.c"
         ).read_text(encoding="utf-8"))
         self.assertIsNotNone(found, "the language count is gone")
         languages = int(found.group(1))

@@ -68,6 +68,7 @@ enum {
 /* Types and libc declarations. */
 
 #include "api/rx3_platform.h"
+#include "rx3_core.h"
 #include "services/rx3_hooks.h"
 #include "firmware/rx3_patch.h"
 #include "services/rx3_log.h"
@@ -83,6 +84,10 @@ enum {
 
 #include "diagnostics/rx3_probe_format.h"
 #include "ui/rx3_pad_layout.h"
+#include "ui/rx3_pad_atlas.h"
+#include "ui/rx3_pad_widgets.h"
+#include "firmware/rx3_message.h"
+#include "firmware/rx3_utility.h"
 
 #define log_number rx3_log_number
 
@@ -179,7 +184,7 @@ static volatile unsigned int startup_message_queued;
 static volatile unsigned long audio_start_calls;
 static volatile uint8_t performance_window;
 static volatile unsigned int performance_window_ready;
-static volatile unsigned int text_template_ready;
+volatile unsigned int text_template_ready;
 static uint8_t text_template[0x54];
 static unsigned int message_header_refreshing;
 /* 0 none, 1 a plausible label, 2 a label that also carries a fill. */
@@ -353,7 +358,7 @@ static void probe_flush(void)
 
 struct rx3_timeval { long seconds, microseconds; };
 
-static uint64_t monotonic_enough_us(void)
+uint64_t monotonic_enough_us(void)
 {
     struct rx3_timeval value;
     if (gettimeofday(&value, 0))
@@ -365,7 +370,7 @@ static uint64_t monotonic_enough_us(void)
 /* juce::Time::currentTimeMillis, which the panel compares the LED blink
    against, is gettimeofday reduced to milliseconds. Reproducing it here keeps
    the on-screen toggles in the LED's own time domain. */
-static unsigned int now_ms(void)
+unsigned int now_ms(void)
 {
     return (unsigned int)(monotonic_enough_us() / 1000u);
 }
@@ -387,16 +392,13 @@ static unsigned int tab_asset_attempts;
    The repeat is throttled rather than run on every intercepted draw. Painting
    the row once per draw was measured at 331 paints where 6 were wanted, so the
    window costs about eleven repaints instead of one, and not three hundred. */
-static volatile unsigned int performance_refresh_pending;
+volatile unsigned int performance_refresh_pending;
 #define PERFORMANCE_REFRESH_WINDOW_US 1000000u
 #define PERFORMANCE_REFRESH_EVERY_US   100000u
 static uint64_t performance_refresh_until_us;
 static uint64_t performance_refresh_next_us;
 static unsigned int performance_refresh_reported;
 
-#include "ui/rx3_pad_atlas.h"
-#include "firmware/rx3_message.h"
-#include "firmware/rx3_utility.h"
 static const struct rx3_settings_service rx3_settings_service = { rx3_utility_setting };
 
 /* 1 read, 0 not named or not staged, -1 staged but unreadable. The path is
@@ -742,7 +744,7 @@ static void publish_ready(void)
    NS_GlyphText_CreateFromProperty. Cloning is what carries the font: nothing
    below sets one, so the controls wear whichever face the model was drawn in. */
 
-static const uint16_t text_empty[]    = {0};
+const uint16_t text_empty[]    = {0};
 
 static const struct rx3_pad_row *row_for_id(unsigned int panel_id)
 {
@@ -771,7 +773,7 @@ static uint32_t pad_native_fill_colour(uint32_t rgb888)
            (((rgb888 >> 3) & 31u) << 16);
 }
 
-static void draw_native_box_local(void *render, const void *model,
+void draw_native_box_local(void *render, const void *model,
                                   const void *window_model,
                                   uint8_t target_window,
                                   int x1, int y1, int x2, int y2,
@@ -815,7 +817,7 @@ static void draw_native_box_local(void *render, const void *model,
  * screen this way since the tab strip was first replaced. The model to clone is
  * the pane backdrop the row is painted from, which is already attached to the
  * right renderer, window and subtree. */
-static void draw_native_image_local(void *render, const void *model,
+void draw_native_image_local(void *render, const void *model,
                                     uint8_t target_window,
                                     int x1, int y1, int x2, int y2,
                                     uint32_t image_id)
@@ -834,8 +836,6 @@ static void draw_native_image_local(void *render, const void *model,
     original_draw_image(render, box);
 }
 
-/* Compatibility marker for the pad-fill call; captions use the glyph atlas. */
-#define PAD_COLOUR_INHERIT  0x00000000u
 
 /* rx3_screen draws a client's image in the native record's own window. */
 static void screen_draw_image(void *render, const void *model,
@@ -1029,14 +1029,13 @@ static void draw_custom_tabs(void *render, const void *image)
  * is a model with the right renderer and window attachment to place a
  * rectangle with, so either template will do, and neither being captured yet
  * means there is nothing to cut from and the caller says so. */
-static const void *pad_button_face(void)
+const void *pad_button_face(void)
 {
     if (pad_text_template_ready)
         return pad_text_template;
     return text_template_ready ? text_template : 0;
 }
 
-#include "ui/rx3_pad_widgets.h"
 
 static void draw_custom_pad_half(void *render, const void *model,
                                  uint8_t window, unsigned int deck)

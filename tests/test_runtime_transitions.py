@@ -677,32 +677,28 @@ int main(void) {
         slider and the core maps the finger to a value.
         """
         self.run_c(r"""
+#include <fcntl.h>
+#include <sys/mman.h>
+#include <unistd.h>
 #include "core/api/rx3_module_api.h"
 #include "core/ui/rx3_pad_layout.h"
 #include "samples/rx3_samples_decl.h"
 #include "samples/rx3_samples_state.h"
-#define PAD_COLOUR_INHERIT 0u
 static const uint16_t text_empty[]={0};
 static volatile unsigned int performance_refresh_pending;
 /* Any non-null model will do: the row only asks whether it has one to cut
    a box from, and this test is about where the boxes land. */
 static uint8_t face_model[0x54];
 static const void *pad_button_face(void) { return face_model; }
+static void log_line(const char *s) { (void)s; }
 static void log_number(const char *s, unsigned n) { (void)s; (void)n; }
+static void rx3_log_number(const char *s, unsigned long n) { (void)s; (void)n; }
 
-/* The atlas is artwork, and this test is about arithmetic: stand it down and
-   the captions draw nothing, which is what a deck with no artwork does too. */
+/* The atlas is artwork, and this test is about arithmetic: it is never
+   loaded, so the captions draw nothing, which is what a deck with no artwork
+   does too. */
 static int rx3_image_is_light(void) { return 0; }
-static unsigned int pad_atlas_ready;
-static struct { uint16_t cell_height, ink_left; } pad_atlas;
-static unsigned int pad_atlas_cell_width(unsigned int c) { (void)c; return 0; }
-static unsigned int pad_atlas_advance(unsigned int c) { (void)c; return 0; }
-static unsigned int pad_atlas_text_width(const uint16_t *t) { (void)t; return 0; }
-static unsigned int pad_atlas_image_id(unsigned int c, unsigned int i) { (void)c; (void)i; return 0; }
-static uint32_t pad_atlas_ground_colour(unsigned int ink) { (void)ink; return 0; }
-#define RX3_PAD_INK_INACTIVE 0u
-#define RX3_PAD_INK_PRESSED  1u
-#define RX3_PAD_INK_SELECTED 2u
+#include "core/ui/rx3_pad_atlas.c"
 
 /* A box is placed in the coordinates of the deck window it is drawn into, so
    every one of them has to land inside 0..639 whichever half is being painted.
@@ -722,7 +718,7 @@ static void draw_native_image_local(void *r, const void *m, uint8_t w,
 }
 static unsigned int tick;
 static unsigned int now_ms(void) { return tick; }
-#include "core/ui/rx3_pad_widgets.h"
+#include "core/ui/rx3_pad_widgets.c"
 #include "samples/rx3_samples_panel.h"
 static void samples_activate(unsigned int active) { (void)active; }
 static void hybrid_fire(unsigned d,unsigned w,unsigned p) { (void)w; samples_fire(d,1,p); }

@@ -159,10 +159,9 @@ static void log_line(const char *text){(void)text;}
         # 0x8000 x 0x8000 x 2 bytes x 2 states is 2^32: zero in 32-bit arithmetic.
         self.run_units(r'''
 static void log_line(const char *t){(void)t;}
-static void log_number(const char *t,unsigned long n){(void)t;(void)n;}
-static int rx3_read_exactly(int fd,void *b,size_t n){(void)fd;(void)b;(void)n;return -1;}
+static void rx3_log_number(const char *t,unsigned long n){(void)t;(void)n;}
 static int rx3_image_is_light(void){return 0;}
-#include "core/ui/rx3_pad_atlas.h"
+#include "core/ui/rx3_pad_atlas.c"
 int main(void){
  static uint8_t blob[64];
  struct rx3_pad_atlas_header head={{'R','X','3','G','L','Y','F','1'},0x8000,1,2,0,0,0};
