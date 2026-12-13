@@ -352,6 +352,38 @@ int main(void) {
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
+    def test_a_module_keeps_one_record_per_service_it_shares_by_owner(self):
+        self.run_units('''
+#include "core/runtime/rx3_modules.c"
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
+    (void)a;(void)g;(void)o; h->record=(struct hook_record *)1; return r; }
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { (void)h; return 1; }
+int release_hook(struct installed_hook *h) { h->record=0; return 1; }
+void log_line(const char *s) { assert(s); }
+const struct rx3_browse_service rx3_browse={0};
+const struct rx3_browse_owned rx3_browse_owned={0};
+static void replacement(void) {}
+static int start(void) {
+    for (unsigned i=0;i<5u;i++) if (!rx3_recolour(0xa0fu+i,1,2)) return 0;
+    return rx3_hook(0x1000,0,(void *)replacement,0) && rx3_recolour(0xa0fu,1,3) &&
+           rx3_hook(0x2000,0,(void *)replacement,0);
+}
+static void stop(void) { assert(!rx3_image_count()); }
+RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    assert(rx3_modules_start()==1 && rx3_image_count()==6);
+    /* Six recolours, one record, kept where the newest one sat. */
+    assert(owned_count==3 && owned[1].kind==OWNED_IMAGES && owned[2].kind==OWNED_HOOK);
+    rx3_modules_stop(); assert(!owned_count && !rx3_image_count());
+    return 0;
+}
+''', ['core/services/rx3_images.c', 'core/services/rx3_screen.c', 'core/services/rx3_input.c',
+      'core/services/rx3_audio.c', 'core/services/rx3_memory.c', 'core/services/rx3_loader.c',
+      'core/services/rx3_text.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c',
+      'core/services/rx3_panels.c'])
+
     def test_a_full_hook_pool_fails_the_start_and_rolls_the_module_back(self):
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
@@ -406,6 +438,37 @@ int main(void) {
         self.assertGreaterEqual(modules, 20)
         self.assertGreaterEqual(core, 20)
         self.assertLessEqual(core + modules + 8, limit, f'{core} core and {modules} module hooks')
+
+    def test_the_shipped_registrations_fit_their_tables_with_margin(self):
+        # Every module on at once, counted per source file: an upper bound.
+        files = [p.read_text() for p in MODULES.rglob('*.[ch]')
+                 if p.relative_to(MODULES).parts[0] != 'core']
+        def limit(path, name):
+            return int(re.search(rf'#define {name} (\d+)u', (MODULES / path).read_text()).group(1))
+        # A service shared by owner keeps one record per module; the others
+        # keep one per call.
+        by_owner = {'rx3_on_pad(': 'input', 'rx3_on_key(': 'input', 'rx3_lights(': 'input',
+                    'rx3_close_panels_on_mode_keys(': 'input', 'rx3_recolour(': 'images',
+                    'rx3_bitmap(': 'images', 'rx3_replace_image(': 'native',
+                    'rx3_use_image_variants(': 'variants', 'rx3_on_deck_stream(': 'deck',
+                    'rx3_on_master(': 'master', 'rx3_claim_beat_fx(': 'beat fx',
+                    'rx3_use_text_policy(': 'text', 'rx3_add_column(': 'browse',
+                    'rx3_add_marker(': 'browse'}
+        each = ('rx3_hook(', 'rx3_register_row(', 'rx3_claim_screen(', 'rx3_add_utility_row(')
+        owned = sum(len({kind for call, kind in by_owner.items() if call in text}) +
+                    sum(text.count(call) for call in each) for text in files)
+        self.assertGreaterEqual(owned, 30)
+        self.assertLessEqual(owned + 16, limit('core/runtime/rx3_modules.c', 'RX3_OWNED_LIMIT'), owned)
+        # Images are registered in loops: 3 colours x 5 icons in key-match and
+        # 4 eye variants in asshole-mode. A new call site fails until counted.
+        sites = sum(text.count('rx3_recolour(') + text.count('rx3_bitmap(') for text in files)
+        self.assertEqual(sites, 2)
+        self.assertLessEqual(15 + 4 + 4, limit('core/services/rx3_images.c', 'IMAGE_LIMIT'))
+        # Each input table holds one client per module that registers in it.
+        clients = limit('core/services/rx3_input.c', 'CLIENT_LIMIT')
+        for call in ('rx3_on_pad(', 'rx3_on_key(', 'rx3_close_panels_on_mode_keys('):
+            users = sum(call in text for text in files)
+            self.assertLessEqual(users + 1, clients, f'{users} modules call {call}')
 
     def test_a_module_reads_the_live_choice_then_the_session_value(self):
         self.run_units('''

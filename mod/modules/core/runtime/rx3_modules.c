@@ -85,6 +85,15 @@ static const void *owner(void)
 }
 static int own(unsigned int kind, const void *item)
 {
+    /* A service that releases by owner needs one record per module: the
+       newest, where the newest-first release reaches it. */
+    if (item == &rx3_modules_begin[starting])
+        for (unsigned int i = 0; i < owned_count; i++)
+            if (owned[i].module == (unsigned char)starting && owned[i].kind == kind) {
+                for (; i + 1u < owned_count; i++) owned[i] = owned[i + 1u];
+                owned_count--;
+                break;
+            }
     owned[owned_count].item = item;
     owned[owned_count].module = (unsigned char)starting;
     owned[owned_count].kind = (unsigned char)kind;
