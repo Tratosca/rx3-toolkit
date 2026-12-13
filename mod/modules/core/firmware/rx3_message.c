@@ -126,11 +126,12 @@ static void rx3_message_render(unsigned int deck, const uint16_t *text, int show
     if(show)log_line("messages: native header notice ready");
     else log_line("messages: native header notice expired");
 }
+static uint64_t notice_clock_ms(void) { return monotonic_enough_us() / 1000u; }
 void rx3_message_run_pending(void)
 {
     int enabled = __atomic_load_n(&messages_enabled, __ATOMIC_SEQ_CST) &&
         rx3_message_call_site_ready();
-    rx3_notice_pump(monotonic_enough_us() / 1000u, enabled, rx3_message_render);
+    rx3_notice_pump(notice_clock_ms, enabled, rx3_message_render);
     if (message_refresh_pending && rx3_message_refresh)
         rx3_message_refresh();
 }

@@ -54,23 +54,26 @@ static enum rx3_notice_result cancel(const void *owner, unsigned int id)
 }
 static int is_available(void) { return __atomic_load_n(&available, __ATOMIC_ACQUIRE); }
 const struct rx3_notice_service rx3_notices = {post, cancel, is_available};
-void rx3_notice_pump(uint64_t now_ms, int enabled, rx3_notice_renderer render)
+void rx3_notice_pump(uint64_t (*now_ms)(void), int enabled, rx3_notice_renderer render)
 {
     if (pumping) return;
     pumping = 1;
     __atomic_store_n(&available, enabled && render, __ATOMIC_RELEASE);
     if (!acquire()) { pumping = 0; return; }
     struct notice_slot *chosen = 0;
+    uint64_t now = 0;
     for (unsigned int i = 0; i < RX3_NOTICE_CAPACITY; i++) {
         struct notice_slot *slot = &slots[i];
-        if (!enabled || (slot->deadline && now_ms >= slot->deadline)) slot->owner = 0;
         if (!slot->owner) continue;
+        if (!now) now = now_ms();
+        if (!enabled || (slot->deadline && now >= slot->deadline)) { slot->owner = 0; continue; }
         if (!chosen || slot->priority > chosen->priority ||
             (slot->priority == chosen->priority && slot->order < chosen->order)) chosen = slot;
     }
+    if (!chosen && !display.owner) { release(); pumping = 0; return; }
     struct notice_slot next = {0};
     if (chosen && render) {
-        if (!chosen->deadline) chosen->deadline = now_ms + chosen->duration_ms;
+        if (!chosen->deadline) chosen->deadline = now + chosen->duration_ms;
         next = *chosen;
     }
     release();

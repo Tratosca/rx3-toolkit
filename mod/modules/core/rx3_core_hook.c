@@ -146,7 +146,6 @@ static volatile int state_thread_running;
 static pthread_t state_thread;
 static int state_thread_started;
 static void *const *performance_view_pointer = (void *)0x0114c2d0u;
-static volatile uint64_t overlay_drawn_us;
 static volatile unsigned int captured_touch;
 static unsigned int captured_touch_deck;
 static volatile unsigned int overlay_panel;
@@ -1336,7 +1335,6 @@ static void hooked_draw_text(void *render, void *text)
     }
     refresh_initial_performance_tabs_if_ready();
     main_window_draws++;
-    overlay_drawn_us = monotonic_enough_us();
     show_startup_message_when_ready();
     draw_message_header(render,text);
 }

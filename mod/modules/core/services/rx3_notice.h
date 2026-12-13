@@ -8,5 +8,6 @@ extern const struct rx3_notice_service rx3_notices;
  * the queue and current display. Availability is published by this adapter.
  */
 typedef void (*rx3_notice_renderer)(unsigned int deck, const uint16_t *text, int show);
-void rx3_notice_pump(uint64_t now_ms, int enabled, rx3_notice_renderer);
+/* now_ms is called only while a notice is queued or shown. */
+void rx3_notice_pump(uint64_t (*now_ms)(void), int enabled, rx3_notice_renderer);
 #endif
