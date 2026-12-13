@@ -18,6 +18,8 @@
 
 - **Start-up**: with every mod switched on, Samples included, the deck could start without the toolkit. It now starts with all of them.
 - **Stems**: in the colour waveform of a stem mix, the loudest moment no longer drops to an empty column. It now reaches full height.
+- **UTILITY**: with every mod switched on, the RX3 TOOLKIT section left out its last row. It now shows every row.
+- **Logging**: the toolkit's log on the drive filled up in about half an hour of play, then stopped. Its counters now come once a minute instead of every 5 seconds, so it lasts far longer.
 
 ### 🔧 Under the hood
 
@@ -46,6 +48,9 @@
 - Key Match now marks the stock Traffic Light's green keys in BROWSE itself, as it already did for its yellow, orange and red ones. The core still reads the MASTER deck's key and the keys the deck accepts against it, because Key Sync's harmonic mode needs them without Key Match.
 - The stems waveform reads which stems play, and their columns, straight from Stems, because both belong to the same module. The core no longer relays them, and `services->mix_state`, `waveform`, `provide_mix` and `provide_waveform` are gone.
 - A C module calls its services as flat functions, such as `rx3_on_key()`, `rx3_register_row()` or `rx3_hook()`, and a missing service answers 0. The core hands each module its services before `start()` and keeps the hook handles itself, so a module stores neither. The hook pool now holds 64 hooks, enough for every shipped hook at once, and a refused hook logs its address.
+- When the custom tab artwork cannot be read, the core reads it once and keeps the stock tabs. It no longer tries again on every image draw.
+- The core reads the clock for notices only while one is queued or shown, not on every text and image draw.
+- Host tests keep every shipped UTILITY row, module record, image and input client within its table with margin. A module keeps one record per service that releases by owner, and a UTILITY row that does not fit is logged by name.
 
 ## 1.1.1
 
