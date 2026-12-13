@@ -128,11 +128,11 @@ static const struct rx3_screen_service screen={.claim=claim};
 int main(void) {
  struct rx3_services s={.images=&images,.screen=&screen,.log_line=quiet,.log_number=quiet_number};
  /* The core releases the artwork and the client; a refusal only fails the start. */
- assert(rx3_asshole_module.start(&s));assert(registrations==4 && claimed);
+ assert((*rx3_asshole_module.services=&s,rx3_asshole_module.start()));assert(registrations==4 && claimed);
  rx3_asshole_module.stop();claimed=0;
- fail_at=registrations+2;assert(!rx3_asshole_module.start(&s) && !claimed);
- fail_at=0;reject=1;assert(!rx3_asshole_module.start(&s) && !claimed);
- reject=0;assert(rx3_asshole_module.start(&s));assert(claimed);
+ fail_at=registrations+2;assert(!(*rx3_asshole_module.services=&s,rx3_asshole_module.start()) && !claimed);
+ fail_at=0;reject=1;assert(!(*rx3_asshole_module.services=&s,rx3_asshole_module.start()) && !claimed);
+ reject=0;assert((*rx3_asshole_module.services=&s,rx3_asshole_module.start()));assert(claimed);
  rx3_asshole_module.stop();return 0;
 }
 ''', ['asshole-mode/rx3_asshole_module.c'])

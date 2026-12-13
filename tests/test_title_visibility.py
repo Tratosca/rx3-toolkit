@@ -55,7 +55,7 @@ static void setup(void) {
   void *window=windows[d];memcpy(icons[d]+8,&window,sizeof(window));
  }
  memcpy(foreign,texts[0],84);
- assert(start(&title_services));rx3_screen_pending();assert(refreshes==2);
+ assert((rx3_framework=&title_services,start()));rx3_screen_pending();assert(refreshes==2);
  assert(rx3_screen_draw_image(0,icons[0]) && rx3_screen_draw_image(0,icons[1]));
 }
 static int press(int d,int begin){return rx3_screen_touch(eye[d][0],eye[d][1],1,begin);}
@@ -79,7 +79,7 @@ tap(0);assert(title_hidden(0) && !title_hidden(1));
 tap(1);assert(title_hidden(0) && title_hidden(1));
 tap(0);assert(!title_hidden(0) && title_hidden(1));
 core_stop();assert(!rx3_screen_clients() && !title_hidden(1));
-assert(start(&title_services));assert(rx3_screen_clients()==1);
+assert((rx3_framework=&title_services,start()));assert(rx3_screen_clients()==1);
 assert(!title_hidden(0) && !title_hidden(1) && !title_hidden(2));
 ''')
 
@@ -99,7 +99,7 @@ assert(lift(0));assert(!title_hidden(0));assert(!press(0,1));
 
     def test_restarting_does_not_complete_a_previous_gesture(self):
         self.case(r'''
-assert(press(0,1));core_stop();assert(start(&title_services));
+assert(press(0,1));core_stop();assert((rx3_framework=&title_services,start()));
 assert(lift(0));assert(!title_hidden(0));
 assert(rx3_image_count()==4);core_stop();assert(!rx3_image_count());
 ''')
@@ -148,14 +148,14 @@ static void quiet_number(const char *s,unsigned long n){(void)s;(void)n;}
 static const char who;
 static unsigned bitmap(unsigned s,const uint16_t *p,unsigned w,unsigned h){return rx3_image_register_bitmap(&who,s,p,w,h);}
 int main(void) {
- struct rx3_services absent={0};assert(!start(&absent));stop();
+ struct rx3_services absent={0};assert(!(rx3_framework=&absent,start()));stop();
  struct rx3_image_service images=rx3_images;images.bitmap=bitmap;
  struct rx3_services services={.screen=&rx3_screen,.images=&images,
   .log_line=quiet,.log_number=quiet_number};
- assert(start(&services));assert(rx3_screen_clients()==1);
+ assert((rx3_framework=&services,start()));assert(rx3_screen_clients()==1);
  stop();assert(rx3_screen_clients()==1);
  rx3_screen_release(&client);rx3_images_owned.unregister_owner(&who);
- assert(start(&services));assert(rx3_screen_clients()==1);
+ assert((rx3_framework=&services,start()));assert(rx3_screen_clients()==1);
  return 0;
 }
 ''', ['core/services/rx3_screen.c','core/services/rx3_images.c'])

@@ -7,12 +7,10 @@
 /* Lib_Obj_CTRL_LIST_BROWSE property index 55, not the generated name suffix 220. */
 #define COLUMN_HEADING_ID 55
 struct column_choice { unsigned int field; const uint16_t *caption; };
-static const struct rx3_services *framework;
 /* The field the DJ picked, and the same choice while the column is registered. */
 static struct column_choice choice;
 static const struct column_choice *shown;
-static struct installed_hook load_hooks[2],sort_hooks[4];
-static struct rx3_browse_view list_view(void){return framework->browse->view();}
+static struct rx3_browse_view list_view(void){return rx3_framework->browse->view();}
 static int (*native_sort_request)(void *,unsigned,unsigned)=(void *)0x110c50u;
 static int (*original_sort_validate)(void *,void *);
 static int (*original_sort_select)(void *,void *,void *);
@@ -139,8 +137,8 @@ static int list_load2(unsigned event){return list_load(1,event);}
 static int install_load_hooks(void)
 {
     static const uint8_t guard[8]={0x10,0x40,0x2d,0xe9,0x00,0x40,0xa0,0xe1};
-    original_load[0]=(void *)framework->hook(&load_hooks[0],0x11d9b0u,guard,(void *)list_load1, (void **)&original_load[0]);
-    if(original_load[0])original_load[1]=(void *)framework->hook(&load_hooks[1],0x11d83cu,guard,(void *)list_load2, (void **)&original_load[1]);
+    original_load[0]=(void *)rx3_hook(0x11d9b0u,guard,(void *)list_load1, (void **)&original_load[0]);
+    if(original_load[0])original_load[1]=(void *)rx3_hook(0x11d83cu,guard,(void *)list_load2, (void **)&original_load[1]);
     return original_load[0] && original_load[1];
 }
 /* Native sort IDs differ from metadata categories. Default/title sorts use
@@ -194,7 +192,7 @@ static int sort_select(void *context,void *response,void *request)
 {
     __atomic_add_fetch(&column_callbacks,1u,__ATOMIC_SEQ_CST);
     unsigned item=h16((uint8_t *)request+0x78);int result;
-    if((item&0xff00u)!=0x7e00u){preserve_field=0;framework->browse->resorted();result=original_sort_select(context,response,request);}
+    if((item&0xff00u)!=0x7e00u){preserve_field=0;rx3_framework->browse->resorted();result=original_sort_select(context,response,request);}
     else {
         unsigned code=item&255u;
         uint8_t *ctx=context;unsigned index=w32(ctx+4);
@@ -255,15 +253,15 @@ static int install_sort_hooks(void)
         {0x112e10,0xe30f38b8,0xe3403326},{0x256030,0xe92d4ff0,0xe1a09002},
         {0x1d2dec,0xe1d131b0,0xe92d4ff0},{0x110c50,0xe92d4070,0xe24dd010}};
     for(unsigned i=0;i<sizeof(guards)/sizeof(*guards);i++)
-        if(memcmp(framework->stock_code(guards[i].address),&guards[i].a,8))return 0;
+        if(memcmp(rx3_framework->stock_code(guards[i].address),&guards[i].a,8))return 0;
     static const uint8_t req_guard[]={0x38,0x40,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
     static const uint8_t sel_guard[]={0xf0,0x4f,0x2d,0xe9,0xc8,0x8f,0x06,0xe3};
-    original_sort_select=(void *)framework->hook(&sort_hooks[1],0x2596ccu,sel_guard,(void *)sort_select, (void **)&original_sort_select);
-    if(original_sort_select)original_sort_validate=(void *)framework->hook(&sort_hooks[0],0x104edcu,req_guard,(void *)sort_validate, (void **)&original_sort_validate);
+    original_sort_select=(void *)rx3_hook(0x2596ccu,sel_guard,(void *)sort_select, (void **)&original_sort_select);
+    if(original_sort_select)original_sort_validate=(void *)rx3_hook(0x104edcu,req_guard,(void *)sort_validate, (void **)&original_sort_validate);
     static const uint8_t key_guard[]={0x01,0x10,0x41,0xe2,0x30,0x40,0x2d,0xe9};
-    if(original_sort_validate)original_sort_keys=(void *)framework->hook(&sort_hooks[2],0x171780u,key_guard,(void *)sort_keys, (void **)&original_sort_keys);
+    if(original_sort_validate)original_sort_keys=(void *)rx3_hook(0x171780u,key_guard,(void *)sort_keys, (void **)&original_sort_keys);
     static const uint8_t dispatch_guard[]={0xf0,0x40,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
-    if(original_sort_keys)original_sort_dispatch=(void *)framework->hook(&sort_hooks[3],0x153530u,dispatch_guard,(void *)sort_dispatch, (void **)&original_sort_dispatch);
+    if(original_sort_keys)original_sort_dispatch=(void *)rx3_hook(0x153530u,dispatch_guard,(void *)sort_dispatch, (void **)&original_sort_dispatch);
     return original_sort_validate && original_sort_select && original_sort_keys && original_sort_dispatch;
 }
 static unsigned header_at(int x,int y)
@@ -299,7 +297,6 @@ static int column_touch(int x,int y,int pressed)
 }
 /* Use the two native Browse scrolling surfaces and their UI timers. No
  * animation thread, font renderer or separate scrolling engine is introduced. */
-static struct installed_hook scroll_hooks[3];
 static void (*original_scroll_prepare)(unsigned,unsigned);
 static void (*original_scroll_start)(const uint16_t *,void *,unsigned);
 static void (*original_scroll_run)(unsigned);
@@ -403,7 +400,7 @@ static void scroll_observe(void *model)
     if(!shown || !list_view().track_layout || !browse_visible() || menu_visible())return;
     unsigned row=w32(scroll_selection);if(row>=12)return;
     void *root=(void *)(unsigned long)w32(root_pointer);if(!root)return;
-    unsigned id=framework->browse->row_id(row);
+    unsigned id=rx3_framework->browse->row_id(row);
     for(unsigned lane=0;lane<2;lane++) {
         int glyph_id=(int)(int16_t)h16(scroll_ids+0x100+(row+lane*12)*2);
         if(model!=object_by_id(root,glyph_id))continue;
@@ -437,13 +434,13 @@ static int install_scroll_hooks(void)
         {0x18e260,0xe92d4070,0xe24dd008},{0x18e2a0,0xe92d4070,0xe1a04001},
         {0x18e730,0xe92d4010,0xe1a04000},{0x1cec2c,0xe3500000,0x0a00000a}};
     for(unsigned i=0;i<sizeof(guards)/sizeof(*guards);i++)
-        if(memcmp(framework->stock_code(guards[i].address),&guards[i].a,8))return 0;
+        if(memcmp(rx3_framework->stock_code(guards[i].address),&guards[i].a,8))return 0;
     static const uint8_t prep[]={0x80,0x30,0x80,0xe0,0xb0,0x22,0x9f,0xe5};
     static const uint8_t start[]={0xf0,0x4f,0x2d,0xe9,0x74,0xa0,0xa0,0xe3};
     static const uint8_t run[]={0xf0,0x4f,0x2d,0xe9,0x74,0x40,0xa0,0xe3};
-    original_scroll_prepare=(void *)framework->hook(&scroll_hooks[0],0x2995c8u,prep,(void *)scroll_prepare, (void **)&original_scroll_prepare);
-    if(original_scroll_prepare)original_scroll_start=(void *)framework->hook(&scroll_hooks[1],0x2955d8u,start,(void *)scroll_start, (void **)&original_scroll_start);
-    if(original_scroll_start)original_scroll_run=(void *)framework->hook(&scroll_hooks[2],0x29992cu,run,(void *)scroll_run, (void **)&original_scroll_run);
+    original_scroll_prepare=(void *)rx3_hook(0x2995c8u,prep,(void *)scroll_prepare, (void **)&original_scroll_prepare);
+    if(original_scroll_prepare)original_scroll_start=(void *)rx3_hook(0x2955d8u,start,(void *)scroll_start, (void **)&original_scroll_start);
+    if(original_scroll_start)original_scroll_run=(void *)rx3_hook(0x29992cu,run,(void *)scroll_run, (void **)&original_scroll_run);
     return original_scroll_run!=0;
 }
 /* Native glyph ABI: rect at 0x18, UTF-16 at 0x34, length byte at 0x38.
@@ -589,9 +586,9 @@ static const struct rx3_screen_client column_screen={
 static int column_start(void)
 {
     if(!install_load_hooks() || !install_sort_hooks() || !install_scroll_hooks() ||
-       !framework->browse->add_column(&column_rows))return 0;
+       !rx3_add_column(&column_rows))return 0;
     __atomic_store_n(&shown,&choice,__ATOMIC_SEQ_CST);
-    return framework->screen->claim(&column_screen);
+    return rx3_claim_screen(&column_screen);
 }
 /* The core has detached the hooks and released the rows and the screen. */
 static void column_stop(void)

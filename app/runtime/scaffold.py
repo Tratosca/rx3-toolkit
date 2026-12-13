@@ -61,9 +61,8 @@ MODULE_SOURCE = """/* SPDX-License-Identifier: MPL-2.0 */
 
 /* The core starts this while the module is on: in the image and not switched
    off from Utility. Nothing to check here. */
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    (void)services;
     /* Request shared services here; return 0 on partial failure. */
     return 1;
 }

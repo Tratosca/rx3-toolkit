@@ -5,10 +5,6 @@
 #include "../core/api/rx3_module_api.h"
 static const char owner[]="asshole-mode";
 #include "rx3_asshole_artwork.h"
-static const struct rx3_image_service *images;
-static const struct rx3_screen_service *screen;
-static void (*note)(const char *);
-static void (*note_number)(const char *, unsigned long);
 static unsigned int hidden, eye_images[4];
 /* Decks whose title group must be invalidated on the next UI pass. */
 static unsigned int refresh;
@@ -56,7 +52,7 @@ static int title_adapter_supported(void)
                   !memcmp((void *)title_origin,origin_guard,8) &&
                   !memcmp((void *)title_refresh,refresh_guard,8);
         title_abi_checked=1;
-        if (!title_abi_supported) note("title visibility disabled: unexpected native UI ABI");
+        if (!title_abi_supported) rx3_framework->log_line("title visibility disabled: unexpected native UI ABI");
     }
     return title_abi_supported;
 }
@@ -111,15 +107,15 @@ static int title_draw_eye(void *render,const void *glyph)
     title_hits[deck][0]=ox+96;title_hits[deck][1]=oy+4;
     title_hits[deck][2]=ox+133;title_hits[deck][3]=oy+53;
     if (positioned && !(title_visible&(1u<<(unsigned int)deck))) {
-        note(deck?"title eye attached: deck 2":"title eye attached: deck 1");
-        note_number("title eye touch left = ", (unsigned long)title_hits[deck][0]);
-        note_number("title eye touch top = ", (unsigned long)title_hits[deck][1]);
+        rx3_framework->log_line(deck?"title eye attached: deck 2":"title eye attached: deck 1");
+        rx3_framework->log_number("title eye touch left = ", (unsigned long)title_hits[deck][0]);
+        rx3_framework->log_number("title eye touch top = ", (unsigned long)title_hits[deck][1]);
     }
     if(positioned)title_visible|=1u<<(unsigned int)deck;
     else title_visible&=~(1u<<(unsigned int)deck);
-    unsigned int artwork=title_image((unsigned int)deck,images->light_active());
+    unsigned int artwork=title_image((unsigned int)deck,rx3_framework->images->light_active());
     if(!artwork) return 0;
-    screen->draw_image(render,glyph,104,15,129,38,artwork);
+    rx3_framework->screen->draw_image(render,glyph,104,15,129,38,artwork);
     return 1;
 }
 static void title_refresh_pending(void)
@@ -138,7 +134,7 @@ static void title_refresh_pending(void)
 }
 static int title_touch_hit(int x,int y)
 {
-    if(!screen->deck_view() || !title_adapter_supported()) return -1;
+    if(!rx3_framework->screen->deck_view() || !title_adapter_supported()) return -1;
     for(unsigned int deck=0;deck<2u;deck++) {
         const int *box=title_hits[deck];
         if((title_visible&(1u<<deck)) && x>=box[0] && x<=box[2] &&
@@ -168,8 +164,8 @@ static int title_touch(int x,int y,int pressed)
         if(!cancelled) {
             title_activate((unsigned int)captured);
             __atomic_fetch_or(&refresh,1u<<(unsigned int)captured,__ATOMIC_SEQ_CST);
-            note_number("title hidden deck 1 = ", (unsigned long)title_hidden(0));
-            note_number("title hidden deck 2 = ", (unsigned long)title_hidden(1));
+            rx3_framework->log_number("title hidden deck 1 = ", (unsigned long)title_hidden(0));
+            rx3_framework->log_number("title hidden deck 2 = ", (unsigned long)title_hidden(1));
         }
         captured=-1;
     }
@@ -190,20 +186,19 @@ static int register_artwork(void)
             unsigned int c=(foreground*coverage+background*(16u-coverage)+8u)/16u;
             pixels[y*26+x]=coverage?(uint16_t)(((c>>3)<<11)|((c>>2)<<5)|(c>>3)):0xf81fu;
         }
-        eye_images[variant]=images->bitmap(0xbf3u,pixels,26u,24u);
+        eye_images[variant]=rx3_bitmap(0xbf3u,pixels,26u,24u);
         if(!eye_images[variant]) return 0;
     }
     return 1;
 }
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    screen=services->screen;images=services->images;
-    note=services->log_line;note_number=services->log_number;
-    if(!screen || !images || !images->bitmap || !images->light_active || !note || !note_number)
+    if(!rx3_framework->screen || !rx3_framework->images || !rx3_framework->images->bitmap ||
+       !rx3_framework->images->light_active || !rx3_framework->log_line || !rx3_framework->log_number)
         return 0;
     __atomic_store_n(&hidden,0u,__ATOMIC_SEQ_CST);
     captured=-1;
-    if(!register_artwork() || !screen->claim(&client)) return 0;
+    if(!register_artwork() || !rx3_claim_screen(&client)) return 0;
     /* Draw both decks with the eye from the first frame. */
     __atomic_store_n(&refresh,3u,__ATOMIC_SEQ_CST);
     return 1;
@@ -213,6 +208,5 @@ static void stop(void)
 {
     __atomic_store_n(&hidden,0u,__ATOMIC_SEQ_CST);
     memset(eye_images,0,sizeof(eye_images));
-    screen=0;images=0;
 }
 RX3_MODULE(rx3_asshole_module, .name=owner, .start=start, .stop=stop);

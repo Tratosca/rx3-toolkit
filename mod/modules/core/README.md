@@ -27,12 +27,12 @@ rbp already renders notices such as EMERGENCY LOOP through `ui::Caution`. The ad
 
 `services/rx3_notice.c` only arbitrates toolkit requests: copied text, ownership, queue order, priority, duration and cancellation. Native placement and rendering stay with rbp, and calls run on its render thread. Toolkit queue priority does not override the player's own caution priority. The adapter's hardware behaviour is still awaiting acceptance on the RX3.
 
-New modules call `services->notices->post(...)`, handle the returned queue status and check service availability first. An accepted request does not prove the notice was displayed. The translated startup notice uses the same queue through a local adapter. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit notifications. This switch does not disable rbp's own warnings.
+New modules call `rx3_framework->notices->post(...)`, which keeps an explicit owner, handle the returned queue status and check service availability first. An accepted request does not prove the notice was displayed. The translated startup notice uses the same queue through a local adapter. `RX3_MESSAGES=0` or `/tmp/rx3-messages.off` disables toolkit notifications. This switch does not disable rbp's own warnings.
 
 ## Building and extending
 
 Run `make hook test preflight PYTHON=.venv/bin/python`. The symbol test rejects imports outside the known player set; the framework tests compile modules without the performance implementation and rebuild from packaged manifest inputs.
 
-New runtime modules include `api/rx3_module_api.h` and declare themselves with `RX3_MODULE(...)`. The core starts them in their manifest `order`.
+New runtime modules include `api/rx3_module_api.h` and declare themselves with `RX3_MODULE(...)`. The core starts them in their manifest `order`. It fills the module's `rx3_framework` before `start(void)`, so a module stores no service pointer. A module registers through flat functions such as `rx3_on_key()`, `rx3_register_row()` or `rx3_hook()`. Each registration belongs to the module that is starting, the core undoes it when that module stops, and a missing service answers 0.
 
 `tests/test_module_boundaries.py` rejects any include outside `api/` from a module and any module include from the core, with no exception. `tests/test_extracted_modules.py` links every module unit alone and checks it imports libc names only.

@@ -81,8 +81,8 @@ static int shown;
 static int native_icon(unsigned c,int selected,int side){(void)selected;return side?228:(c==52?227:225);}
 static int native_show(void *w,int object,int im){(void)w;(void)object;shown=im;return 1;}
 static void native_set(unsigned side,unsigned row){(void)row;assert(icon(draw_category,0,side)==227);show_icon(0,0,draw_image);}
-static void *install(struct installed_hook *h,unsigned long addr,const uint8_t g[8],void *r,void **o){
-    (void)h;(void)g;(void)o;assert(r);installs++;
+static void *install(unsigned long addr,const uint8_t g[8],void *r,void **o){
+    (void)g;(void)o;assert(r);installs++;
     if(installs==fail_install)return 0;
     if(addr==SET_ICON)return (void *)native_set;
     if(addr==SHOW_ICON)return (void *)native_show;
@@ -110,7 +110,7 @@ static void expect_colour(unsigned id,unsigned source,uint16_t rgb){
     assert(variants_seen[id-0x1700].source==source && variants_seen[id-0x1700].to==rgb);
 }
 int main(void){
-    chosen="15";assert(start(&api));assert(rules==14 && registered==15);
+    chosen="15";assert((rx3_framework=&api,start()));assert(rules==14 && registered==15);
     unsigned categories[]={KEY_YELLOW,KEY_ORANGE,KEY_RED};
     unsigned candidates[]={19,5,23}; /* from 8A: 10A, 3A, 12A */
     uint16_t rgb[]={0xffe0,0xfc00,0xf800};
@@ -145,15 +145,15 @@ int main(void){
             assert(category(15,0,candidates[c],7)==((mask&(2u<<c))?categories[c]:7));
     }
     core_stop();
-    chosen="1";assert(start(&api));assert(rules==0);core_stop();
-    chosen="bad";assert(start(&api));assert(rules==2);core_stop();
-    chosen=0;assert(start(&api));assert(rules==2);core_stop();
+    chosen="1";assert((rx3_framework=&api,start()));assert(rules==0);core_stop();
+    chosen="bad";assert((rx3_framework=&api,start()));assert(rules==2);core_stop();
+    chosen=0;assert((rx3_framework=&api,start()));assert(rules==2);core_stop();
     for(unsigned failure=1;failure<=3;failure++) {
-        installs=0;fail_install=failure;assert(!start(&api));core_stop();
+        installs=0;fail_install=failure;assert(!(rx3_framework=&api,start()));core_stop();
     }
     fail_install=0;
     for(unsigned failure=1;failure<=15;failure++) {
-        installs=0;fail_registration=failure;assert(!start(&api));core_stop();
+        installs=0;fail_registration=failure;assert(!(rx3_framework=&api,start()));core_stop();
     }
     return 0;
 }

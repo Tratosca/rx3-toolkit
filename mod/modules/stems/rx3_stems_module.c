@@ -12,9 +12,8 @@
  */
 #include "../core/api/rx3_module_api.h"
 #include "rx3_stems_mix.h"
-static const struct rx3_services *framework;
-#define log_line framework->log_line
-#define log_number framework->log_number
+#define log_line rx3_framework->log_line
+#define log_number rx3_framework->log_number
 
 static size_t str_length(const char *s)
 {
@@ -52,14 +51,14 @@ static int stems_any_deck_loading(void)
    the core gives the on-screen toggles, so the two cannot drift apart. */
 static int blink_phase_is_on(void)
 {
-    return framework->input->blink_on();
+    return rx3_framework->input->blink_on();
 }
 
 /* Nothing of this module blinks: the next indication starts on its on phase. */
 static void stems_blink_idle(void)
 {
     if (!stems_echo_running(&stems_decks[0], 7u) && !stems_echo_running(&stems_decks[1], 7u))
-        framework->input->blink_restart();
+        rx3_framework->input->blink_restart();
 }
 
 /* Watcher thread while the STEMS tab is open, since a pad handler may not
@@ -77,7 +76,7 @@ static void release_payload(struct stem_payload *payload)
 {
     if (payload->block) {
         munmap(payload->block, payload->block_size);
-        framework->memory->release(&stems_decks, payload->block_size);
+        rx3_framework->memory->release(&stems_decks, payload->block_size);
     }
     memset(payload, 0, sizeof(*payload));
 }
@@ -147,12 +146,11 @@ static int stems_configured(void)
     return directory && directory[0];
 }
 
-static int stems_start(const struct rx3_services *services)
+static int stems_start(void)
 {
-    framework = services;
-    if (!services->audio || !services->input || !services->panels ||
-        !services->memory ||
-        !services->loader) return 0;
+    if (!rx3_framework->audio || !rx3_framework->input || !rx3_framework->panels ||
+        !rx3_framework->memory ||
+        !rx3_framework->loader) return 0;
     stems_dir = getenv("RX3_STEMS_DIR");
     if (stems_dir && !stems_dir[0]) stems_dir = 0;
     if (!stems_dir) return 0;
@@ -161,7 +159,7 @@ static int stems_start(const struct rx3_services *services)
 
 static void stems_stop(void)
 {
-    if (!framework || !framework->loader) return;
+    if (!rx3_framework || !rx3_framework->loader) return;
     stems_feature_remove();
 }
 

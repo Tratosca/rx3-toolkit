@@ -24,7 +24,6 @@ static const uint8_t effective_master_tempo_guard[8]={0x08,0x40,0x2d,0xe9,0x00,0
 static int (*effective_tempo_rate)(int)=(void *)EFFECTIVE_TEMPO_RATE;
 static int (*effective_master_tempo)(int)=(void *)EFFECTIVE_MASTER_TEMPO;
 static void (*effective_original_gui)(int);
-static struct installed_hook effective_gui_hook;
 static unsigned effective_callbacks,effective_enabled;
 /* Heard shift per deck: tempo semitones in bits 0-7 (signed), "~" in bit 8,
  * and the KEY shift in bits 9-13 so a KEY change also refreshes the line. */
@@ -119,8 +118,8 @@ static void keyshift_effective_poll(void)
         int key;
         do {
             key=keyshift_base_key(deck);
-            if(framework->browse && framework->browse->deck_key)
-                framework->browse->deck_key(deck,rx3_harmonic_shifted(key,keyshift_tempo_semitones(deck)),
+            if(rx3_framework->browse && rx3_framework->browse->deck_key)
+                rx3_framework->browse->deck_key(deck,rx3_harmonic_shifted(key,keyshift_tempo_semitones(deck)),
                                             rx3_keyshift_semitones(deck));
         } while(key!=keyshift_base_key(deck));
         __atomic_store_n(&keyshift_refresh_pending,1u,__ATOMIC_SEQ_CST);
@@ -136,14 +135,14 @@ static void keyshift_effective_remove(void)
 }
 static int keyshift_effective_install(void)
 {
-    if(!framework->module_active("effective-key"))return 0;
+    if(!rx3_framework->module_active("effective-key"))return 0;
 #if defined(__arm__)
     if(memcmp((const void *)EFFECTIVE_TEMPO_RATE,effective_tempo_rate_guard,8) ||
        memcmp((const void *)EFFECTIVE_TEMPO_RANGE,effective_tempo_range_guard,8) ||
        memcmp((const void *)EFFECTIVE_MASTER_TEMPO,effective_master_tempo_guard,8))return 0;
-    effective_original_gui=(void *)install_hook(&effective_gui_hook,EFFECTIVE_TITLE_TO_GUI,
-                                                effective_title_to_gui_guard,(void *)keyshift_effective_gui,
-                                                (void **)&effective_original_gui);
+    effective_original_gui=(void *)rx3_hook(EFFECTIVE_TITLE_TO_GUI,
+                                            effective_title_to_gui_guard,(void *)keyshift_effective_gui,
+                                            (void **)&effective_original_gui);
     if(!effective_original_gui)return 0;
     effective_enabled=1;
     log_line("keyshift: heard key follows the tempo fader with MASTER TEMPO off");

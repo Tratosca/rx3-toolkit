@@ -116,7 +116,7 @@ extern const struct rx3_module rx3_samples_module;
 int main(void) {
     setenv("RX3_SAMPLES_DIR", "/nonexistent-samples", 1);
     assert(rx3_samples_module.configured());
-    assert(rx3_samples_module.start(&services));
+    assert((*rx3_samples_module.services=&services,rx3_samples_module.start()));
     assert(modes == 1 && masters == 1 && pads == 1 && keys == 1 && leds == 1 && rows == 1);
     assert(row && row->panel_id == 3 && row->activate);
     /* The pads belong to the player until the panel is shown. */
@@ -141,7 +141,7 @@ int main(void) {
     assert(jobs == 1 && loader_releases == 1);
     for (unsigned at = 1; at <= 8; at++) {
         calls = 0; fail_at = at;
-        assert(!rx3_samples_module.start(&services) == (at != 5));
+        assert(!(*rx3_samples_module.services=&services,rx3_samples_module.start()) == (at != 5));
         core_stop(rx3_samples_module.stop);
         assert(loader_releases == 1 + at);
     }
@@ -169,7 +169,7 @@ int main(void) {
     for (int i = 44; i < (int)sizeof(wav); i += 2) le(wav + i, 0x4000, 2);
     FILE *out = fopen(path, "wb"); assert(out && fwrite(wav, 1, sizeof(wav), out) == sizeof(wav)); fclose(out);
     setenv("RX3_SAMPLES_DIR", folder, 1);
-    assert(rx3_samples_module.start(&services));
+    assert((*rx3_samples_module.services=&services,rx3_samples_module.start()));
     row->activate(1);
     struct rx3_pad_event press = {0x4117, 0, 1, 0, 0};
     assert(pad(&press));
@@ -190,7 +190,7 @@ extern const struct rx3_module rx3_stems_module;
 int main(void) {
     setenv("RX3_STEMS_DIR", "/nonexistent-stems", 1);
     assert(rx3_stems_module.configured());
-    assert(rx3_stems_module.start(&services));
+    assert((*rx3_stems_module.services=&services,rx3_stems_module.start()));
     assert(streams == 1 && pads == 1 && leds == 1 && rows == 1);
     assert(row && row->panel_id == 2);
     /* No stem files: the deck stays stock, its pads stay native. */
@@ -212,7 +212,7 @@ int main(void) {
     assert(loader_releases == 1);
     for (unsigned at = 1; at <= 5; at++) {
         calls = 0; fail_at = at;
-        assert(!rx3_stems_module.start(&services));
+        assert(!(*rx3_stems_module.services=&services,rx3_stems_module.start()));
         core_stop(rx3_stems_module.stop);
         assert(loader_releases == 1 + at);
     }

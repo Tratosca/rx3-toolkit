@@ -18,11 +18,11 @@ static struct {
    allocation remains resident, including during theme changes and shutdown. */
 static void theme_prepare_conversion(void)
 {
-    if (!theme_enabled || !framework->images->variants_ready()) return;
+    if (!theme_enabled || !rx3_framework->images->variants_ready()) return;
     uint64_t now = monotonic_enough_us();
     if (now < theme_memory_next_us) return;
     theme_memory_next_us = now + 250000u;
-    const struct rx3_memory_service *memory = framework->memory;
+    const struct rx3_memory_service *memory = rx3_framework->memory;
     unsigned long available = memory->available_kb();
     __atomic_store_n(&theme_memory_kb, available, __ATOMIC_SEQ_CST);
     if (__atomic_load_n(&theme_arena, __ATOMIC_SEQ_CST) || available < THEME_ARENA_FLOOR_KB) return;
@@ -50,14 +50,14 @@ static void theme_remap_image(unsigned int image)
         image == 0x829u || image == 0x820u || image == 0x81au ||
         image == 0x7eeu || image == 0x7fbu ||
         image == 0x96du) return;
-    if (!framework->images->variants_ready() || image >= STOCK_IMAGE_COUNT) return;
+    if (!rx3_framework->images->variants_ready() || image >= STOCK_IMAGE_COUNT) return;
     unsigned int bit = 1u << (image & 7u);
     if (!(theme_id_done[image >> 3u] & bit)) theme_requested[image >> 3u] |= bit;
 }
 
 static void theme_publish_conversion(unsigned int image, const uint16_t *pixels)
 {
-    (void)framework->images->publish_variant(image, pixels);
+    (void)rx3_framework->images->publish_variant(image, pixels);
     unsigned int bit = 1u << (image & 7u);
     theme_id_done[image >> 3u] |= bit;
     theme_requested[image >> 3u] &= ~bit;
@@ -77,7 +77,7 @@ static int theme_next_request(void)
 static int theme_begin_conversion(unsigned int image)
 {
     struct rx3_native_image native;
-    int known = framework->images->native_image(image, &native);
+    int known = rx3_framework->images->native_image(image, &native);
     uint64_t bytes = known ? (uint64_t)native.width * native.height * 2u : 0u;
     const uint16_t *source = known ? native.pixels : 0;
     if (!known || (native.format != THEME_FORMAT_RGB565 &&
@@ -119,14 +119,14 @@ static int theme_begin_conversion(unsigned int image)
 static int theme_run_conversions(void)
 {
     uint8_t *arena = __atomic_load_n(&theme_arena, __ATOMIC_SEQ_CST);
-    if (!arena || !framework->images->variants_ready() ||
+    if (!arena || !rx3_framework->images->variants_ready() ||
         __atomic_load_n(&theme_memory_kb, __ATOMIC_SEQ_CST) < THEME_CONVERT_RESERVE_KB) return 0;
     /* A partial result belongs to the mode it was started in. Its source stays
        queued, and its uncommitted arena space can be reused on a mode change. */
     if (theme_job.source) {
         struct rx3_native_image native;
         if (theme_job.light != !theme_global_dark ||
-            !framework->images->native_image(theme_job.image, &native) ||
+            !rx3_framework->images->native_image(theme_job.image, &native) ||
             theme_job.source != native.pixels ||
             theme_job.count != native.width * native.height)
             memset(&theme_job, 0, sizeof(theme_job));

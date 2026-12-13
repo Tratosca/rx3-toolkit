@@ -51,7 +51,7 @@ static int stems_load_payload(int fd, struct stem_payload *destination,
         return 0;
     /* The player keeps its reserve; the shared ledger counts what other
        modules are allocating at this moment. */
-    const struct rx3_memory_service *memory = framework->memory;
+    const struct rx3_memory_service *memory = rx3_framework->memory;
     if (!memory->reserve(&stems_decks, bytes, RX3_STEMS_PLAYER_RESERVE_KIB)) return 0;
     void *block = mmap(0, bytes, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
     if (block == MAP_FAILED) {
@@ -94,7 +94,7 @@ static unsigned int stems_load_set(const int fds[3], struct stem_payload next[3]
 
 static int stems_loader_stopping(void)
 {
-    return framework->loader->stopping(&stems_decks);
+    return rx3_framework->loader->stopping(&stems_decks);
 }
 
 static int stems_request_cancelled(const void *opaque)
@@ -263,7 +263,7 @@ static void stems_feature_track_did_load(unsigned int deck, void *reader,
     stems_unlock();
     if (request != MAP_FAILED) {
         const struct rx3_load_job job = {stems_load_pending, 0, 0};
-        if (!framework->loader->submit(&stems_decks, &job))
+        if (!rx3_framework->loader->submit(&stems_decks, &job))
             log_line("stems: loader queue full, the load waits for the next job");
     }
 }

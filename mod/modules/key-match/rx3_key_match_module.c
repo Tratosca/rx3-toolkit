@@ -9,8 +9,6 @@
 #define KEY_ORANGE 121u
 #define KEY_RED 122u
 #define COLOUR_COUNT 3u
-static const struct rx3_services *framework;
-static struct installed_hook icon_hook,set_hook,show_hook;
 static unsigned int rules=0, coloured_images[COLOUR_COUNT][5];
 static const uint16_t colours[COLOUR_COUNT]={0xffe0u,0xfc00u,0xf800u};
 /* Native Browse icon composition is serialized on the UI thread. */
@@ -61,24 +59,23 @@ static unsigned category(unsigned reference,unsigned native_keys,unsigned key,un
     }
 }
 static const struct rx3_browse_marker markers={category};
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    framework=services;
-    rules=rx3_match_rules(framework->settings->value("key-match.rules"));
+    rules=rx3_match_rules(rx3_framework->settings->value("key-match.rules"));
     /* Guards generated from rbp SHA256 60bcbd88...f3b09 (1.19). */
     static const uint8_t icon_guard[8]={0x77,0x0,0x50,0xe3,0x4,0x40,0x2d,0xe5};
     for(unsigned colour=0;colour<COLOUR_COUNT;colour++) {
         for(unsigned i=0;i<5;i++) {
-            coloured_images[colour][i]=framework->images->recolour(0xa0fu+i,0x07e0u,colours[colour]);
+            coloured_images[colour][i]=rx3_recolour(0xa0fu+i,0x07e0u,colours[colour]);
             if(!coloured_images[colour][i])return 0;
         }
     }
     static const uint8_t set_guard[8]={0xf0,0x4f,0x2d,0xe9,0x01,0x50,0xa0,0xe1};
     static const uint8_t show_guard[8]={0x01,0x00,0x72,0xe3,0x70,0x40,0x2d,0xe9};
-    original_set=(void *)framework->hook(&set_hook,SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
-    original_show=(void *)framework->hook(&show_hook,SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
-    original_icon=(icon_fn)framework->hook(&icon_hook,ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
-    if(!original_icon || !original_set || !original_show || !framework->browse->add_marker(&markers))return 0;
+    original_set=(void *)rx3_hook(SET_ICON,set_guard,(void *)set_icon, (void **)&original_set);
+    original_show=(void *)rx3_hook(SHOW_ICON,show_guard,(void *)show_icon, (void **)&original_show);
+    original_icon=(icon_fn)rx3_hook(ICON_ID,icon_guard,(void *)icon, (void **)&original_icon);
+    if(!original_icon || !original_set || !original_show || !rx3_add_marker(&markers))return 0;
     __atomic_store_n(&enabled,1u,__ATOMIC_SEQ_CST);
     return 1;
 }
@@ -92,6 +89,6 @@ static void stop(void)
 /* The ENERGY BOOST rules the DJ changes in Utility apply from the next tick. */
 static void tick(void)
 {
-    rules=rx3_match_rules(framework->settings->value("key-match.rules"));
+    rules=rx3_match_rules(rx3_framework->settings->value("key-match.rules"));
 }
 RX3_MODULE(rx3_key_match_module, .name="key-match", .start=start, .stop=stop, .tick=tick);

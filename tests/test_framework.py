@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MPL-2.0
 """Compile the public contracts without the performance implementation."""
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -95,7 +96,7 @@ static void info(void *data,unsigned count,unsigned deck) {
 static void convert(unsigned deck){converts++;if(deck<2)set_line(deck,15,"9A");}
 static const struct rx3_services services={0};
 int main(void) {
-    framework=&services;keyshift_key_line=get_line;
+    rx3_framework=&services;keyshift_key_line=get_line;
     keyshift_original_info=info;keyshift_original_convert=convert;keyshift_metadata_active=1;
     keyshift_metadata_info("9A",1,1);
     assert(keyshift_track_key[1]==16 && keyshift_track_key[0]==-1);
@@ -122,8 +123,8 @@ int main(void) {
 extern const struct rx3_module rx3_keyshift_module;
 static const struct rx3_pad_row *row;
 static unsigned installs, reject, reject_row;
-static void *hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
-    (void)h; (void)g; assert(a==0x000a0e54 && r); installs++;
+static void *hook(unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
+    (void)g; assert(a==0x000a0e54 && r); installs++;
     return reject ? 0 : (void *)1;
 }
 static void log_message(const char *s){assert(s);}
@@ -145,7 +146,7 @@ static const struct rx3_settings_service settings={value};
 static const struct rx3_services services={.browse=&browse,.hook=hook,.log_line=log_message,
     .panels=&panels,.module_active=module_on,.settings=&settings};
 int main(void) {
-    assert(rx3_keyshift_module.start(&services));
+    assert((*rx3_keyshift_module.services=&services,rx3_keyshift_module.start()));
     assert(row && row->panel_id==1 && installs==1);
     assert(rx3_keyshift_module.audio_started && rx3_keyshift_module.text_observed);
     /* Manual shift and track replacement through public callbacks only. */
@@ -169,9 +170,9 @@ int main(void) {
     if(rx3_keyshift_module.track_did_load)rx3_keyshift_module.track_did_load(0,0,0);
     assert(row->caption(0,0,1)[0]=='8' && row->caption(0,0,1)[1]=='A');
     core_stop();
-    reject=1;assert(!rx3_keyshift_module.start(&services));
+    reject=1;assert(!(*rx3_keyshift_module.services=&services,rx3_keyshift_module.start()));
     core_stop();
-    reject=0;reject_row=1;assert(!rx3_keyshift_module.start(&services));
+    reject=0;reject_row=1;assert(!(*rx3_keyshift_module.services=&services,rx3_keyshift_module.start()));
     core_stop();assert(installs==3);
     return 0;
 }
@@ -183,7 +184,7 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include <sched.h>
 static unsigned entered, finish, done, stopping, stopped, texts, reports, loads;
-static int start(const struct rx3_services *s){assert(s->hook);return 1;}
+static int start(void){assert(rx3_framework->hook);return 1;}
 static void stop(void){assert(__atomic_load_n(&done,__ATOMIC_SEQ_CST));stopped++;}
 static void audio(unsigned rate){
     assert(rate==48000);__atomic_store_n(&entered,1,__ATOMIC_SEQ_CST);
@@ -248,8 +249,8 @@ int main(void){
 #include "core/runtime/rx3_modules.h"
 static unsigned int enabled=1, fail=1, started[2], stopped[2], sequence;
 static int configured(void) { return enabled; }
-static int start_a(const struct rx3_services *s) { assert(s->log_line); started[0]++; return 1; }
-static int start_b(const struct rx3_services *s) { assert(s->hook); started[1]++; return !fail; }
+static int start_a(void) { assert(rx3_framework->log_line); started[0]++; return 1; }
+static int start_b(void) { assert(rx3_framework->hook); started[1]++; return !fail; }
 static void stop_a(void) { stopped[0]=++sequence; }
 static void stop_b(void) { stopped[1]=++sequence; }
 RX3_MODULE(rx3_search_module,.name="a",.configured=configured,.start=start_a,.stop=stop_a);
@@ -290,19 +291,19 @@ int main(void) {
 #include "core/runtime/rx3_modules.h"
 #include "core/services/rx3_images.h"
 #include "core/services/rx3_panels.h"
-static struct installed_hook first, second;
+static struct installed_hook *first, *second;
 static char trace[64]; static unsigned traced, stuck;
 static void note(char c) { trace[traced++]=c; }
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
-    (void)a;(void)g;(void)o; note(h==&first?'I':'i'); return r;
+    (void)g;(void)o; if(a==0x1000)first=h; else second=h;
+    h->record=(struct hook_record *)1; note(h==first?'I':'i'); return r;
 }
 int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
-int detach_hook(struct installed_hook *h) { note(h==&first?'D':'d'); return !(stuck && h==&second); }
-int release_hook(struct installed_hook *h) { note(h==&first?'R':'r'); return 1; }
+int detach_hook(struct installed_hook *h) { note(h==first?'D':'d'); return !(stuck && h==second); }
+int release_hook(struct installed_hook *h) { note(h==first?'R':'r'); h->record=0; return 1; }
 void log_line(const char *s) { assert(s); }
 static int added(const struct rx3_utility_choice *row) { (void)row; note('U'); return 1; }
 static void removed(const struct rx3_utility_choice *row) { (void)row; note('u'); }
-static const struct rx3_services *framework;
 static const struct rx3_pad_widget widgets[1]={{RX3_PAD_BUTTON,1}};
 static const struct rx3_pad_row row={.panel_id=5,.count=1,.widgets=widgets};
 static const uint16_t label[]={'X',0},dark[]={'D',0},light[]={'L',0};
@@ -313,13 +314,12 @@ static const struct rx3_utility_choice choice={label,choices,2u,28u,current,chos
 static void replacement(void) {}
 static const uint16_t pixel[1]={0xf800};
 static unsigned fail, stops;
-static int start(const struct rx3_services *s) {
-    framework=s;
-    return s->hook(&first,0x1000,0,(void *)replacement,0) &&
-           s->hook(&second,0x2000,0,(void *)replacement,0) &&
-           s->images->recolour(0xa0fu,1,2) && s->images->replace(0x63fu,pixel,0,1,1) &&
-           s->panels->register_row(&row) &&
-           s->utility->add_row(&choice) && !fail;
+static int start(void) {
+    return rx3_framework->hook(0x1000,0,(void *)replacement,0) &&
+           rx3_framework->hook(0x2000,0,(void *)replacement,0) &&
+           rx3_framework->images->recolour(0xa0fu,1,2) && rx3_framework->images->replace(0x63fu,pixel,0,1,1) &&
+           rx3_framework->panels->register_row(&row) &&
+           rx3_framework->utility->add_row(&choice) && !fail;
 }
 /* Everything but the trampolines is gone when stop() runs. */
 static void stop(void) {
@@ -333,14 +333,17 @@ int main(void) {
     /* A start that fails halfway: hooks detached newest first, the rest
        released, stop(), then the trampolines. */
     fail=1; assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
-    assert(!strcmp(trace,"IiUdDuSrR"));
+    assert(!strcmp(trace,"IiUdDuSrR") && first!=second);
+    /* The core holds the handles; released ones serve again. */
+    struct installed_hook *const was[2]={first,second};
     /* Outside start() nothing registers: there is no module to own it. */
-    assert(!framework->hook(&first,0x1000,0,(void *)replacement,0) &&
-           !framework->images->recolour(0xa0fu,1,2) && !framework->panels->register_row(&row));
+    assert(!rx3_framework->hook(0x1000,0,(void *)replacement,0) &&
+           !rx3_framework->images->recolour(0xa0fu,1,2) && !rx3_framework->panels->register_row(&row));
     /* A module that started is released the same way when it stops. */
     memset(trace,0,sizeof(trace)); traced=0; fail=0;
     assert(rx3_modules_start()==1 && rx3_image_count()==1 && rx3_panel_find(5));
     rx3_modules_stop(); assert(!strcmp(trace,"IiUdDuSrR") && stops==2);
+    assert(first==was[0] && second==was[1]);
     /* A hook that stays attached keeps the whole module, its state included. */
     memset(trace,0,sizeof(trace)); traced=0; stuck=1;
     assert(rx3_modules_start()==1); rx3_modules_stop();
@@ -349,13 +352,68 @@ int main(void) {
 }
 ''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
 
+    def test_a_full_hook_pool_fails_the_start_and_rolls_the_module_back(self):
+        self.run_units(r'''
+#include "core/api/rx3_module_api.h"
+#include "core/runtime/rx3_modules.h"
+#include "core/services/rx3_hooks.h"
+static unsigned installed, released, stopped, refused;
+static unsigned long refused_at;
+void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {
+    (void)a;(void)g;(void)o; h->record=(struct hook_record *)1; installed++; return r;
+}
+int uninstall_hook(struct installed_hook *h) { (void)h; return 1; }
+int detach_hook(struct installed_hook *h) { (void)h; return 1; }
+int release_hook(struct installed_hook *h) { h->record=0; released++; return 1; }
+void log_line(const char *s) { assert(s); }
+void rx3_log_number(const char *s, unsigned long v) {
+    if (strstr(s,"every handle in use")) { refused++; refused_at=v; }
+}
+static void replacement(void) {}
+/* One hook more than the pool holds. */
+static int start(void) {
+    for (unsigned long i=0; i<=RX3_HOOK_LIMIT; i++)
+        if (!rx3_hook(0x1000+16*i,0,(void *)replacement,0)) return 0;
+    return 1;
+}
+static void stop(void) { stopped++; }
+RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
+int main(void) {
+    setenv("RX3_RUNTIME_MODULE_SET","core a|",1);
+    assert(rx3_modules_start()==0 && rx3_modules_failures()==1);
+    assert(installed==RX3_HOOK_LIMIT && refused==1 && refused_at==0x1000+16*RX3_HOOK_LIMIT);
+    assert(released==RX3_HOOK_LIMIT && stopped==1);
+    return 0;
+}
+''', ['core/runtime/rx3_modules.c', 'core/services/rx3_notice.c', 'core/services/rx3_dsp.c', 'core/services/rx3_panels.c'])
+
+    def test_the_shipped_hooks_fit_the_pool_with_margin(self):
+        # Every hook can be live at once: modules have no conflicts. Count the
+        # core's handles and the modules' rx3_hook() calls, an upper bound.
+        hooks = (MODULES / 'core/services/rx3_hooks.h').read_text()
+        limit = int(re.search(r'#define RX3_HOOK_LIMIT (\d+)u', hooks).group(1))
+        modules = sum(p.read_text().count('rx3_hook(') for p in MODULES.rglob('*.[ch]')
+                      if p.relative_to(MODULES).parts[0] != 'core')
+        skip = {'rx3_hooks.c', 'rx3_hooks.h', 'rx3_modules.c', 'rx3_module_api.h'}
+        core_sources = [p.read_text() for p in (MODULES / 'core').rglob('*.[ch]') if p.name not in skip]
+        holders = {'installed_hook'}
+        for text in core_sources:
+            holders |= set(re.findall(r'struct (\w+) \{[^}]*struct installed_hook \w+;', text))
+        core = sum(len(names.split(','))
+                   for text in core_sources
+                   for kind, names in re.findall(r'^static struct (\w+) ([^;(]*);', text, re.M)
+                   if kind in holders)
+        self.assertGreaterEqual(modules, 20)
+        self.assertGreaterEqual(core, 20)
+        self.assertLessEqual(core + modules + 8, limit, f'{core} core and {modules} module hooks')
+
     def test_a_module_reads_the_live_choice_then_the_session_value(self):
         self.run_units('''
 #include "core/api/rx3_module_api.h"
 #include "core/runtime/rx3_modules.h"
 #include "core/api/rx3_settings_api.h"
 static const struct rx3_services *seen;
-static int start(const struct rx3_services *s) { seen=s; return 1; }
+static int start(void) { seen=rx3_framework; return 1; }
 static void stop(void) {}
 RX3_MODULE(rx3_search_module,.name="a",.start=start,.stop=stop);
 void *install_hook(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)h;(void)a;(void)g;(void)r;(void)o; return 0;}
@@ -390,13 +448,13 @@ static unsigned int calls;
 static void original(uint16_t *text,void *context,int length) {
     (void)context; calls++; if(text && length) text[0]=0x00e9;
 }
-static void *install(struct installed_hook *h,unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
-    assert(h && a==0x001644fc && g[0]==0x18); shape=r; return original;
+static void *install(unsigned long a,const uint8_t g[8],void *r,void **o) {(void)o;
+    assert(a==0x001644fc && g[0]==0x18); shape=r; return original;
 }
 static void log_message(const char *s) { assert(s); }
 int main(void) {
     struct rx3_services services={.hook=install,.log_line=log_message};
-    assert(rx3_search_module.start(&services));
+    assert((*rx3_search_module.services=&services,rx3_search_module.start()));
     uint16_t text[]={0x00e0,0x0178,0x00f7,0};
     shape(text,0,4); assert(calls==1 && text[0]=='E' && text[1]=='Y' && text[2]==0x00f7);
     shape(0,0,0); assert(calls==2);

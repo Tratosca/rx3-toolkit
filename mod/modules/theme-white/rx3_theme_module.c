@@ -3,10 +3,8 @@
  * the SHIFT + SHORTCUT switch, the Utility row, the waveform palette and its
  * pixel arena. The core owns the tables, the fill adapter and SHIFT itself. */
 #include "../core/api/rx3_module_api.h"
-static const struct rx3_services *framework;
-#define install_hook framework->hook
-#define log_line framework->log_line
-#define log_number framework->log_number
+#define log_line rx3_framework->log_line
+#define log_number rx3_framework->log_number
 
 struct rx3_timeval { long seconds, microseconds; };
 static uint64_t monotonic_enough_us(void)
@@ -52,11 +50,10 @@ static int theme_configured(void)
     return theme && theme[0] != '\0';
 }
 
-static int theme_start(const struct rx3_services *services)
+static int theme_start(void)
 {
-    framework = services;
-    if (!services->images || !services->images->use_variants || !services->input ||
-        !services->panels || !services->memory || !services->text)
+    if (!rx3_framework->images || !rx3_framework->images->use_variants || !rx3_framework->input ||
+        !rx3_framework->panels || !rx3_framework->memory || !rx3_framework->text)
         return 0;
     const char *theme = getenv("RX3_THEME");
     theme_enabled = theme && theme[0] != '\0';
@@ -75,13 +72,13 @@ static int theme_start(const struct rx3_services *services)
 
 static void theme_stop(void)
 {
-    if (!framework) return;
+    if (!rx3_framework) return;
     __atomic_store_n(&theme_worker_running, 0, __ATOMIC_SEQ_CST);
     if (theme_worker_started) {
         pthread_join(theme_worker, 0);
         theme_worker_started = 0;
     }
-    if (framework->images && framework->input) theme_feature_remove();
+    if (rx3_framework->images && rx3_framework->input) theme_feature_remove();
     theme_enabled = 0;
 }
 

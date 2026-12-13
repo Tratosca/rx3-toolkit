@@ -20,13 +20,12 @@ static void set(unsigned d,unsigned w,unsigned v,unsigned c){(void)d;(void)w;(vo
 static const struct rx3_pad_widget widgets[]={{RX3_PAD_BUTTON,1},{RX3_PAD_SLIDER,3}};
 static const struct rx3_pad_row row={.panel_id=7,.scope=RX3_PAD_SCOPE_DECK,.count=2,
     .widgets=widgets,.slider_get=get,.slider_set=set};
-static const struct rx3_services *api;
-static int start(const struct rx3_services *s){api=s;return api->panels->register_row(&row);}
+static int start(void){return rx3_framework->panels->register_row(&row);}
 static void stop(void){rx3_panels_unregister_row(&row);}
 int main(void){
     struct rx3_services services={.panels=&rx3_panels};
-    assert(start(&services)); assert(rx3_panel_count()==1);
-    assert(rx3_panel_find(7)==&row); assert(start(&services));
+    assert((rx3_framework=&services,start())); assert(rx3_panel_count()==1);
+    assert(rx3_panel_find(7)==&row); assert((rx3_framework=&services,start()));
     struct rx3_pad_row other=row;
     assert(!services.panels->register_row(&other));
     rx3_panels_unregister_row(&other);assert(rx3_panel_find(7)==&row);
@@ -109,7 +108,7 @@ static struct rx3_harmonic_reference reference(void) {
 }
 static const struct rx3_browse_service browse={.reference=reference};
 static const struct rx3_services services={.browse=&browse};
-static const struct rx3_services *framework=&services;
+static const struct rx3_services *rx3_framework=&services;
 static int keyshift_track_key[2], shifts[2];
 static unsigned int keyshift_sync_enabled=1;
 static unsigned int keyshift_sync_range=1;

@@ -33,7 +33,7 @@ static const struct rx3_utility_choice utility_theme_row = {
 
 static void utility_install_theme_row(void)
 {
-    if (!framework->utility || !framework->utility->add_row(&utility_theme_row))
+    if (!rx3_add_utility_row(&utility_theme_row))
         log_line("light theme: no DISPLAY MODE row in Utility");
 }
 

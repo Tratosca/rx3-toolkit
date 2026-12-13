@@ -53,8 +53,8 @@ static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,memory_available_kb,mock_held};
 static const struct rx3_services services={.images=&images,.memory=&memory_mock};
-static const struct rx3_services *framework=&services;
-static int theme_light_active(void){return framework->images->light_active();}
+static const struct rx3_services *rx3_framework=&services;
+static int theme_light_active(void){return rx3_framework->images->light_active();}
 static void *test_map(void *a,size_t n,int p,int f,int d,off_t o){
  (void)a;(void)p;(void)f;(void)d;(void)o;assert(n==sizeof(storage));allocations++;return allocation_failure?MAP_FAILED:storage;
 }

@@ -92,10 +92,20 @@ static int own(unsigned int kind, const void *item)
     return 1;
 }
 
-static void *hook(struct installed_hook *handle, unsigned long address,
-                  const uint8_t guard[8], void *replacement, void **original)
+/* The modules' hook handles. A live handle never moves; a slot is free
+   again once its hook is released. */
+static struct installed_hook hook_handles[RX3_HOOK_LIMIT];
+static void *hook(unsigned long address, const uint8_t guard[8], void *replacement,
+                  void **original)
 {
     if (!owner()) return 0;
+    struct installed_hook *handle = 0;
+    for (unsigned int i = 0; i < RX3_HOOK_LIMIT && !handle; i++)
+        if (!hook_handles[i].record) handle = &hook_handles[i];
+    if (!handle) {
+        rx3_log_number("hook refused, every handle in use: address = ", address);
+        return 0;
+    }
     void *entry = install_hook(handle, address, guard, replacement, original);
     if (entry) own(OWNED_HOOK, handle);
     return entry;
@@ -358,7 +368,8 @@ unsigned int rx3_modules_start(void)
         log_line("module configured:");
         log_line(module->name);
         starting = (int)i;
-        int started = module->start(&services);
+        if (module->services) *module->services = &services;
+        int started = module->start();
         starting = -1;
         if (!started) {
             failures++;

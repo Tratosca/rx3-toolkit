@@ -2,19 +2,16 @@
 #include "../core/api/rx3_module_api.h"
 #include "rx3_stems_mix.h"
 #include "rx3_stemwave_decl.h"
-static const struct rx3_services *framework;
 #define EX_WAVE_RENEW_CHECK ((unsigned long)0x0012fc60)
 typedef int (*ex_wave_renew_check_fn)(unsigned int);
 static const uint8_t ex_wave_renew_guard[8] = {
     0xf0, 0x4f, 0x2d, 0xe9, 0x0c, 0xd0, 0x4d, 0xe2
 };
 static ex_wave_renew_check_fn original_ex_wave_renew_check;
-static struct installed_hook ex_wave_renew_hook;
 
 #include "rx3_stemwave_feature.h"
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    framework = services;
     return stemwave_feature_install();
 }
 RX3_MODULE(rx3_stemwave_module,

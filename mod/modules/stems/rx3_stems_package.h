@@ -66,7 +66,7 @@ static unsigned int stems_package_load(int fd, struct stem_payload next[3],
     if((uint64_t)size>RX3_STEMS_RESIDENT_BYTES) return 0;
     unsigned int bytes=(unsigned int)size;
     if(other_bytes>=RX3_STEMS_RESIDENT_BYTES || bytes>RX3_STEMS_RESIDENT_BYTES-other_bytes) return 0;
-    const struct rx3_memory_service *memory=framework->memory;
+    const struct rx3_memory_service *memory=rx3_framework->memory;
     if(!memory->reserve(&stems_decks,bytes,RX3_STEMS_PLAYER_RESERVE_KIB)) return 0;
     uint8_t *block=mmap(0,bytes,PROT_READ|PROT_WRITE,MAP_PRIVATE|MAP_ANONYMOUS,-1,0);
     if(block==MAP_FAILED) { memory->abandon(&stems_decks,bytes); return 0; }

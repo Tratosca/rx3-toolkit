@@ -63,7 +63,7 @@ static void mock_move(const void *o, unsigned long b) { (void)o; (void)b; }
 static unsigned long mock_held(void) { return 0; }
 static const struct rx3_memory_service memory_mock={mock_reserve,mock_move,mock_move,mock_move,memory_available_kb,mock_held};
 static const struct rx3_services stem_services={.memory=&memory_mock};
-static const struct rx3_services *framework=&stem_services;
+static const struct rx3_services *rx3_framework=&stem_services;
 #include "stems/rx3_stems_package.h"
 %s
 int main(int argc, char **argv) {

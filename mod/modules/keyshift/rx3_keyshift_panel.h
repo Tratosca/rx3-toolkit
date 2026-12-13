@@ -34,8 +34,8 @@ static int keyshift_current_key(unsigned int deck)
 static struct rx3_harmonic_reference keyshift_reference(unsigned deck)
 {
     struct rx3_harmonic_reference ref={-1,-1,0};
-    if(deck>1 || !framework->browse || !framework->browse->reference)return ref;
-    ref=framework->browse->reference();
+    if(deck>1 || !rx3_framework->browse || !rx3_framework->browse->reference)return ref;
+    ref=rx3_framework->browse->reference();
     if(ref.deck==(int)deck)ref.key=-1;
     return ref;
 }
@@ -116,15 +116,15 @@ static void keyshift_publish_key(unsigned deck,int key)
 {
     if(deck>1)return;
     __atomic_store_n(&keyshift_track_key[deck],key,__ATOMIC_SEQ_CST);
-    if(framework->browse && framework->browse->deck_key)
-        framework->browse->deck_key(deck,keyshift_heard_base(deck),rx3_keyshift_semitones(deck));
+    if(rx3_framework->browse && rx3_framework->browse->deck_key)
+        rx3_framework->browse->deck_key(deck,keyshift_heard_base(deck),rx3_keyshift_semitones(deck));
     __atomic_store_n(&keyshift_refresh_pending,1u,__ATOMIC_SEQ_CST);
 }
 static int keyshift_needs_refresh(void)
 {
     static struct rx3_harmonic_reference previous={-1,-1,0};
     struct rx3_harmonic_reference current={-1,-1,0};
-    if(framework->browse && framework->browse->reference)current=framework->browse->reference();
+    if(rx3_framework->browse && rx3_framework->browse->reference)current=rx3_framework->browse->reference();
     int changed=current.deck!=previous.deck || current.key!=previous.key || current.native_keys!=previous.native_keys;
     previous=current;
     return (__atomic_exchange_n(&keyshift_refresh_pending, 0u, __ATOMIC_SEQ_CST) != 0u) || changed;
@@ -171,8 +171,8 @@ static void keyshift_fire(unsigned int deck, unsigned int widget,
     } else {
         rx3_keyshift_change(deck,1);
     }
-    if(framework->browse && framework->browse->deck_key)
-        framework->browse->deck_key(deck,keyshift_base_key(deck),rx3_keyshift_semitones(deck));
+    if(rx3_framework->browse && rx3_framework->browse->deck_key)
+        rx3_framework->browse->deck_key(deck,keyshift_base_key(deck),rx3_keyshift_semitones(deck));
 }
 
 /* Separate sync action; harmonic mode retains an inert compatibility status. */

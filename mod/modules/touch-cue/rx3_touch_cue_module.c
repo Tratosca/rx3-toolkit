@@ -51,8 +51,6 @@ typedef void (*preview_position_fn)(float position);
 typedef void (*unload_preview_fn)(void);
 typedef int (*engine_query_fn)(void *engine, unsigned int channel);
 
-static const struct rx3_services *framework;
-static struct installed_hook needle_hook, load_hook;
 static needle_key_fn original_needle_key;
 static music_load_fn original_music_load;
 static unsigned int callbacks;
@@ -104,18 +102,18 @@ static void apply_wanted(void *unused)
         ((unload_preview_fn)UNLOAD_PREVIEW)();
         preview_deck = 0;
     }
-    if (!deck || framework->loader->stopping(&wanted_deck))
+    if (!deck || rx3_framework->loader->stopping(&wanted_deck))
         return;
     if (!preview_deck) {
         if (!__atomic_load_n(&music_info_ready[deck - 1u], __ATOMIC_ACQUIRE))
             return;
         if (!((load_preview_fn)LOAD_PREVIEW)(music_info[deck - 1u], position)) {
-            framework->log_number("touch cue: preview refused on deck ", deck);
+            rx3_framework->log_number("touch cue: preview refused on deck ", deck);
             return;
         }
         preview_deck = deck;
         preview_position = position;
-        framework->log_number("touch cue: preview on deck ", deck);
+        rx3_framework->log_number("touch cue: preview on deck ", deck);
     } else if (position != preview_position) {
         ((preview_position_fn)PREVIEW_POSITION)(position);
         preview_position = position;
@@ -129,7 +127,7 @@ static void want(unsigned int deck, float position)
     if (__atomic_exchange_n(&job_pending, 1u, __ATOMIC_SEQ_CST))
         return;
     static const struct rx3_load_job job = {apply_wanted, 0, 0};
-    if (!framework->loader->submit(&wanted_deck, &job))
+    if (!rx3_framework->loader->submit(&wanted_deck, &job))
         __atomic_store_n(&job_pending, 0u, __ATOMIC_SEQ_CST);    /* the next touch event retries */
 }
 
@@ -183,9 +181,8 @@ static int guarded(unsigned long address, const uint8_t guard[8])
     return !memcmp((const void *)address, guard, 8);
 }
 
-static int start(const struct rx3_services *services)
+static int start(void)
 {
-    framework = services;
     static const uint8_t needle_key_guard[8] = {0xf8,0x40,0x2d,0xe9,0x00,0x50,0xa0,0xe1};
     static const uint8_t music_load_guard[8] = {0x00,0x00,0x51,0xe3,0x48,0x30,0x90,0xe5};
     if (!guarded(LOAD_PREVIEW, load_preview_guard) ||
@@ -195,30 +192,30 @@ static int start(const struct rx3_services *services)
         !guarded(NEEDLE_SEARCHING, needle_searching_guard) ||
         !guarded(JOG_SCRATCHING, jog_scratching_guard) ||
         !guarded(JOG_SPINNING, jog_spinning_guard)) {
-        framework->log_line("touch cue: player functions differ, staying off");
+        rx3_framework->log_line("touch cue: player functions differ, staying off");
         return 0;
     }
-    if (!framework->loader->claim(&wanted_deck)) {
-        framework->log_line("touch cue: no background worker, staying off");
+    if (!rx3_framework->loader->claim(&wanted_deck)) {
+        rx3_framework->log_line("touch cue: no background worker, staying off");
         return 0;
     }
-    original_music_load = (music_load_fn)framework->hook(
-        &load_hook, MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
-    original_needle_key = (needle_key_fn)framework->hook(
-        &needle_hook, NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
+    original_music_load = (music_load_fn)rx3_hook(
+        MUSIC_LOAD, music_load_guard, (void *)music_load, (void **)&original_music_load);
+    original_needle_key = (needle_key_fn)rx3_hook(
+        NEEDLE_KEY, needle_key_guard, (void *)needle_key, (void **)&original_needle_key);
     if (original_music_load && original_needle_key)
         return 1;
-    framework->loader->release(&wanted_deck);
+    rx3_framework->loader->release(&wanted_deck);
     return 0;
 }
 
 /* The core has detached both hooks and releases them once this returns. */
 static void stop(void)
 {
-    if (!framework)
+    if (!rx3_framework)
         return;
     rx3_wait_idle(&callbacks);
-    framework->loader->release(&wanted_deck);    /* returns once no preview job runs */
+    rx3_framework->loader->release(&wanted_deck);    /* returns once no preview job runs */
     if (preview_deck)
         ((unload_preview_fn)UNLOAD_PREVIEW)();
     preview_deck = previewing_deck = 0;

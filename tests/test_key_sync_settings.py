@@ -65,9 +65,9 @@ static const char *off;
 static int on(const char *id){return strcmp(id,"keyshift") && (!off || strcmp(id,off));}
 int main(void) {
     struct rx3_services services={.module_active=on};
-    assert(keyshift_sync_on(&services));
-    off="key-sync";assert(!keyshift_sync_on(&services));
-    off="key-match";assert(!keyshift_sync_on(&services));
+    rx3_framework=&services;assert(keyshift_sync_on());
+    off="key-sync";assert(!keyshift_sync_on());
+    off="key-match";assert(!keyshift_sync_on());
     return 0;
 }
 ''', [], flags=('-Wno-unused-function',))
