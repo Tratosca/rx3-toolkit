@@ -26,8 +26,9 @@
 #define RX3_UTILITY_HEADING 25u
 #define RX3_UTILITY_VERSION_NO 32u
 /* VERSION plus module rows. With the stock rows, the rows modules add, the
-   spacer and the heading, the table stays within what the poll reads. */
-#define RX3_UTILITY_MAX_ROWS 25u
+   spacer and the heading, the table stays within what the poll reads. A host
+   test keeps a full build's rows under it. */
+#define RX3_UTILITY_MAX_ROWS 27u
 #define RX3_UTILITY_ADDED_ROWS 2u
 #define RX3_UTILITY_TABLE_LIMIT 64u
 _Static_assert(RX3_UTILITY_STOCK_COUNT + RX3_UTILITY_ADDED_ROWS + 2u + RX3_UTILITY_MAX_ROWS <=
@@ -297,6 +298,17 @@ static void rx3_utility_collect(const uint16_t *child_label)
         rows += rx3_utility_text(row->value, RX3_UTILITY_VALUE, 0, rows, '|');
         rows = rx3_utility_choice_fields(row, rows);
         rx3_utility_row_count++;
+        while (*rows && *rows != ';') rows++;
+        if (*rows == ';') rows++;
+    }
+    /* A full table names each row it leaves out. */
+    while (rx3_utility_row_count == RX3_UTILITY_MAX_ROWS && rows && *rows) {
+        char label[RX3_UTILITY_LABEL];
+        unsigned int n = 0;
+        while (*rows && *rows != '|' && *rows != ';' && n + 1u < sizeof(label)) label[n++] = *rows++;
+        label[n] = 0;
+        log_line("toolkit: no room in Utility for this row:");
+        log_line(label);
         while (*rows && *rows != ';') rows++;
         if (*rows == ';') rows++;
     }

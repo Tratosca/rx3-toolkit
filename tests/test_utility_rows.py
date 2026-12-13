@@ -2,6 +2,7 @@
 """The RX3 TOOLKIT rows in Utility: parsed safely, drawn by label, and the
 DJ's choices served live and left in RAM for the drive."""
 import pathlib
+import re
 import shutil
 import subprocess
 import tempfile
@@ -20,7 +21,8 @@ SOURCE = r'''
 #include <string.h>
 #include <sys/mman.h>
 #include <unistd.h>
-static void log_line(const char *line) { (void)line; }
+static unsigned int left_out;
+static void log_line(const char *line) { if (strstr(line, "no room")) left_out++; }
 static int rx3_write_guarded(unsigned long a, const void *e, const void *w, unsigned int n)
 { (void)a; (void)e; (void)w; (void)n; return 0; }
 static int rx3_rename(const char *from, const char *to) { return rename(from, to); }
@@ -136,6 +138,7 @@ int main(void)
     unsetenv("RX3_TOOLKIT_VERSION");
     rx3_utility_collect(child);
     assert(rx3_utility_row_count == RX3_UTILITY_MAX_ROWS);
+    assert(left_out == 40u - (RX3_UTILITY_MAX_ROWS - 1u)); /* each row left out is logged */
     assert(same(row_at(0)->value, "UNKNOWN"));
     assert(row_at(1)->label[RX3_UTILITY_LABEL - 1] == 0);
     assert(row_at(1)->label[3] == 'V');
@@ -223,6 +226,19 @@ class UtilityRowsTests(unittest.TestCase):
                             "-I", str(ROOT / "mod/modules/core/firmware"),
                             str(path / "test.c"), "-o", str(binary)], check=True)
             subprocess.run([str(binary)], check=True)
+
+    def test_a_full_build_fits_the_utility_rows_with_margin(self):
+        # VERSION, one row per selected module and one per declared option:
+        # what module-api.sh exports with every module on.
+        from app.runtime.build import _utility_rows, discover_patches, settings_index
+        source = (ROOT / "mod/modules/core/firmware/rx3_utility.c").read_text()
+        limit = int(re.search(r"#define RX3_UTILITY_MAX_ROWS (\d+)u", source).group(1))
+        for firmware in ("1.19", "1.20"):
+            patches = discover_patches(firmware=firmware)
+            rows = 1 + len(_utility_rows(patches)) + len(settings_index(patches).splitlines())
+            with self.subTest(firmware=firmware):
+                self.assertGreaterEqual(rows, 26)
+                self.assertLessEqual(rows + 1, limit, f"{rows} rows")
 
 
 if __name__ == "__main__":
