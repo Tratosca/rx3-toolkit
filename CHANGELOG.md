@@ -19,7 +19,7 @@
 - **Start-up**: with every mod switched on, Samples included, the deck could start without the toolkit. It now starts with all of them.
 - **Stems**: in the colour waveform of a stem mix, the loudest moment no longer drops to an empty column. It now reaches full height.
 - **UTILITY**: with every mod switched on, the RX3 TOOLKIT section left out its last row. It now shows every row.
-- **Logging**: the toolkit's log on the drive filled up in about half an hour of play, then stopped. Its counters now come once a minute instead of every 5 seconds, so it lasts far longer.
+- **Logging**: the toolkit's log on the drive filled up in about 40 minutes of browsing, then stopped. Its counters now come once a minute instead of every 5 seconds, so it lasts about ten times longer.
 
 ### 🔧 Under the hood
 
