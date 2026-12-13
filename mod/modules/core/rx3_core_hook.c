@@ -666,9 +666,11 @@ static void *watch_patch_state(void *unused)
             performance_window_ready)
             __atomic_store_n(&performance_refresh_pending, 1u, __ATOMIC_SEQ_CST);
         ticks++;
-        if (ticks % 100u == 0u)
+        /* Once a minute: the log stops at its size limit, and every 5 s
+           filled it within the first half hour of a set. */
+        if (ticks % 1200u == 0u)
             rx3_modules_report();
-        if(ticks%100u==0u) {
+        if(ticks%1200u==0u) {
             struct rx3_browse_metrics m;
             rx3_browse_get_metrics(&m);
             if(m.pages!=last_browse_pages) {
