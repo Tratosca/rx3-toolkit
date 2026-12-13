@@ -16,6 +16,7 @@
 
 ### 🐛 Fixed
 
+- **Start-up**: with every mod switched on, Samples included, the deck could start without the toolkit. It now starts with all of them.
 - **Stems**: in the colour waveform of a stem mix, the loudest moment no longer drops to an empty column. It now reaches full height.
 
 ### 🔧 Under the hood
