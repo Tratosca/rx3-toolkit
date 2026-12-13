@@ -1351,29 +1351,46 @@ int main(void) {
 }
 ''')
 
-    def test_image_lookup_retries_only_after_table_exists(self):
+    def test_unreadable_tab_artwork_is_read_once(self):
         core = MODULES / "core/rx3_core_hook.c"
-        self.run_c(r'''
-static uint8_t *table;
-#define IMAGE_TABLE_POINTER ((uintptr_t)&table)
-static unsigned tab_assets_ready, tab_asset_attempts, installs, succeeds, lookups;
-static void install_tab_assets(const char *route) { assert(route); installs++; if(succeeds) tab_assets_ready=1; }
-static void *rx3_image_resolve(unsigned id,void *(*lookup)(unsigned),const void *base) {(void)id;(void)lookup;(void)base;return 0;}
-static void *original_image_info(unsigned id) { assert(id==0x1600); lookups++; return (void *)123; }
-''' + function(core, "hooked_image_info") + r'''
+        self.run_c(r"""
+#include <sys/mman.h>
+static void log_line(const char *s) { assert(s); }
+/* Not "table": the function has a local of that name. */
+static uint8_t *image_table;
+#define IMAGE_TABLE_POINTER ((uintptr_t)&image_table)
+#define STOCK_IMAGE_COUNT 1u
+#define EXTENDED_IMAGE_COUNT 0x15a0u
+#define TAB_IMAGE_COUNT 1u
+#define TAB_ID(i) (0x1599u + (i))
+static volatile unsigned tab_assets_ready, tab_assets_installing, tab_assets_failed;
+static unsigned loads, readable, pad_atlas_ready;
+static uint8_t tab_image_pixels[1][4];
+static const void *pad_atlas_blob;
+static int load_tab_pixels(void) { loads++; return readable; }
+static void pad_atlas_load(void) {}
+static void pad_atlas_install_records(uint8_t *t, const void *b) { (void)t; (void)b; }
+static void rx3_image_install_replacements(uint8_t *t, int light) { (void)t; (void)light; }
+static int rx3_image_variants_wanted(void) { return 0; }
+static uint8_t *build_light_table(uint8_t *t) { return t; }
+static void rx3_image_publish_tables(uint8_t *t, uint8_t *l, uint8_t *s) { (void)t; (void)l; (void)s; }
+""" + function(core, "install_tab_assets") + r"""
 int main(void) {
-    for(unsigned i=0;i<10;i++) assert(hooked_image_info(0x1600)==(void *)123);
-    assert(installs==10 && tab_asset_attempts==0);
-    table=(void *)1;
-    for(unsigned i=0;i<7;i++) hooked_image_info(0x1600);
-    assert(tab_asset_attempts==7 && installs==17);
-    succeeds=1; hooked_image_info(0x1600);
-    assert(tab_assets_ready && tab_asset_attempts==8 && installs==18);
-    hooked_image_info(0x1600); assert(installs==18 && lookups==19);
-    tab_assets_ready=0; hooked_image_info(0x1600); assert(installs==18 && lookups==20);
+    /* Before rbp has a table, nothing is read. */
+    for (unsigned i = 0; i < 5; i++) install_tab_assets("draw");
+    assert(!loads && !tab_assets_ready && !tab_assets_failed);
+    /* An unreadable file is read once, whatever calls next. */
+    static uint8_t stock[0x1599 * 44];
+    image_table = stock;
+    for (unsigned i = 0; i < 5; i++) install_tab_assets("draw");
+    assert(loads == 1 && tab_assets_failed && !tab_assets_ready && !tab_assets_installing);
+    /* A readable one installs the table once. */
+    tab_assets_failed = 0; readable = 1;
+    install_tab_assets("draw"); install_tab_assets("draw");
+    assert(loads == 2 && tab_assets_ready && image_table != stock);
     return 0;
 }
-''')
+""")
 
     def test_image_lookup_uses_runtime_address_not_file_offset(self):
         core = (MODULES / "core/rx3_core_hook.c").read_text()

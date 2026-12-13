@@ -175,6 +175,9 @@ static volatile unsigned int stock_tab_backing_ready;
 static uint8_t stock_tab_backing[0x54];
 static volatile unsigned int tab_assets_ready;
 static volatile unsigned int tab_assets_installing;
+/* Set when the tab artwork could not be read: the stock tabs stay, and no
+   later draw reads the files again. */
+static volatile unsigned int tab_assets_failed;
 /* The watcher holds the private image table back until this microsecond, so an
    operator can watch the stock tabs draw first and see which route installs.
    Zero means no delay, which is the ordinary case. */
@@ -382,7 +385,6 @@ static void refresh_message_header(void);
 static uint8_t tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
 static uint8_t light_tab_image_pixels[TAB_IMAGE_COUNT][TAB_IMAGE_BYTES];
 static unsigned int light_tab_assets_ready;
-static unsigned int tab_asset_attempts;
 /* A refresh asks the player to repaint five glyphs, once. One repaint loses a
    race the player starts on its own: it redraws the stock row from a path of
    its own, our controls go with it, and nothing asks a second time, so a
@@ -545,12 +547,17 @@ static uint8_t *build_light_table(uint8_t *dark_table)
 
 static void install_tab_assets(const char *route)
 {
-    if (tab_assets_ready)
+    if (tab_assets_ready || tab_assets_failed)
+        return;
+    /* Before rbp has its table there is nothing to build on: a later call
+       tries again, without reading a file. */
+    if (!*(uint8_t **)IMAGE_TABLE_POINTER)
         return;
     if (!__sync_bool_compare_and_swap(&tab_assets_installing, 0u, 1u))
         return;
     if (!load_tab_pixels()) {
-        tab_assets_installing=0u;
+        tab_assets_failed = 1u;
+        tab_assets_installing = 0u;
         return;
     }
 
@@ -1123,11 +1130,8 @@ static void capture_pad_text_template(const void *text, uint16_t window_layer)
 
 static void *hooked_image_info(unsigned int image_id)
 {
-    if (!tab_assets_ready && tab_asset_attempts < 8u) {
-        if (*(uint8_t **)IMAGE_TABLE_POINTER)
-            tab_asset_attempts++;
+    if (!tab_assets_ready)
         install_tab_assets("image table route: image lookup hook");
-    }
     void *variant=rx3_image_resolve(image_id,original_image_info,*(void **)IMAGE_TABLE_POINTER);
     return variant ? variant : original_image_info(image_id);
 }
