@@ -23,7 +23,10 @@ esac
 OUT="$USB/RX3_RUNTIME"
 LOG="$OUT/session.txt"
 RBP=/root/pdj/rbp
-TMP=/tmp/rx3-runtime
+# Each guarded word is kept as three 4-byte files, and a RAM filesystem gives
+# each file a whole page. /tmp is a 512 KB tmpfs: about 37 words fit there.
+# /dev/shm is RAM too, gone at power-off, with about 500 MB free.
+TMP=/dev/shm/rx3-runtime
 LOCK=/tmp/rx3-runtime.lock
 # What this run last did to rbp, read back by the next insertion.
 PATCH_STATE=/tmp/rx3-patch.state
@@ -271,14 +274,15 @@ trap 'exit 1' 1 2 15
 # End exclusive workspace entry.
 
 rm -rf "$TMP"
-mkdir -p "$TMP" || { say "FAILED: /tmp is unavailable"; sync; exit 1; }
+mkdir -p "$TMP" || { say "FAILED: $TMP is unavailable"; sync; exit 1; }
 
 extract_guarded_words "$TMP"
 PATCH_COUNT=$(printf '%s\n' "$PATCH_TABLE" | awk '/^[0-9]/ {count++} END {print count+0}')
 say "$PATCH_COUNT guarded words registered"
 
-# Every write and check below compares against these 4-byte files. /tmp is half
-# a megabyte; a short file there would turn every comparison into a pass.
+# Every write and check below compares against these 4-byte files. A full RAM
+# filesystem leaves them short, and a short file would turn every comparison
+# into a pass.
 words_complete()
 {
     i=0
@@ -288,7 +292,7 @@ words_complete()
     done
 }
 if ! words_complete stock || ! words_complete patched; then
-    say "STOP: /tmp could not hold the guarded words; nothing was changed."
+    say "STOP: $TMP could not hold the guarded words; nothing was changed."
     rm -rf "$TMP"; sync; exit 1
 fi
 
@@ -342,7 +346,7 @@ printf '%s\n' "$PATCH_TABLE" | while read -r OFF STOCK PATCHED LABEL; do
     fi
 done)
 if [ "$(printf '%s\n' "$STATE" | grep -c .)" != "$PATCH_COUNT" ] || ! words_complete previous; then
-    say "STOP: /tmp could not hold the current words; nothing was changed."
+    say "STOP: $TMP could not hold the current words; nothing was changed."
     rm -rf "$TMP"; sync; exit 1
 fi
 UNKNOWN=$(printf '%s\n' "$STATE" | grep -c '^unknown ')

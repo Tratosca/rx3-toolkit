@@ -53,7 +53,7 @@ def octal_escapes(literal: str) -> bytes:
     return bytes(int(part, 8) for part in literal.split("\\") if part)
 
 
-PATCHING_MODULES = ["core", "beatjump-no-quantize", "beatjump-32bars"]
+PATCHING_MODULES = ["core", "beatjump-no-quantize", "beatjump-32bars", "beatloop-64"]
 WORDS = {module: patch_words(module) for module in PATCHING_MODULES}
 
 

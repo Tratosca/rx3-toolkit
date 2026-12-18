@@ -9,6 +9,15 @@
     }
   },
   {
+    "id": "beatloop",
+    "order": 15,
+    "collapsed": false,
+    "name": {
+      "en": "Beat Loop",
+      "fr": "Beat Loop"
+    }
+  },
+  {
     "id": "harmonic-mixing",
     "order": 20,
     "collapsed": false,

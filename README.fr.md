@@ -24,6 +24,7 @@
   <a href="#mixage-harmonique">Mixage harmonique</a> |
   <a href="#samples">Samples</a> |
   <a href="#beat-jump">Beat Jump</a> |
+  <a href="#beat-loop">Beat Loop</a> |
   <a href="#browse">BROWSE</a> |
   <a href="#préparer-votre-clé-usb">Préparer</a> |
   <a href="#sur-le-rx3">Sur le RX3</a> |
@@ -84,6 +85,10 @@ Le Beat Jump va jusqu'à 32 temps au lieu de 8, et répond à chaque appui sans 
 - **Beat Jump de 32 temps** : en mode de pad BEAT JUMP, le pad **7** recule et le pad **8** avance de 32 temps au lieu de 8. De quoi enchaîner par phrases de 8 mesures.
 - **Beat Jump immédiat** : des appuis répétés sautent tout de suite au lieu d'attendre le temps suivant de QUANTIZE.
 - **D'autres réglages sous le capot** pour des Beat Jump bien plus réactifs que d'origine, comme sur Serato.
+
+## Beat Loop
+
+- **Beat Loop de 64 temps** (désactivé par défaut) : en mode de pad BEAT LOOP, le pad **8** lance une boucle de 64 temps. Les autres pads se décalent d'un cran vers la gauche et vont de 1/2 à 32. La boucle la plus courte reste à gauche, la plus longue à droite.
 
 ## BROWSE
 

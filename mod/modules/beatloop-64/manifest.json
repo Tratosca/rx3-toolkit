@@ -1,0 +1,19 @@
+{
+  "id": "beatloop-64",
+  "name": {
+    "en": "64-beat Beat Loop",
+    "fr": "Beat Loop de 64 temps"
+  },
+  "description": {
+    "en": "Start a 64-beat loop from BEAT LOOP pad 8. The other pads shift one place: 1/2 to 32.",
+    "fr": "Lancez une boucle de 64 temps avec le pad 8 de BEAT LOOP. Les autres pads se décalent d'un cran : de 1/2 à 32."
+  },
+  "firmwares": [
+    "1.19"
+  ],
+  "default": false,
+  "order": 111,
+  "requires": [],
+  "conflicts": [],
+  "category": "beatloop"
+}

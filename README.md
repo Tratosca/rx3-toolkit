@@ -24,6 +24,7 @@
   <a href="#mixing-in-key">Mixing in key</a> |
   <a href="#samples">Samples</a> |
   <a href="#beat-jump">Beat Jump</a> |
+  <a href="#beat-loop">Beat Loop</a> |
   <a href="#browse">BROWSE</a> |
   <a href="#prepare-your-usb-drive">Prepare</a> |
   <a href="#on-the-rx3">On the RX3</a> |
@@ -84,6 +85,10 @@ Beat Jump reaches 32 beats instead of 8, and answers every press without waiting
 - **32-beat Beat Jump**: in BEAT JUMP pad mode, pad **7** jumps 32 beats back and pad **8** 32 beats forward, instead of 8, to mix by 8-bar phrases.
 - **Immediate Beat Jump**: repeated presses jump at once instead of waiting for the next quantized step.
 - **Other "under the hood shenanigans" for better Beat Jumps** with much more reactivity than stock, as in Serato.
+
+## Beat Loop
+
+- **64-beat Beat Loop** (off by default): in BEAT LOOP pad mode, pad **8** starts a 64-beat loop. The other pads move one place left and run from 1/2 to 32, so the shortest loop stays on the left and the longest on the right.
 
 ## BROWSE
 
