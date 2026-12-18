@@ -17,3 +17,4 @@ The player has no `64` pad label of its own. At startup the module puts one toge
 
 - The label needs the performance core, which any core feature such as Key Shift or Stems brings in. Without it, pad 8 still starts 64 beats but reads `32`.
 - With the light theme, pad 8's label stays dark.
+- With SLIP on, the player refuses a loop longer than about eight seconds, as it does for every pad. 64 beats is longer than that at any usual tempo, so pad 8 does nothing while SLIP is on.

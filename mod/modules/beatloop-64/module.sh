@@ -11,7 +11,9 @@
 # and PlayerInnards::getStat picks the lit pad from the running loop's length
 # in code, and PlayInfoDataUpdate frames the screen pad from ComputeBeatLoop's
 # length code: all are shifted too, and 64 lights and frames pad 8 through one
-# more case each.
+# more case each. The slip-mode length limit reads the page-1 lengths by pad
+# in SLIP LOOP mode too; there it reads them one word earlier, which gives
+# SLIP LOOP the stock lengths back.
 
 module_begin beatloop-64 beatloop_64
 
@@ -111,6 +113,15 @@ register_patch 107080 '\060\000\237\345' '\141\076\004\032' SCREEN_64_beats_case
 register_patch 107084 '\014\000\136\341' '\003\000\123\343' SCREEN_64_beats_case_9
 register_patch 107088 '\016\060\154\340' '\264\043\205\005' SCREEN_64_beats_case_10
 register_patch 107092 '\016\040\240\341' '\136\076\004\352' SCREEN_64_beats_case_11
+register_patch 3116500 '\130\301\237\345' '\037\205\364\352' SLIP_LOOP_limit_table_select
+register_patch 107096 '\014\020\240\341' '\164\300\224\345' SLIP_LOOP_limit_case_0
+register_patch 107100 '\360\377\377\032' '\002\000\134\343' SLIP_LOOP_limit_case_1
+register_patch 107104 '\034\000\237\345' '\172\300\324\005' SLIP_LOOP_limit_case_2
+register_patch 107108 '\001\120\205\342' '\000\000\134\003' SLIP_LOOP_limit_case_3
+register_patch 107112 '\140\377\377\353' '\160\313\003\343' SLIP_LOOP_limit_case_4
+register_patch 107116 '\007\000\125\341' '\115\300\100\343' SLIP_LOOP_limit_case_5
+register_patch 107120 '\004\100\204\342' '\004\300\114\002' SLIP_LOOP_limit_case_6
+register_patch 107124 '\361\377\377\032' '\327\172\013\352' SLIP_LOOP_limit_case_7
 
 beatloop_64_report()
 {
