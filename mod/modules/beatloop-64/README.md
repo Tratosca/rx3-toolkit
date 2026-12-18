@@ -9,6 +9,11 @@ The pad lights follow the new lengths.
 
 Off by default.
 
+## The 64 label
+
+The player has no `64` pad label of its own. At startup the module puts one together on the deck from the player's own `16`, `4` and `32` labels: the 6 of 16 and the 4 of 4, set where 32 sets its digits. It uses the two images of the `1/4` label, which this page no longer shows. No artwork ships with the toolkit.
+
 ## Known limits
 
-- The player has no `64` pad label of its own. For now pad 8 keeps the `32` label it had.
+- The label needs the performance core, which any core feature such as Key Shift or Stems brings in. Without it, pad 8 still starts 64 beats but reads `32`.
+- With the light theme, pad 8's label stays dark.
