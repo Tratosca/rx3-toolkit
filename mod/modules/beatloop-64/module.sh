@@ -9,7 +9,9 @@
 # allinone_debug::simdCompareTest(Uint2), a debug routine the player never
 # calls. The slip-mode length check keeps its own copy of each pad's length,
 # and PlayerInnards::getStat picks the lit pad from the running loop's length
-# in code: both are shifted too, and 64/1 lights pad 8 through one more case.
+# in code, and PlayInfoDataUpdate frames the screen pad from ComputeBeatLoop's
+# length code: all are shifted too, and 64 lights and frames pad 8 through one
+# more case each.
 
 module_begin beatloop-64 beatloop_64
 
@@ -76,6 +78,39 @@ register_patch 107032 '\000\100\240\343' '\100\000\123\343' LED_64_beats_case_cm
 register_patch 107036 '\004\120\240\341' '\010\177\013\032' LED_64_beats_case_else_none
 register_patch 107040 '\006\000\000\352' '\007\020\240\343' LED_64_beats_case_pad8
 register_patch 107044 '\000\000\123\343' '\007\177\013\352' LED_64_beats_case_store
+register_patch 1221880 '\230\043\205\005' '\000\000\240\341' SCREEN_1_4_beat_page1_store_1324f8_removed
+register_patch 1221892 '\230\143\205\345' '\000\000\240\341' SCREEN_1_4_beat_page1_store_132504_removed
+register_patch 1221928 '\230\043\205\005' '\000\000\240\341' SCREEN_1_4_beat_page1_store_132528_removed
+register_patch 1222080 '\234\043\205\005' '\230\043\205\005' SCREEN_1_2_beat_pad_left_1325c0
+register_patch 1222092 '\234\143\205\345' '\230\143\205\345' SCREEN_1_2_beat_pad_left_1325cc
+register_patch 1222128 '\234\043\205\005' '\230\043\205\005' SCREEN_1_2_beat_pad_left_1325f0
+register_patch 1221744 '\240\143\205\345' '\234\143\205\345' SCREEN_1_beat_pad_left_132470
+register_patch 1222436 '\240\043\205\345' '\234\043\205\345' SCREEN_1_beat_pad_left_132724
+register_patch 1222452 '\240\043\205\005' '\234\043\205\005' SCREEN_1_beat_pad_left_132734
+register_patch 1221676 '\244\043\205\005' '\240\043\205\005' SCREEN_2_beat_pad_left_13242c
+register_patch 1221688 '\244\143\205\345' '\240\143\205\345' SCREEN_2_beat_pad_left_132438
+register_patch 1221724 '\244\043\205\005' '\240\043\205\005' SCREEN_2_beat_pad_left_13245c
+register_patch 1221600 '\250\023\205\345' '\244\023\205\345' SCREEN_4_beat_pad_left_1323e0
+register_patch 1221612 '\250\043\205\005' '\244\043\205\005' SCREEN_4_beat_pad_left_1323ec
+register_patch 1221428 '\254\023\205\345' '\250\023\205\345' SCREEN_8_beat_pad_left_132334
+register_patch 1221440 '\254\043\205\005' '\250\043\205\005' SCREEN_8_beat_pad_left_132340
+register_patch 1221388 '\260\023\205\345' '\254\023\205\345' SCREEN_16_beat_pad_left_13230c
+register_patch 1221400 '\260\043\205\005' '\254\043\205\005' SCREEN_16_beat_pad_left_132318
+register_patch 1221348 '\264\023\205\345' '\260\023\205\345' SCREEN_32_beat_pad_left_1322e4
+register_patch 1221360 '\264\043\205\005' '\260\043\205\005' SCREEN_32_beat_pad_left_1322f0
+register_patch 1219292 '\074\000\000\352' '\321\301\373\352' SCREEN_64_beats_case
+register_patch 107048 '\000\060\143\262' '\022\000\122\343' SCREEN_64_beats_case_0
+register_patch 107052 '\001\120\205\342' '\150\076\004\032' SCREEN_64_beats_case_1
+register_patch 107056 '\156\377\377\353' '\001\000\123\343' SCREEN_64_beats_case_2
+register_patch 107060 '\007\000\125\341' '\364\042\225\345' SCREEN_64_beats_case_3
+register_patch 107064 '\004\100\204\342' '\002\020\240\003' SCREEN_64_beats_case_4
+register_patch 107068 '\015\000\000\012' '\000\020\240\023' SCREEN_64_beats_case_5
+register_patch 107072 '\004\340\226\347' '\002\000\122\343' SCREEN_64_beats_case_6
+register_patch 107076 '\004\300\235\347' '\264\023\205\345' SCREEN_64_beats_case_7
+register_patch 107080 '\060\000\237\345' '\141\076\004\032' SCREEN_64_beats_case_8
+register_patch 107084 '\014\000\136\341' '\003\000\123\343' SCREEN_64_beats_case_9
+register_patch 107088 '\016\060\154\340' '\264\043\205\005' SCREEN_64_beats_case_10
+register_patch 107092 '\016\040\240\341' '\136\076\004\352' SCREEN_64_beats_case_11
 
 beatloop_64_report()
 {
