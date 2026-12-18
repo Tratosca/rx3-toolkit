@@ -7,8 +7,9 @@
 # 18-way switches that turn an index into beats falls through to a branch no
 # stock table reaches; those branches go to a three-instruction 64/1 case in
 # allinone_debug::simdCompareTest(Uint2), a debug routine the player never
-# calls. The pad lights and the slip-mode length check keep their own copies
-# of each pad's length, so both are shifted too.
+# calls. The slip-mode length check keeps its own copy of each pad's length,
+# and PlayerInnards::getStat picks the lit pad from the running loop's length
+# in code: both are shifted too, and 64/1 lights pad 8 through one more case.
 
 module_begin beatloop-64 beatloop_64
 
@@ -62,6 +63,19 @@ register_patch 3139864 '\021\000\000\352' '\073\156\364\352' onKey_Pad_compare_i
 register_patch 107020 '\000\013\320\355' '\001\060\240\343' onKey_Pad_compare_64_beat_case_den_1
 register_patch 107024 '\217\007\106\364' '\100\040\240\343' onKey_Pad_compare_64_beat_case_num_64
 register_patch 107028 '\027\000\000\332' '\324\221\013\352' onKey_Pad_compare_64_beat_case_rejoin
+register_patch 3123116 '\003\020\240\001' '\000\020\240\003' LED_1_2_beat_pad2_to_pad1
+register_patch 3123128 '\242\375\377\012' '\000\000\240\341' LED_1_4_beat_pad1_to_none
+register_patch 3123140 '\002\020\240\003' '\001\020\240\003' LED_1_beat_pad3_to_pad2
+register_patch 3122992 '\003\020\240\343' '\002\020\240\343' LED_2_beats_pad4_to_pad3
+register_patch 3122976 '\004\020\240\343' '\003\020\240\343' LED_4_beats_pad5_to_pad4
+register_patch 3122968 '\005\020\240\343' '\004\020\240\343' LED_8_beats_pad6_to_pad5
+register_patch 3122960 '\006\020\240\343' '\005\020\240\343' LED_16_beats_pad7_to_pad6
+register_patch 3122984 '\007\020\240\343' '\006\020\240\343' LED_32_beats_pad8_to_pad7
+register_patch 3122752 '\377\375\377\352' '\364\176\364\352' LED_64_beats_case
+register_patch 107032 '\000\100\240\343' '\100\000\123\343' LED_64_beats_case_cmp_64
+register_patch 107036 '\004\120\240\341' '\010\177\013\032' LED_64_beats_case_else_none
+register_patch 107040 '\006\000\000\352' '\007\020\240\343' LED_64_beats_case_pad8
+register_patch 107044 '\000\000\123\343' '\007\177\013\352' LED_64_beats_case_store
 
 beatloop_64_report()
 {
