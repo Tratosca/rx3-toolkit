@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 from app.localization import Message
+from app.runtime import live
 from app.runtime.metadata import categories, category_metadata, localized
 
 import errno
@@ -220,9 +221,8 @@ def discover_patches(root: pathlib.Path | None = None, firmware: str | None = No
 
     A module says which versions it is built against, because that is a fact
     about the module and nothing else can be asked for it. Several versions
-    share one module when the addresses it touches are the same in each: 1.19
-    and 1.20 differ by three bytes of the player, none of them anywhere a module
-    reads or writes, so every module carries both.
+    can share one module when the addresses it touches are the same in each.
+    Use each module's declared firmware list when offering it for a build.
     """
     root = pathlib.Path(root or repository_root())
     patches = []
@@ -898,7 +898,7 @@ def build_runtime(
             f"no module is built for firmware {firmware}; this tree knows {known}"
         )
     selected = resolve_patches(definitions, patch_ids)
-    by_module = _validate_supplied_files(supplied_files, selected)
+    by_module = live.resources(selected, _validate_supplied_files(supplied_files, selected))
 
     compatibility = root / "mod/compatibility.sh"
     if not compatibility.is_file():

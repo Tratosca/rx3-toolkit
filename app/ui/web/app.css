@@ -394,6 +394,18 @@ nav .tag { padding: var(--s1); margin-left: auto; }
 
 /* Modules is a single list; destination and prerequisites belong to installation. */
 #modules .categories { grid-auto-rows:max-content; }
+.master-console { display:grid; gap:var(--s5); }
+.master-console .spread > div { flex:1; min-width:var(--zero); overflow-wrap:anywhere; }
+#master-state { display:flex; align-items:center; gap:var(--s2); }
+#master-state::before { content:""; width:var(--s3); height:var(--s3); border-radius:var(--r-pill); background:var(--control-edge); }
+#master-state[data-state="streaming"]::before { background:var(--good); }
+#master-state[data-state="waiting"]::before, #master-state[data-state="external"]::before { background:var(--warning); }
+#master-state[data-state="error"]::before { background:var(--danger); }
+#master-detail, #master details p { margin-top:var(--s2); }
+#master-device { flex:1; min-width:var(--zero); text-overflow:ellipsis; }
+#master-stats { border-top:var(--group-border); padding-top:var(--s4); display:grid; grid-template-columns:max-content 1fr max-content 1fr; gap:var(--s2) var(--s4); }
+#master-stats dd { min-width:var(--zero); overflow-wrap:anywhere; }
+@media (max-width:1040px) { #master-stats { grid-template-columns:max-content 1fr; } }
 .installation-body { min-height:0; overflow:auto; display:grid; gap:var(--s4); }
 #installation-options > .field { margin-top:var(--s4); }
 #installation-step { line-height:var(--line-prose); }

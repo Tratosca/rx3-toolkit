@@ -45,6 +45,10 @@ make autoexec KEY=/absolute/path/to/aes256.key FIRMWARE=1.20
 
 Export `RX3_KEY` instead and `KEY=` becomes optional, on the command line and in the application, which opens with that path already filled in. The key stays where you keep it; nothing here writes its location down.
 
+### Building Master TCP from source
+
+Install `ziglang==0.14.1` and run `python -m scripts.build_audio_link` before selecting Master TCP in a source checkout. The release spec runs this step automatically. Zig builds the static ARM sender and, on Windows x64, the WASAPI output library. Set `ZIG` to an existing Zig executable to use that compiler instead. Keep the generated files in `build/live`. The app creates a private pairing file at USB build time. Never publish that file or the USB image.
+
 ## Before submitting
 
 ```sh

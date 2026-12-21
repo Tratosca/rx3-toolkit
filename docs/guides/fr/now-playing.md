@@ -29,6 +29,8 @@ Chaque ligne affichée donne l'état des deux decks, à chaque changement sur un
 
 ## Le brancher sur votre stream
 
+Exécutez `python3 scripts/now_playing.py --telemetry` pour inclure la position des temps, les phrases et l'état de l'analyse. Le récepteur peut écarter les données de l'ancien morceau grâce aux identifiants de session, de deck et de chargement. Par défaut, seul l'état des decks apparaît.
+
 Envoyez la sortie vers l'outil qui construit votre overlay ou votre liste de morceaux. `--changes-only` supprime les répétitions :
 
 ```sh
@@ -37,5 +39,5 @@ python3 scripts/now_playing.py --changes-only | votre-outil-overlay
 
 ## Limites
 
-- Transmis : titre, BPM, une valeur brute de tempo et l'état à l'antenne de chaque deck. Non transmis : artiste, album et tonalité.
+- La position du temps et les phrases dépendent de l'analyse du morceau sur la clé. Un changement de morceau efface les phrases précédentes. Pour transmettre le mix stéréo par le même câble, ajoutez [Master TCP](master-tcp.md).
 - Les données ne sont pas protégées. Tout appareil sur la liaison USB peut les lire, ou envoyer de fausses données à votre récepteur : utilisez un câble direct, pas un réseau partagé.

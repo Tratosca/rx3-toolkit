@@ -29,6 +29,8 @@ Each line the terminal prints is the state of both decks, every time something c
 
 ## Send it to your stream
 
+Run `python3 scripts/now_playing.py --telemetry` to include beat positions, phrase maps and analysis status. A receiver can use the session, deck and load IDs to discard updates for a previous track. The default output still contains only deck state.
+
 Pipe the output into the tool that builds your overlay or your set list. `--changes-only` drops the repeats:
 
 ```sh
@@ -37,5 +39,5 @@ python3 scripts/now_playing.py --changes-only | your-overlay-tool
 
 ## Limits
 
-- Sent: title, BPM, a raw tempo value and on-air state for each deck. Not sent: artist, album and key.
+- Beat position and phrase maps depend on the track analysis on the drive. A track change clears the previous map. For stereo sound on the same cable, add [Master TCP](master-tcp.md).
 - The data is not protected. Anything on the USB link can read it, or send fake data to your listener: use a direct cable, not a shared network.

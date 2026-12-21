@@ -15,6 +15,7 @@ GUIDES = ROOT / "docs" / "guides"
 
 # Module id -> guide file name, shared by every language.
 GUIDE = {
+    "audio-link": "master-tcp",
     "beatfx-eq": "fx-frequency",
     "browse-columns": "browse",
     "search-latin": "browse",
@@ -30,6 +31,7 @@ GUIDE = {
 }
 
 NO_GUIDE = {
+    "search-beatjump": "the README describes both buttons and the change to holding SEARCH",
     "asshole-mode": "one line in the README says it all",
     "theme-white": "one line in the README says it all",
     "beatjump-32bars": "one line in the README says it all",

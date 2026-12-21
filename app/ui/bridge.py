@@ -42,6 +42,7 @@ from app.services import mod as mod_service
 from app.services import samples as samples_service
 from app.services import settings as settings_service
 from app.services import stems as stems_service
+from app.services.audio_link import AudioLink
 from app.stems import processes
 
 
@@ -151,6 +152,7 @@ class Bridge:
     """The toolkit, as one flat surface."""
 
     def __init__(self) -> None:
+        self._audio = AudioLink()
         self._preview_lock = threading.Lock()
         self._preview = None
         # Set once the window exists. Only the choosers need it: progress is
@@ -170,6 +172,22 @@ class Bridge:
         # The last export or drive that was read, so a forecast and a run do
         # not each parse it again.
         self._library = None
+
+    @answered
+    def audio_devices(self):
+        return self._audio.devices()
+
+    @answered
+    def audio_start(self, device: str):
+        return self._audio.start(device)
+
+    @answered
+    def audio_stop(self):
+        return self._audio.stop()
+
+    @answered
+    def audio_status(self):
+        return self._audio.status()
 
     @answered
     def localization_catalogs(self):
@@ -210,6 +228,7 @@ class Bridge:
                 with self._lock:
                     self._closing = False
                 return False
+        self._audio.stop()
         with self._preview_lock:
             if self._preview:
                 self._preview.close()

@@ -91,7 +91,7 @@ The track list gets a third column, colours for Energy Boost moves and a search 
 
 <p align="center"><img src="docs/images/deck-browse.png" width="640" alt="BROWSE TRACK list with the third column on KEY. Against the MASTER deck in 1A, the icon before each artist is green for a compatible key, yellow for a +2 Energy Boost move and red for +4."></p>
 
-- **Third BROWSE column** *(optional)*: BPM, Camelot key, artist, duration or rating. 
+- **Third BROWSE column** *(optional)* shows BPM, Camelot key, artist, duration or rating. With Rating selected, BPM and key stay visible as you scroll between pages.
 - **Tap a column heading to sort alphabetically**, tap again to reverse.
 - With **Enhanced Key Match**, the colours compare each track with the MASTER deck (see [Mixing in key](#mixing-in-key)).
 - **Accent-insensitive search** *(optional)*: "NINO" finds "NIÑO".
@@ -105,10 +105,12 @@ Smaller additions to the RX3. All optional, all off until you pick them:
 | | |
 | --- | --- |
 | **Logo** | Your image on the RX3 main screen ([guide](docs/guides/en/logo.md)). |
+| **SEARCH One-bar Beat Jump** | Press SEARCH left or right to jump back or forward four beats. Holding SEARCH no longer scrubs the track. |
 | **Light theme** | The RX3 starts in LIGHT. **SHIFT + SHORTCUT** switches between DARK and LIGHT. |
 | **Asshole mode** | Tap the eye before a deck's title to hide or show it. Don't be that DJ, please. |
 | **FX FREQUENCY** | Chooses which bands the BEAT FX processes ([guide](docs/guides/en/fx-frequency.md)). The SPACE, DUB ECHO and SWEEP COLOR FX buttons become LOW, MID and HIGH. |
-| **Now playing** | Sends each deck's title, BPM, tempo and on-air state to a computer on the rear USB-B port ([guide](docs/guides/en/now-playing.md)). |
+| **Now playing** | Sends deck status, beat position and available rekordbox phrases to a computer on USB-B ([guide](docs/guides/en/now-playing.md)). |
+| **Master TCP** | Sends the stereo mix over the same cable to one receiver. Requires firmware 1.20 with Samples off ([guide](docs/guides/en/master-tcp.md)). |
 | **TOUCH CUE** | With NEEDLE LOCK on, touch the waveform of a playing deck to hear that point in your headphones, while the deck keeps playing for the room ([guide](docs/guides/en/touch-cue.md)). |
 
 
@@ -280,7 +282,7 @@ Check the supported versions in [What you need](#what-you-need) first. Start onc
 <details>
 <summary><b>Does anything leave the RX3 or my computer?</b></summary>
 
-No, except the optional Now playing mod, which sends track and deck status to a computer on the rear USB-B port. Stem preparation runs on your computer.
+Two optional mods use the rear USB-B connection. Now playing sends deck information. Master TCP sends stereo audio when a paired receiver connects. Use a direct cable. Stem preparation runs on your computer.
 
 </details>
 

@@ -1,0 +1,14 @@
+{
+  "id": "audio-link",
+  "name": {"en": "Master TCP", "fr": "Master TCP"},
+  "description": {
+    "en": "Send the stereo master to a computer over USB-B. Turn off Samples first.",
+    "fr": "Envoyez le master stéréo à un ordinateur par USB-B. Désactivez d’abord Samples."
+  },
+  "firmwares": ["1.20"],
+  "default": false,
+  "order": 115,
+  "category": "streaming",
+  "requires": ["core"],
+  "conflicts": ["samples"]
+}
