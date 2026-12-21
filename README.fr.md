@@ -91,7 +91,7 @@ La liste des morceaux gagne une troisième colonne, des couleurs pour les dépla
 
 <p align="center"><img src="docs/images/deck-browse.png" width="640" alt="La liste TRACK de BROWSE avec la troisième colonne sur KEY. Par rapport au deck MASTER en 1A, l'icône devant chaque artiste est verte pour une tonalité compatible, jaune pour un Energy Boost +2 et rouge pour +4."></p>
 
-- **3ème colonne BROWSE** *(optionnel)* : BPM, tonalité Camelot, artiste, durée ou note.
+- **3ème colonne BROWSE** *(optionnel)* affiche le BPM, la tonalité Camelot, l'artiste, la durée ou la note. Avec la note, le BPM et la tonalité restent visibles au changement de page.
 - **Touchez un en-tête de colonne pour trier par ordre alphabétique**, touchez-le de nouveau pour inverser.
 - Avec **Key Match amélioré**, les couleurs comparent chaque morceau au deck MASTER (voir [Mixage harmonique](#mixage-harmonique)).
 - **Recherche sans accents** *(optionnel)* : "NINO" trouve "NIÑO".
@@ -105,10 +105,12 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 | | |
 | --- | --- |
 | **Logo** | Votre image sur l'écran principal du RX3 ([guide](docs/guides/fr/logo.md)). |
+| **SEARCH Beat Jump d'une mesure** | Appuyez sur SEARCH gauche ou droite pour reculer ou avancer de quatre temps. Maintenir SEARCH ne fait plus défiler le morceau. |
 | **Thème clair** | La platine démarre en LIGHT. **SHIFT + SHORTCUT** passe de DARK à LIGHT et inversement. |
 | **Mode trou du cul** | Touchez l'œil devant le titre d'un deck pour le masquer ou l'afficher. Ne soyez pas ce DJ-là, s'il vous plaît. |
 | **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX ([guide](docs/guides/fr/fx-frequency.md)). Les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH. |
-| **Morceau en cours** | Envoie à un ordinateur branché sur le port USB-B arrière le titre, le BPM, le tempo et l'état à l'antenne de chaque deck ([guide](docs/guides/fr/now-playing.md)). |
+| **Morceau en cours** | Envoie par USB-B l'état des decks, la position du temps et les phrases rekordbox disponibles ([guide](docs/guides/fr/now-playing.md)). |
+| **Master TCP** | Envoie le mix stéréo par le même câble à un seul récepteur. Nécessite le firmware 1.20 et la désactivation de Samples ([guide](docs/guides/fr/master-tcp.md)). |
 | **TOUCH CUE** | Avec NEEDLE LOCK activé, touchez la forme d'onde d'un deck en lecture : ce passage sort au casque, et la salle entend toujours le deck ([guide](docs/guides/fr/touch-cue.md)). |
 
 ## Le menu RX3 TOOLKIT
@@ -279,7 +281,7 @@ Vérifiez d'abord les versions prises en charge dans [Ce qu'il vous faut](#ce-qu
 <details>
 <summary><b>Est-ce que des données quittent le RX3 ou mon ordinateur ?</b></summary>
 
-Non, sauf avec le mod optionnel Morceau en cours, qui envoie l'état des morceaux et des decks à un ordinateur branché sur le port USB-B arrière. La préparation des stems se fait sur votre ordinateur.
+Deux mods en option utilisent le port USB-B arrière. Morceau en cours envoie les informations des decks. Master TCP transmet le mix stéréo lorsqu'un récepteur associé se connecte. Utilisez un câble direct. La préparation des stems se fait sur votre ordinateur.
 
 </details>
 

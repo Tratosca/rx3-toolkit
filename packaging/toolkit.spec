@@ -41,6 +41,11 @@ resources.append((str(version_file), "resources/mod"))
 # The build derives each module's files from its directory; bundle exactly those.
 sys.path.insert(0, str(repository))
 from app.runtime.build import discover_patches  # noqa: E402
+from scripts.build_audio_link import prepare  # noqa: E402
+
+# Only the compiled helpers belong in the bundle. Each user pairs at USB build time.
+for helper in prepare():
+    resources.append((str(helper), "resources/live"))
 
 for patch in discover_patches(repository):
     manifest = patch.directory / "manifest.json"

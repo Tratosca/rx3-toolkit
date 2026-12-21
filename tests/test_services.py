@@ -282,7 +282,10 @@ static void *original_for(unsigned long a) {
     if (a == 0x0008af50u) return (void *)native_capture;
     return a == 0x000c292cu ? (void *)native_stream : (void *)native_talkover;
 }
-static unsigned deck_seen = 9; static int position_seen;
+static unsigned deck_seen = 9; static int position_seen, observed;
+static void observer(unsigned d, const void *r, int position) {
+    assert(d == 1 && r); observed = position;
+}
 static void deck_client(unsigned d, const void *r, int p, struct rx3_stereo *o, unsigned n) {
     (void)r; (void)n; deck_seen = d; position_seen = p; assert(o[0].left == 1); /* after the stream */
     o[0].left = 2;
@@ -298,6 +301,8 @@ static const char owner = 0, other = 0;
 int main(void) {
     assert(rx3_audio_owned.claim_deck_stream(&owner, deck_client));
     assert(!rx3_audio_owned.claim_deck_stream(&other, deck_client));
+    assert(rx3_audio_owned.claim_deck_position(&other, observer) && installed == 1);
+    assert(!rx3_audio_owned.claim_deck_position(&owner, observer));
     unsigned long (*stream)(void *, unsigned long, struct rx3_stereo *, unsigned long) = hooked(0x000c292cu);
     /* ARM32 layout: the reader pointer sits at byte 4 of TimeStretch. */
     int reader = 0; uint8_t stretch[16] = {0}; void *pointer = &reader; memcpy(stretch + 4, &pointer, sizeof(pointer));
@@ -306,6 +311,7 @@ int main(void) {
     stream(stretch, 44, out, 1); assert(deck_seen == 9 && out[0].left == 1);
     rx3_audio_track_loading(1); rx3_audio_track_loaded(1, &reader);
     stream(stretch, 44, out, 1); assert(deck_seen == 1 && position_seen == 44 && out[0].left == 2);
+    assert(observed == 44);
     rx3_audio_track_loading(1); deck_seen = 9;
     stream(stretch, 44, out, 1); assert(deck_seen == 9);
     /* The master client runs before the talkover attenuator. */
@@ -315,8 +321,14 @@ int main(void) {
     /* Only the owner releases; release detaches, drains and frees. */
     rx3_audio_owned.release_master(&other); assert(!detached);
     rx3_audio_owned.release_master(&owner); assert(detached == 1 && released == 1);
-    rx3_audio_owned.release_deck_stream(&owner); assert(detached == 2 && released == 2);
+    rx3_audio_owned.release_deck_stream(&owner); assert(detached == 1 && released == 1);
+    rx3_audio_track_loaded(1, &reader);
+    stream(stretch, 45, out, 1); assert(observed == 45 && out[0].left == 1);
+    rx3_audio_owned.release_deck_position(&other); assert(detached == 2 && released == 2);
+    assert(rx3_audio_owned.claim_deck_position(&owner, observer) && installed == 3);
     assert(rx3_audio_owned.claim_deck_stream(&other, deck_client) && installed == 3);
+    rx3_audio_owned.release_deck_position(&owner);
+    stream(stretch, 46, out, 1); assert(observed == 45 && position_seen == 46);
     /* BEAT FX: the pre-capture records the client's copy, the bus keeps its
        own block; send runs before the effect, ret after it. */
     assert(rx3_audio_owned.claim_beat_fx(&owner, &fx) && installed == 5);

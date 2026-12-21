@@ -31,6 +31,10 @@
       <span class="glyph" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3 6.2v3.6M6.3 3.4v9.2M9.7 5.2v5.6M13 4.2v7.6"/></svg></span>
       <span data-t="nav.stems"></span>
     </button>
+    <button role="tab" data-screen="master" aria-selected="false" id="tab-master" aria-controls="master" tabindex="-1">
+      <span class="glyph" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h2l2-5 3 10 2-5h5m-3-3 3 3-3 3"/></svg></span>
+      <span data-t="nav.master"></span>
+    </button>
 
     <button role="tab" data-screen="installation" aria-selected="false" id="tab-installation" aria-controls="installation" tabindex="-1">
       <span class="glyph" aria-hidden="true"><svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M8 1v9m-3-3 3 3 3-3M2 10v4h12v-4"/></svg></span>
@@ -80,11 +84,13 @@
       <h1 data-t="modules.title"></h1>
       <p class="lede" data-t="modules.lede"></p>
           </div>
+      <label class="row tight"><span data-t="modules.target"></span><select id="target-firmware" disabled></select></label>
     </header>
     <div class="screen-body"><div class="screen-content">
       <div class="screen-state" role="status" hidden></div>
 
     <p id="modules-performance-tradeoff" class="notice" data-t="modules.performanceTradeoff" hidden></p>
+    <p id="modules-conflict" class="notice" role="alert" hidden></p>
     <div id="module-list" class="categories"></div>
     </div></div>
   </section>
@@ -309,6 +315,49 @@
     </div></div>
   </section>
 
+  <!-- Windows master receiver -->
+  <section id="master" class="screen" role="tabpanel" aria-labelledby="tab-master" hidden>
+    <header>
+      <div>
+        <h1 data-t="nav.master"></h1>
+        <p class="lede" data-t="master.lede"></p>
+      </div>
+      <button class="btn small" data-go="modules" data-t="ui.goModules"></button>
+    </header>
+    <div class="screen-body"><div class="screen-content">
+      <div class="card master-console">
+        <div class="spread">
+          <div>
+            <h2 id="master-state" role="status" data-t="master.idle"></h2>
+            <p class="dim" id="master-detail"></p>
+          </div>
+          <button class="btn primary" id="master-action" disabled data-t="master.start"></button>
+        </div>
+        <div class="form-field">
+          <label for="master-device" data-t="master.device"></label>
+          <div class="row">
+            <select id="master-device" disabled></select>
+            <button class="btn" id="master-refresh" data-t="common.refresh"></button>
+          </div>
+        </div>
+        <dl id="master-stats" class="num" hidden>
+          <dt data-t="master.peer"></dt><dd id="master-peer"></dd>
+          <dt data-t="master.rate"></dt><dd id="master-rate"></dd>
+          <dt data-t="master.queue"></dt><dd id="master-queue"></dd>
+          <dt data-t="master.drops"></dt><dd id="master-drops"></dd>
+        </dl>
+      </div>
+      <article class="screen-guide">
+        <h2 data-t="master.setup"></h2>
+        <ol class="tutorial-steps">
+          <li data-t="master.install"></li>
+          <li data-t="master.connect"></li>
+          <li data-t="master.route"></li>
+        </ol>
+      </article>
+    </div></div>
+  </section>
+
   <!-- Settings -------------------------------------------------------------- -->
   <section id="settings" class="screen" role="tabpanel" aria-labelledby="tab-settings" hidden>
     <header>
@@ -461,6 +510,7 @@
 <script src="stems-audio.js"></script>
 <script src="stems-listen.js"></script>
 <script src="stems.js"></script>
+<script src="master.js"></script>
 <script src="app.js"></script>
 
 </html>

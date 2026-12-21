@@ -20,6 +20,16 @@ One JSON datagram to UDP port 50123, on the directed broadcast of the link-local
 
 `reason` is `start`, `change` or `heartbeat`. `scripts/now_playing.py` adds `bpm` in beats per minute.
 
+## Beat and phrase telemetry
+
+Run `python3 scripts/now_playing.py --telemetry` before loading a track. The default listener still prints only deck state. All packets use the same UDP port and share a sequence counter. Match successive packets by `sessionId`, deck number and `loadId`, even when the DJ reloads the same track.
+
+- `track-position` reports the reader frame at 44.1 kHz and the one-based beat from the exported beat grid, at most ten times per second per loaded deck. A position outside the grid has `valid: false` and a reason. The playback state reflects reader movement in the last 400 ms.
+- `analysis-status` reports whether the background reader found the track in the USB export and could read its analysis. A missing phrase map still allows beat tracking if the track has a grid.
+- `track-analysis` clears the previous map with `available: false` or sends up to 128 phrases, with up to 16 per packet. Collect all zero-based parts before using a map. Each entry holds index, start beat, kind, variant, beats 2 to 4 and fill beat. Cached maps repeat every ten seconds so a listener can recover lost packets without extra USB reads.
+
+The position observer can run alongside Stems. If the reader or observer cannot start, the deck still sends titles and BPM. The module reads local rekordbox exports with `export.pdb` and analysis files. Reload tracks that were already playing when the module started. This link carries metadata only. Use Master TCP for stereo audio.
+
 ## What is not established yet
 
 - `tempoRaw` and `playModeRaw` are sent as the player stores them. Which values mean playing, paused or cued, and the unit of the tempo, wait for a capture on a deck.

@@ -62,7 +62,7 @@ static struct rx3_services services = {
    start() runs, and its descriptor is the owner the services see. */
 enum owned_kind {
     OWNED_HOOK, OWNED_INPUT, OWNED_IMAGES, OWNED_VARIANTS, OWNED_NATIVE, OWNED_DECK_STREAM,
-    OWNED_MASTER, OWNED_BEAT_FX, OWNED_TEXT, OWNED_BROWSE, OWNED_ROW,
+    OWNED_DECK_POSITION, OWNED_MASTER, OWNED_BEAT_FX, OWNED_TEXT, OWNED_BROWSE, OWNED_ROW,
     OWNED_SCREEN, OWNED_UTILITY
 };
 struct owned {
@@ -162,6 +162,11 @@ static int on_deck_stream(rx3_deck_stream_fn stream)
     const void *o = owner();
     return o && rx3_audio_owned.claim_deck_stream(o, stream) && own(OWNED_DECK_STREAM, o);
 }
+static int on_deck_position(rx3_deck_position_fn position)
+{
+    const void *o = owner();
+    return o && rx3_audio_owned.claim_deck_position(o, position) && own(OWNED_DECK_POSITION, o);
+}
 static int on_master(rx3_master_fn master)
 {
     const void *o = owner();
@@ -218,6 +223,7 @@ static void bind_services(void)
     images.replace = replace;
     audio = rx3_audio;
     audio.on_deck_stream = on_deck_stream; audio.on_master = on_master;
+    audio.on_deck_position = on_deck_position;
     audio.on_beat_fx = on_beat_fx;
     text = rx3_text; text.use_policy = use_policy;
     browse = rx3_browse; browse.add_column = add_column; browse.add_marker = add_marker;
@@ -253,6 +259,7 @@ static void release_owned(unsigned int module)
         case OWNED_VARIANTS: rx3_images_owned.release_variants(o); break;
         case OWNED_NATIVE: rx3_images_owned.release_native(o); break;
         case OWNED_DECK_STREAM: rx3_audio_owned.release_deck_stream(o); break;
+        case OWNED_DECK_POSITION: rx3_audio_owned.release_deck_position(o); break;
         case OWNED_MASTER: rx3_audio_owned.release_master(o); break;
         case OWNED_BEAT_FX: rx3_audio_owned.release_beat_fx(o); break;
         case OWNED_TEXT: rx3_text_owned.release(o); break;
@@ -445,6 +452,15 @@ void rx3_modules_report(void)
     for (unsigned int i=0; i<MODULE_COUNT; i++)
         if (active[i] && rx3_modules_begin[i].report) rx3_modules_begin[i].report();
     leave_notification();
+}
+
+int rx3_modules_uses_track_load(void)
+{
+    if (MODULE_COUNT > RX3_MODULE_LIMIT) return 0;
+    for (unsigned int i = 0; i < MODULE_COUNT; i++)
+        if (active[i] && (rx3_modules_begin[i].track_will_load ||
+                          rx3_modules_begin[i].track_did_load)) return 1;
+    return 0;
 }
 
 int rx3_modules_uses_audio(void)

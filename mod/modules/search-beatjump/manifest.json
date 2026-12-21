@@ -1,0 +1,17 @@
+{
+  "id": "search-beatjump",
+  "name": {
+    "en": "SEARCH One-bar Beat Jump",
+    "fr": "SEARCH Beat Jump d'une mesure"
+  },
+  "description": {
+    "en": "Press SEARCH left or right to jump back or forward four beats. Holding SEARCH no longer scrubs the track.",
+    "fr": "Appuyez sur SEARCH gauche ou droite pour reculer ou avancer de quatre temps. Maintenir SEARCH ne fait plus défiler le morceau."
+  },
+  "firmwares": ["1.19", "1.20"],
+  "default": false,
+  "order": 30,
+  "category": "beatjump",
+  "requires": ["core"],
+  "conflicts": []
+}

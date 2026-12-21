@@ -5,12 +5,16 @@
 
 ### 🆕 New
 
+- **SEARCH One-bar Beat Jump** moves back or forward four beats per press. Turn it off to scrub with SEARCH again.
+- **Master TCP** sends the stereo mix over the rear USB-B cable to a paired receiver. On Windows you can select a playback device in the Toolkit. The mod is off by default and requires firmware 1.20 with Samples off ([guide](docs/guides/en/master-tcp.md)).
 - **TOUCH CUE** (off by default): hear what comes later in the playing track (the next drop, the break, the outro) without touching what the room hears. TOUCH CUE turns the overall waveform of a playing deck into a preview. Touch a point: the deck keeps playing for the room, and that point plays in your headphones. Slide your finger to move through the track, lift it to stop. It answers only while NEEDLE LOCK is on in MENU (UTILITY), so a touch never moves the track by mistake. Turn it off in UTILITY like the other features ([guide](docs/guides/en/touch-cue.md)).
 - **Stems**: you can now echo a stem out from the pads (thanks to LycheeAPPF, #52). A new STEM PADS option, in the Toolkit and in UTILITY, offers CUT 1-3 + ECHO 5-7. It moves the stems to pads 1 to 3, and pads 5 to 7 cut a stem with its last beat repeating four times, fading out in time. The default, CUT 5-7, keeps the current pads. The pads tutorial in the Toolkit follows the mode you choose.
 - User guides explain Stems, Mixing in key, Samples, Logo, BROWSE, FX FREQUENCY and Now playing, in English and French, with screenshots of the Toolkit and the deck. The README is in French too.
 
 ### ✨ Improved
 
+- **Third BROWSE column** keeps BPM and key alongside Rating as you move between pages.
+- **Now playing** sends beat position and available rekordbox phrases to lighting controllers and overlays over USB-B.
 - **FX FREQUENCY**: the bands split like on Pioneer's XDJ-AZ. HIGH now starts at about 3.1 kHz instead of 4.6 kHz. With HELIX and ROLL, a band you turn dark is cut at once, tail included. The other effects keep their tail.
 - **Heard key**: the KEY panel shows the "~" too when the tempo sits between two keys, as the deck's key line already did.
 

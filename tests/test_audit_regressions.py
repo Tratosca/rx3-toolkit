@@ -394,7 +394,8 @@ static int stub_air(unsigned int deck, int x) { (void)x; return deck == 0; }
 #define NOW_PLAYING_ON_AIR     ((unsigned long)stub_air)
 struct now_playing_address { uint16_t family, port; uint32_t address; uint8_t zero[8]; };
 struct now_playing_deck { volatile unsigned int revision; uint8_t loaded; uint32_t track_id;
-                          uint16_t title[NOW_PLAYING_TITLE_UNITS]; };
+                          uint32_t load_id; const void *reader; uint16_t title[NOW_PLAYING_TITLE_UNITS]; };
+static uint32_t now_playing_session_id = 9;
 struct now_playing_text { char bytes[NOW_PLAYING_DATAGRAM_MAX]; unsigned int length; };
 static struct now_playing_deck now_playing_decks[2];
 static unsigned int now_playing_sequence;
@@ -427,6 +428,7 @@ int main(void){
         self.run_units(r'''
 #include "core/api/rx3_module_api.h"
 static unsigned now_playing_callbacks,closed,removed;
+static void now_playing_release_analysis(void){assert(!now_playing_callbacks);}
 static int now_playing_running,now_playing_thread_started;
 static pthread_t now_playing_thread;
 static int now_playing_wake[2]={-1,-1},now_playing_socket=-1;

@@ -17,6 +17,8 @@ struct rx3_stereo { float left, right; };
  * and changes with each track load. */
 typedef void (*rx3_deck_stream_fn)(unsigned int deck, const void *reader, int position,
                                    struct rx3_stereo *output, unsigned int frames);
+/* Shares the stream hook with a processor, without exposing sample buffers. */
+typedef void (*rx3_deck_position_fn)(unsigned int deck, const void *reader, int frame);
 /* The master bus before the microphone talkover attenuator. */
 typedef void (*rx3_master_fn)(struct rx3_stereo *output, unsigned int frames);
 
@@ -50,6 +52,7 @@ struct rx3_audio_service {
     /* Only from start(). The core keeps what this registers for the module
        that is starting and releases it when that module stops. */
     int (*on_deck_stream)(rx3_deck_stream_fn);
+    int (*on_deck_position)(rx3_deck_position_fn);
     int (*on_master)(rx3_master_fn);
     int (*on_beat_fx)(const struct rx3_beat_fx_client *);
 };

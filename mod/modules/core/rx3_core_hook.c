@@ -1832,8 +1832,23 @@ __attribute__((constructor)) static void initialize(void)
     if (rx3_modules_failures()) { rx3_modules_stop(); return; }
     /* After the modules: the table carries the rows they added. */
     rx3_utility_install();
-    if (!rx3_panel_count() && !rx3_image_contributions() && !rx3_browse_count() &&
-        !rx3_screen_clients()) {
+    int needs_ui = rx3_panel_count() || rx3_image_contributions() || rx3_browse_count() ||
+                   rx3_screen_clients();
+    /* Track-only modules need the reader identity even with no UI enabled. */
+    if (needs_ui || rx3_modules_uses_track_load()) {
+        original_load = (load_fn)install_hook(
+            &load_hook, PCM_LOAD, load_guard, (void *)hooked_load, (void **)&original_load);
+        if (!original_load) {
+            log_line("rejected: unexpected PcmReader::load prologue");
+            goto reject_performance_hooks;
+        }
+    }
+    if (rx3_modules_uses_audio()) {
+        original_audio_start = (audio_start_fn)install_hook(
+            &audio_start_hook, AUDIO_START, audio_start_guard, (void *)hooked_audio_start, (void **)&original_audio_start);
+        if (!original_audio_start) goto reject_performance_hooks;
+    }
+    if (!needs_ui) {
         if (started) {
             watch_utility_only = 1u;
             state_thread_running = 1;
@@ -1845,15 +1860,6 @@ __attribute__((constructor)) static void initialize(void)
             log_line("RX3 performance hook active");
         } else rx3_utility_remove();
         return;
-    }
-
-    /* PcmReader::load is the core deck-identity service: readers meet their
-       decks there, and track notifications go out from it. */
-    original_load = (load_fn)install_hook(
-        &load_hook, PCM_LOAD, load_guard, (void *)hooked_load, (void **)&original_load);
-    if (!original_load) {
-        log_line("rejected: unexpected PcmReader::load prologue");
-        goto reject_performance_hooks;
     }
 
     original_set_beatfx_selected = (set_beatfx_selected_fn)install_hook(
@@ -1931,13 +1937,6 @@ __attribute__((constructor)) static void initialize(void)
         log_line("rejected: unexpected solveCoordToKey prologue");
         goto reject_performance_hooks;
     }
-
-    if (rx3_modules_uses_audio()) {
-        original_audio_start = (audio_start_fn)install_hook(
-            &audio_start_hook, AUDIO_START, audio_start_guard, (void *)hooked_audio_start, (void **)&original_audio_start);
-        if (!original_audio_start) goto reject_performance_hooks;
-    }
-
 
     state_thread_running = 1;
     if (!pthread_create(&state_thread, 0, watch_patch_state, 0))

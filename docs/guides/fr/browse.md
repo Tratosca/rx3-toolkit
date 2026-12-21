@@ -18,7 +18,7 @@ Choisissez son contenu dans l'application :
 
 <p align="center"><img src="../../images/guides/fr/app-browse-column.png" width="640" alt="Le module 3ème colonne BROWSE dans l'application, avec la liste Troisième colonne réglée sur BPM."></p>
 
-**BPM** (par défaut), **Tonalité (Camelot)**, **Artiste**, **Durée** ou **Note**. Les deux premières colonnes restent celles de vos paramètres My Settings de rekordbox.
+**BPM** (par défaut), **Tonalité (Camelot)**, **Artiste**, **Durée** ou **Note**. Avec **Note**, la deuxième colonne affiche le BPM et la tonalité Camelot pendant le défilement et le tri. Les autres choix conservent les deux premières colonnes définies dans rekordbox.
 
 Sur la platine :
 

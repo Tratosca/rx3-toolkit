@@ -123,6 +123,8 @@ static inline int rx3_close_panels_on_mode_keys(void)
 /* Audio (rx3_audio_api.h). */
 static inline int rx3_on_deck_stream(rx3_deck_stream_fn stream)
 { RX3_CALL(audio, on_deck_stream, stream); }
+static inline int rx3_on_deck_position(rx3_deck_position_fn position)
+{ RX3_CALL(audio, on_deck_position, position); }
 static inline int rx3_on_master(rx3_master_fn master)
 { RX3_CALL(audio, on_master, master); }
 static inline int rx3_claim_beat_fx(const struct rx3_beat_fx_client *client)
