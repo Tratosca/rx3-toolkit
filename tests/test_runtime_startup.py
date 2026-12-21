@@ -133,9 +133,10 @@ static int rx3_settings_service;
 static void rx3_modules_bind_settings(const void *s){(void)s;}
 static void *rx3_utility_add, *rx3_utility_drop;
 static void rx3_modules_bind_utility(const void *a,const void *b){(void)a;(void)b;}
-static unsigned rx3_modules_start(void){modules_started++;return __builtin_popcount(selection&127);}
+static unsigned rx3_modules_start(void){modules_started++;return __builtin_popcount(selection&511);}
 static unsigned rx3_modules_failures(void){return module_fail;}
-static int rx3_modules_uses_audio(void){return !!(selection&2);}
+static int rx3_modules_uses_audio(void){return !!(selection&(2|128));}
+static int rx3_modules_uses_track_load(void){return !!(selection&256);}
 static unsigned rx3_image_contributions(void){return !!(selection&(1|8));}
 static unsigned rx3_screen_clients(void){return 0;}
 static void screen_draw_image(void *r,const void *m,int a,int b,int c,int d,uint32_t i){(void)r;(void)m;(void)a;(void)b;(void)c;(void)d;(void)i;}
@@ -165,11 +166,16 @@ int main(void) {
         run(mask,0,0);assert(ready && modules_started==1 && bound==3);
         assert(mask==32 ? !hook_calls : hook_calls>0);
     }
+    /* Master audio and track telemetry work without a display client. */
+    run(128,0,0);assert(ready && hook_calls==1);
+    run(256,0,0);assert(ready && hook_calls==1);
+    run(128|256,0,0);assert(ready && hook_calls==2);
+    run(128|256,2,0);assert(!ready && stops && cleanup);
     run(0,0,0);assert(!ready && !hook_calls);
     /* A rejected firmware hook stops every module and removes what was put in. */
     run(4|32,1,0);assert(!ready && stops && cleanup);
     run(1|16,3,0);assert(!ready && stops && cleanup);
-    /* The audio-device hook comes last and is part of the same all-or-nothing. */
+    /* A failure in the last display hook unwinds all earlier hooks. */
     run(2,0,0);unsigned all=hook_calls;assert(ready);
     run(2,all,0);assert(!ready && stops && cleanup);
     /* A module that fails leaves nothing installed and nothing ready. */

@@ -8,6 +8,8 @@
 struct rx3_audio_owned {
     int (*claim_deck_stream)(const void *owner, rx3_deck_stream_fn);
     void (*release_deck_stream)(const void *owner);
+    int (*claim_deck_position)(const void *owner, rx3_deck_position_fn);
+    void (*release_deck_position)(const void *owner);
     int (*claim_master)(const void *owner, rx3_master_fn);
     void (*release_master)(const void *owner);
     int (*claim_beat_fx)(const void *owner, const struct rx3_beat_fx_client *);

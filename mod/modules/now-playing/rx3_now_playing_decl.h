@@ -3,9 +3,8 @@
  *
  * The standalone player's own events say when something changes: a status
  * update, a track committed to a deck, a track taken off one, a channel going
- * on or off air. Its own accessors then say what the state is. Nothing here
- * polls the decks; the only timer is the heartbeat that lets a listener started
- * mid-set catch up.
+ * on or off air. Its own accessors then say what the state is. The worker sends position samples from the audio stage
+ * and repeats cached data for listeners that join mid-set.
  */
 
 #ifndef RX3_NOW_PLAYING_DECL_H

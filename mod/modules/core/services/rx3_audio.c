@@ -49,6 +49,8 @@ static struct stage deck_stage, master_stage, beat_fx_stage, capture_stage;
 /* Audio thread only: the pre-capture runs once per block on one bus. */
 static struct rx3_stereo capture_copy[RX3_BEAT_FX_CAPTURE_FRAMES];
 static void *volatile deck_readers[2];
+static const void *position_owner;
+static rx3_deck_position_fn position_client;
 /* Audio thread only, like the pre-capture copy. */
 static unsigned int beat_fx_type_now;
 
@@ -76,6 +78,9 @@ static unsigned long stream_hooked(void *stretch, unsigned long position,
     int deck = rx3_audio_deck_for_reader(reader);
     if (client && output && frames && deck >= 0)
         client((unsigned int)deck, reader, (int)position, output, (unsigned int)frames);
+    rx3_deck_position_fn observe = __atomic_load_n(&position_client, __ATOMIC_SEQ_CST);
+    if (observe && output && frames && deck >= 0)
+        observe((unsigned int)deck, reader, (int)position);
     __atomic_sub_fetch(&deck_stage.active, 1u, __ATOMIC_SEQ_CST);
     return result;
 }
@@ -135,6 +140,12 @@ static void release(struct stage *stage, const void *owner)
 {
     if (!owner || stage->owner != owner) return;
     __atomic_store_n(&stage->client, 0, __ATOMIC_SEQ_CST);
+    /* Keep the shared hook until the last deck client has left. */
+    if (stage == &deck_stage && position_owner) {
+        drain(stage);
+        stage->owner = 0;
+        return;
+    }
     int detached = stage->original && detach_hook(&stage->hook);
     drain(stage);
     stage->owner = 0;
@@ -153,6 +164,31 @@ static int claim_deck_stream(const void *owner, rx3_deck_stream_fn client)
                  (void *)stream_hooked);
 }
 static void release_deck_stream(const void *owner) { release(&deck_stage, owner); }
+static int claim_deck_position(const void *owner, rx3_deck_position_fn observer)
+{
+    if (!owner || !observer || position_owner) return 0;
+    if (!deck_stage.original) {
+        deck_stage.original = install_hook(&deck_stage.hook, TIMESTRETCH_STREAM, stream_guard,
+                                           (void *)stream_hooked, &deck_stage.original);
+        if (!deck_stage.original) return 0;
+    }
+    position_owner = owner;
+    __atomic_store_n(&position_client, observer, __ATOMIC_SEQ_CST);
+    return 1;
+}
+static void release_deck_position(const void *owner)
+{
+    if (!owner || position_owner != owner) return;
+    __atomic_store_n(&position_client, 0, __ATOMIC_SEQ_CST);
+    position_owner = 0;
+    if (deck_stage.owner) {
+        drain(&deck_stage);
+    } else {
+        /* No processor left: use the common detach and drain path. */
+        deck_stage.owner = owner;
+        release(&deck_stage, owner);
+    }
+}
 static int claim_master(const void *owner, rx3_master_fn client)
 {
     return claim(&master_stage, owner, (void *)client, MIC_TALKOVER, master_guard,
@@ -206,7 +242,8 @@ int rx3_audio_deck_for_reader(const void *reader)
 
 /* The owner-less entries are the module runtime's, filled where it builds the services. */
 const struct rx3_audio_owned rx3_audio_owned = {
-    claim_deck_stream, release_deck_stream, claim_master, release_master,
+    claim_deck_stream, release_deck_stream, claim_deck_position, release_deck_position,
+    claim_master, release_master,
     claim_beat_fx, release_beat_fx
 };
-const struct rx3_audio_service rx3_audio = {deck_bpm, beat_fx_type, 0, 0, 0};
+const struct rx3_audio_service rx3_audio = {.deck_bpm = deck_bpm, .beat_fx_type = beat_fx_type};
