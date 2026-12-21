@@ -43,6 +43,7 @@ int main(void) {
     assert(semantic_field(52,0)==15 && semantic_field(15,7)==15);
     uint8_t page[0x100]={0};put_half(page+0x9a,52);put_half(page+0xb0,7);
     assert(page_field(page,3,0)==7 && page_field(page,2,0)==15 && page_field(page,2,13)==13);
+    put_half(page+0xb0,100);assert(page_field(page,3,13)==10);
     uint16_t global=52;heading_category=&global;original_refresh=native_refresh;
     secondary_field=7;track_list=1;refresh_all();assert(shown==7 && global==52);
     global=15;refresh_all();assert(shown==15 && global==15);
@@ -93,6 +94,7 @@ static uint16_t *fmt(uint32_t a,uint32_t b,unsigned kind,unsigned flags) {
 static void drop_text(void *p){assert(p==text);text_frees++;}
 static void drop_item(void *p){assert(p==(void *)1);item_frees++;}
 static void drain(void *db){assert(db);drains++;}
+static unsigned no_key(void *db,unsigned id){assert(db && id==42);return 0;}
 static int stars(const uint16_t *value,unsigned filled) {
     for(unsigned i=0;i<5;i++)if(value[i]!=(i<filled?0x2605:0x2606))return 0;
     return !value[5];
@@ -133,7 +135,8 @@ int main(void) {
     metadata_values(db,42,row,0,10,value,0,other);
     assert(requests==before+2 && !value[0]);
     /* Zero stars reach the row as five empty stars; unknown as U+2014. */
-    static uint8_t connection[0xb98];uint8_t context_rows[0x18000]={0},message[8192]={0};
+    static uint8_t connection[0xb98];uint8_t context_rows[0x22000]={0},message[8192]={0};
+    track_key=no_key;
     db[0]=(unsigned long)connection;
     put_word(context_rows+0x6f3c,(unsigned long)db);
     put_word(context_rows+0x17ea8,1);put_word(context_rows+0x17eac,42);put_half(context_rows+0x17eb0,4);
@@ -145,7 +148,7 @@ int main(void) {
         put_half(message+0x9c,13);put_half(message+0xb0,1);put_half(message+0xb2,'0');
         number=0;missing=pass;before=requests;process(context_rows,message,&column_rows,0);
         unsigned entry=0x84+22+half(message+0x98)*2;
-        assert(track_list && requests==before+1);
+        assert(track_list && requests==before+1 && half(message+entry+22)==0x2014);
         if(!pass) {
             assert(half(message+entry+20)==9);
             for(unsigned i=0;i<5;i++)assert(half(message+entry+26+i*2)==0x2606);
@@ -180,7 +183,7 @@ static uint16_t *fmt(uint32_t a,uint32_t b,unsigned kind,unsigned flags) {
 static void done(void *db){(void)db;}
 static void drop(void *p){(void)p;}
 static unsigned get_key(void *db,unsigned id){(void)db;assert(id==42);keys++;return 7;}
-static uint8_t context_rows[0x18000],message[8192];
+static uint8_t context_rows[0x22000],message[8192];
 static void page(unsigned category,unsigned field) {
     choice.field=field;
     memset(message,0,sizeof(message));invalidate_metadata();
@@ -216,9 +219,11 @@ int main(void) {
     preserve_field=13;preserve_db=(unsigned)(unsigned long)db;preserve_depth=word((uint8_t *)db+4);
     page(13,10);
     assert(native_text(1,text)==13 && same(text,"124.0 bpm - 4A"));
-    /* Unsorted, the native composite is left to the firmware. */
+    /* Unsorted pages and all-badge pages use the same composite. */
     preserve_field=0;secondary_field=0;page(13,10);
-    assert(native_text(1,text)==13 && same(text,"x"));
+    assert(native_text(1,text)==13 && same(text,"124.0 bpm - 4A"));
+    page(52,10);
+    assert(native_text(1,text)==52 && same(text,"124.0 bpm - 4A"));
     /* Another third column keeps a preserved rating rather than a blank. */
     preserve_field=10;page(100,13);
     assert(native_text(1,text)==10 && text[0]==0x2605 && text[3]==0x2606 && !text[5]);
@@ -536,6 +541,19 @@ int main(void){
     touch(1200,75,1);touch(1200,75,0);assert(sort_pending==5);
     sort_pending=0;sort_observed=5;
     touch(1200,75,1);touch(1200,75,0);assert(sort_pending==133);
+    /* All three headings in Rating mode, then the dedicated Key column. */
+    secondary_field=13;
+    const unsigned x[]={500,900,1200,1200},codes[]={1,4,5,12},kinds[]={1,4,4,2};
+    for(unsigned i=0;i<4;i++) {
+        if(i==3)choice.field=15;
+        for(unsigned reverse=0;reverse<2;reverse++) {
+            sort_pending=0;sort_observed=codes[i]|(reverse?0:128);
+            assert(touch(x[i],75,1) && touch(x[i],75,0));
+            assert(sort_pending==(codes[i]|(reverse<<7)));
+            sort_keys(9,codes[i]|(reverse?0xc000:0x4000),0);
+            assert(compare_flags==(kinds[i]|(reverse<<7)));
+        }
+    }
     assert(sort_for_field(10)==5 && sort_for_field(7)==2 && sort_for_field(15)==12 && sort_for_field(11)==8 && !sort_for_field(255));
     return 0;
 }
@@ -575,6 +593,10 @@ int main(void){
     scroll_kill=kill;scroll_timer=timer;scroll_show=show;
     scroll_prepare(1,0);assert(scroll_owned[1] && timer_delay==2000 && timer_calls==1);
     assert(!memcmp(strings+0x1ce4+0x238,full,sizeof(full)) && half(glyph+0x1c)==1020);
+    uint8_t *text=strings+0x1ce4+0x238;
+    put_half(text+10,9);assert(scroll_matches(1,0)); /* Badge changed. */
+    put_half(text,'B');assert(!scroll_matches(1,0)); /* Same row and ID, new text. */
+    memcpy(text,full,sizeof(full));
     put_word(states+0x74+0x10,4);
     scroll_start(scroll_text[1],glyph,1);assert(showed==1 && timer_delay==60);
     uint8_t *s=states+0x74;put_word(s+0x24,1);put_word(s+0x48,110);put_word(s+0x2c,100);put_word(s+0x10,4);

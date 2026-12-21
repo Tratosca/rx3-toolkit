@@ -18,7 +18,7 @@ Choose what the column shows in the app:
 
 <p align="center"><img src="../../images/guides/en/app-browse-column.png" width="640" alt="The Third BROWSE column module in the app, with the Third column list set to BPM."></p>
 
-**BPM** (default), **Key (Camelot)**, **Artist**, **Duration** or **Rating**. The first two columns stay as set in your rekordbox My Settings.
+**BPM** (default), **Key (Camelot)**, **Artist**, **Duration** or **Rating**. With **Rating**, the second column shows BPM and the Camelot key as you scroll and sort. Other choices keep the first two columns as set in rekordbox.
 
 On the deck:
 

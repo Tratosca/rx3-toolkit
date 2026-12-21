@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MPL-2.0
 """Exercise real metadata reuse with fake firmware I/O, never fixed host mappings."""
+import sys
 import unittest
 from tests import test_framework
 
@@ -48,6 +49,100 @@ class BrowsePerformanceTests(unittest.TestCase):
     def run_case(self, body):
         self.run_units(HARNESS + '\nint main(void){setup();\n' + body + '\nreturn 0;}\n',
                        [], flags=('-Wno-unused-function',))
+
+    @unittest.skipUnless(sys.platform.startswith('linux'), 'rbp keeps 32-bit pointers: needs a non-PIE Linux build')
+    def test_rating_layout_follows_track_ids_across_pages_and_sort_orders(self):
+        self.run_units(HARNESS + r'''
+#include "core/api/rx3_module_api.h"
+#include "browse-columns/rx3_browse_columns_feature.h"
+static uint8_t list[0x22000],message[8192],connection[0xb98];
+static unsigned master,colour;
+static unsigned active(unsigned deck){return deck==master;}
+static unsigned classify(unsigned ref,unsigned native_keys,unsigned key,unsigned native) {
+    (void)native_keys;
+    return ref && key && native!=52 && colour ? colour : native;
+}
+static int rating_next(void *db,uint32_t *r,int a,void *b) {
+    if(!next(db,r,a,b))return 0;
+    if(r[2]==7)r[2]=10;
+    return 1;
+}
+static uint16_t *rating_format(uint32_t a,uint32_t b,unsigned kind,unsigned flags) {
+    if(kind!=10)return fmt(a,b,kind,flags);
+    static uint16_t stars[6];
+    for(unsigned i=0;i<5;i++)stars[i]=i<a%6?0x2605:0x2606;
+    return stars;
+}
+static const uint16_t title[]={'R',0};
+static const struct rx3_browse_marker match={classify};
+static void page(unsigned first,unsigned category,unsigned type) {
+    unsigned index=word(list+4),rows=0x17eac+index*0x1d1c;
+    put_word(list+0x6f3c+4*index,(unsigned long)database);
+    put_word(list+rows-4,14);
+    memset(message,0,sizeof(message));
+    put_word(message+0x1c,20+15*24);put_half(message+0x80,15);
+    for(unsigned i=0;i<15;i++) {
+        uint8_t *entry=message+0x84+i*24;
+        put_half(entry,i?category:98);put_half(entry+20,1);put_half(entry+22,'x');
+        if(i){put_word(list+rows+(i-1)*532,first+i-1);put_half(list+rows+(i-1)*532+4,type);}
+    }
+    process(list,message,&column_rows,&match);
+}
+static void check(unsigned first,unsigned category) {
+    page(first,category,4);
+    uint8_t *entry=message+0x84;
+    assert(track_list && primary_field==4 && secondary_field==13);
+    assert(half(entry)==98 && half(entry+22)=='B' && half(entry+28)==SEP);
+    for(unsigned id=first;id<first+14;id++) {
+        entry+=22+2*half(entry+20);
+        unsigned n=id+variant;
+        assert(half(entry+22)=='0'+n%10 && half(entry+26)=='b');
+        uint16_t key[4];key_text(1+n%24,key);
+        unsigned j=8;
+        for(unsigned k=0;key[k];k++,j++)assert(half(entry+22+j*2)==key[k]);
+        assert(half(entry+22+j*2)==SEP);
+        for(unsigned k=0;k<5;k++)assert(half(entry+24+(j+k)*2)==(k<n%6?0x2605:0x2606));
+        unsigned expected=category==100?13:category;
+        if(word(list+0x10af8) && colour && category!=52)expected=colour;
+        assert(half(entry)==expected);
+    }
+}
+int main(void) {
+    setup();choice.field=10;choice.caption=title;
+    database[0]=(unsigned long)connection;database[1]=2;database[2]=1;
+    next_record=rating_next;format=rating_format;master_on=active;
+    unsigned categories[]={100,52,100,51,100,120,121,122};
+    check(1,52);
+    for(unsigned i=0;i<8;i++)check(1,categories[i]);
+    assert(requests==14 && key_requests==14);
+    for(unsigned i=1;i<=100;i++)check(i,categories[i%8]);
+    assert(requests==113 && key_requests==113);
+    for(unsigned i=100;i;i--)check(i,categories[i%8]);
+    unsigned before=requests;
+    put_word(list+0x10af8,1);put_word(list+0x10b08,24);
+    for(colour=120;colour<=122;colour++){master^=1;check(1,100);check(1,52);}
+    put_word(list+0x10af8,0);check(1,100);assert(requests==before);
+    unsigned sorts[]={1,4,5,12};
+    for(unsigned i=0;i<4;i++)for(unsigned rev=0;rev<2;rev++) {
+        database[4]=sorts[i]|(rev?0xc000:0x4000);
+        check(1,52);assert(sort_observed==(sorts[i]|(rev<<7)));
+    }
+    before=requests;variant=1;database[1]=3;check(1,120);
+    variant=2;put_word(list+4,1);check(1,51);
+    page(1,100,7);assert(!track_list && half(message+0x9c)==100 && half(message+0xb2)=='x');
+    variant=3;check(1,121);assert(requests==before+42);
+    put_word(connection+4,1);variant=4;check(1,52);assert(requests==before+56);
+    database[2]=2;variant=5;check(1,52);assert(requests==before+70);
+    fail_meta=1;page(300,52,4);
+    uint8_t *row=message+0x84+22+half(message+0x98)*2;
+    assert(half(row+22)==0x2014 && half(row+24)==SEP && half(row+26)==0x2014);
+    fail_meta=0;check(300,52);
+    invalidate_metadata();before=requests;page(0,100,4);assert(requests==before+13);
+    row=message+0x84+22+half(message+0x98)*2;
+    assert(half(row+22)==0x2014 && half(row+26)==0x2014);
+    return 0;
+}
+''', [], flags=('-Wno-unused-function','-fno-pie','-no-pie'))
 
     def test_overlapping_viewports_query_only_entering_tracks(self):
         self.run_case(r'''
@@ -217,6 +312,8 @@ int main(void) {
  assert(requests==1 && streams==1 && drains==1 && !key_requests && !frees);
  metadata_values(database,42,row,0,10,value,0,other);assert(requests==1);
  unsigned saved=selection;local_record(&context,record,2,2,1,0);assert(selection==saved);
+ wanted_field=10;local_record(&context,record,2,1,1,0);
+ assert(selection==saved && local_requests==2 && !callbacks);
  local_page_rows(&context,0);assert(!local_cached_values(2,42,13,value,0,other,&key));
  return 0;
 }

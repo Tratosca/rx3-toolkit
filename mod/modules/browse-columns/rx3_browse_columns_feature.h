@@ -105,15 +105,9 @@ static uint8_t *replace_row_field(uint8_t *entry,uint8_t replacement[532],
     unsigned length=0;while(length<127 && value[length])length++;
     memcpy(replacement,entry,22);put16(replacement+20,length);
     memcpy(replacement+22,value,length*2);
-    if(*category!=52)*category=field;
+    /* Preserve Traffic Light icons through the text replacement. */
+    if(*category!=51 && *category!=52 && (*category<120 || *category>122))*category=field;
     return replacement;
-}
-/* A Rating third column already shows the stars the native column switches to
- * when sorted by rating, and a preserved BPM drops the key. In both cases the
- * native column shows BPM and key instead, as it does unsorted. */
-static int native_bpm_key(const struct column_choice *shown,unsigned second,unsigned preserved)
-{
-    return shown && shown->field==10 && (second==10 || (preserved && second==13));
 }
 static void bpm_key_text(uint16_t value[128],unsigned key)
 {
@@ -393,6 +387,18 @@ static void scroll_run(unsigned lane)
     original_scroll_run(lane);
     __atomic_sub_fetch(&column_callbacks,1u,__ATOMIC_SEQ_CST);
 }
+static int scroll_matches(unsigned lane,unsigned row)
+{
+    /* A different source can reuse both the selected row and its track ID.
+     * Only the prefix belongs to the scrolling surface, never the badge. */
+    const uint16_t *s=(const void *)(scroll_strings+lane*0x1ce4+(row+1)*0x238);
+    unsigned n=0;
+    while(n<255 && s[n] && s[n]!=SEP) {
+        if(scroll_text[lane][n]!=s[n])return 0;
+        n++;
+    }
+    return !scroll_text[lane][n];
+}
 /* Stock scroll eligibility was computed before the added column narrowed the
  * text. Reuse its setup for the selected native glyph after layout is final. */
 static void scroll_observe(void *model)
@@ -404,7 +410,7 @@ static void scroll_observe(void *model)
     for(unsigned lane=0;lane<2;lane++) {
         int glyph_id=(int)(int16_t)h16(scroll_ids+0x100+(row+lane*12)*2);
         if(model!=object_by_id(root,glyph_id))continue;
-        if(scroll_seen[lane]==id && scroll_row[lane]==row && scroll_owned[lane])return;
+        if(scroll_seen[lane]==id && scroll_row[lane]==row && scroll_owned[lane] && scroll_matches(lane,row))return;
         uint8_t *state=scroll_state+lane*0x74;
         if(scroll_owned[lane]) {
             scroll_kill(0x82a,w32(state+8));scroll_kill(0x82a,w32(state+0x10));
@@ -550,7 +556,8 @@ static struct rx3_browse_fields column_page(const struct rx3_browse_page *page)
 {
     if(preserve_field && (preserve_db!=page->db || preserve_depth!=page->depth))preserve_field=0;
     unsigned second=preserve_field?preserve_field:page->second;
-    page_bpm_key=(unsigned)native_bpm_key(&choice,second,preserve_field);
+    /* Rating always pairs with BPM and key, even on a page of badges. */
+    page_bpm_key=choice.field==10;
     /* The field the native column is rewritten with, if any. */
     page_replace=page_bpm_key?13u:preserve_field;
     if(page_bpm_key)second=13;
@@ -564,6 +571,7 @@ static unsigned column_row(unsigned i,uint8_t *entry,unsigned *category,unsigned
     if(i) {
         if(page_bpm_key)bpm_key_text(native_value,key);
         if(!value[0]){value[0]=0x2014;value[1]=0;}
+        if(page_replace && !native_value[0]){native_value[0]=0x2014;native_value[1]=0;}
     } else column_copy(value,choice.caption,127);
     uint8_t replacement[532];
     if(page_replace) {
