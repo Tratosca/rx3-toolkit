@@ -1,0 +1,43 @@
+{
+  "id": "master-rec",
+  "name": {
+    "en": "MASTER REC",
+    "fr": "MASTER REC"
+  },
+  "description": {
+    "en": "MASTER REC records to both USB drives at once, or to the one you choose in UTILITY.",
+    "fr": "MASTER REC enregistre sur les deux clés USB à la fois, ou sur celle choisie dans UTILITY."
+  },
+  "firmwares": [
+    "1.19",
+    "1.20"
+  ],
+  "default": false,
+  "order": 112,
+  "category": "screen",
+  "requires": [
+    "core"
+  ],
+  "conflicts": [],
+  "settings": [
+    {
+      "key": "target",
+      "label": "MASTER REC",
+      "live": true,
+      "choices": [
+        [
+          "both",
+          "USB1+2"
+        ],
+        [
+          "usb1",
+          "USB1"
+        ],
+        [
+          "usb2",
+          "USB2"
+        ]
+      ]
+    }
+  ]
+}

@@ -23,6 +23,7 @@ GUIDE = {
     "key-sync": "harmonic-mixing",
     "keyshift": "harmonic-mixing",
     "logo": "logo",
+    "master-rec": "master-rec",
     "now-playing": "now-playing",
     "samples": "samples",
     "stems": "stems",
