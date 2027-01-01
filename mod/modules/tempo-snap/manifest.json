@@ -1,0 +1,22 @@
+{
+  "id": "tempo-snap",
+  "name": {
+    "en": "Tempo Snap",
+    "fr": "Tempo Snap"
+  },
+  "description": {
+    "en": "The TEMPO fader lands on whole BPM values: 128, 129, 130.",
+    "fr": "Le fader TEMPO s'arrête sur des BPM entiers : 128, 129, 130."
+  },
+  "firmwares": [
+    "1.19",
+    "1.20"
+  ],
+  "default": false,
+  "order": 111,
+  "category": "screen",
+  "requires": [
+    "core"
+  ],
+  "conflicts": []
+}

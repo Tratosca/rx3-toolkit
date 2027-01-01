@@ -31,6 +31,7 @@ GUIDE = {
 
 NO_GUIDE = {
     "asshole-mode": "one line in the README says it all",
+    "tempo-snap": "one line in the README says it all",
     "theme-white": "one line in the README says it all",
     "beatjump-32bars": "one line in the README says it all",
     "beatjump-no-quantize": "one line in the README says it all",
