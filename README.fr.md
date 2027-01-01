@@ -109,6 +109,7 @@ Des ajouts plus modestes au RX3. Tous optionnels, tous désactivés tant que vou
 | **Mode trou du cul** | Touchez l'œil devant le titre d'un deck pour le masquer ou l'afficher. Ne soyez pas ce DJ-là, s'il vous plaît. |
 | **FX FREQUENCY** | Choisit les bandes de fréquences traitées par le BEAT FX ([guide](docs/guides/fr/fx-frequency.md)). Les boutons COLOR FX SPACE, DUB ECHO et SWEEP deviennent LOW, MID et HIGH. |
 | **Morceau en cours** | Envoie à un ordinateur branché sur le port USB-B arrière le titre, le BPM, le tempo et l'état à l'antenne de chaque deck ([guide](docs/guides/fr/now-playing.md)). |
+| **Tempo Snap** | Le fader TEMPO s'arrête sur des BPM entiers : 128, 129, 130. En plage WIDE, il garde son fonctionnement habituel. |
 | **TOUCH CUE** | Avec NEEDLE LOCK activé, touchez la forme d'onde d'un deck en lecture : ce passage sort au casque, et la salle entend toujours le deck ([guide](docs/guides/fr/touch-cue.md)). |
 
 ## Le menu RX3 TOOLKIT
