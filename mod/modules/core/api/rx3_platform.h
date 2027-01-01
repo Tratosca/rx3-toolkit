@@ -30,6 +30,10 @@ extern int      pthread_create(pthread_t *, const void *, void *(*)(void *), voi
 extern int      pthread_detach(pthread_t);
 extern int      pthread_join(pthread_t, void **);
 extern int      usleep(unsigned int);
+extern int      fsync(int);
+extern int      rename(const char *, const char *);
+extern int      mkdir(const char *, unsigned int);
+extern int      statfs(const char *, void *);
 extern int      gettimeofday(void *, void *);
 
 #define O_RDONLY 0

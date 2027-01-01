@@ -109,6 +109,7 @@ Smaller additions to the RX3. All optional, all off until you pick them:
 | **Asshole mode** | Tap the eye before a deck's title to hide or show it. Don't be that DJ, please. |
 | **FX FREQUENCY** | Chooses which bands the BEAT FX processes ([guide](docs/guides/en/fx-frequency.md)). The SPACE, DUB ECHO and SWEEP COLOR FX buttons become LOW, MID and HIGH. |
 | **Now playing** | Sends each deck's title, BPM, tempo and on-air state to a computer on the rear USB-B port ([guide](docs/guides/en/now-playing.md)). |
+| **MASTER REC** | Records your set to both USB drives at once, or to the one you choose in UTILITY ([guide](docs/guides/en/master-rec.md)). |
 | **TOUCH CUE** | With NEEDLE LOCK on, touch the waveform of a playing deck to hear that point in your headphones, while the deck keeps playing for the room ([guide](docs/guides/en/touch-cue.md)). |
 
 

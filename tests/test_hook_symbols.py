@@ -43,6 +43,9 @@ ALLOWED = {
     # Now playing. rbp imports each of these from its libc for its own
     # networking, checked in its dynamic symbol table for 1.19.
     "poll", "recv", "send", "sendto", "setsockopt", "socket", "socketpair",
+    # MASTER REC writes a second file. rbp imports each of these from its libc
+    # for its own recorder, checked in its dynamic symbol table for 1.20.
+    "fsync", "mkdir", "rename", "statfs",
 }
 
 # Names that must never appear, with why, so a failure explains itself.
